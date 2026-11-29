@@ -1,7 +1,7 @@
 # DealSourcing Cloud — Master File
 
 Full context for any AI assistant or developer picking up this project. Read this first.
-Last updated: 2026-11-23 (after adding Baton).
+Last updated: 2026-11-29 (after adding FCBB).
 
 > **Privacy rule (hard):** this repository is **public**. Never commit client names, buy-box
 > criteria, inquiry/pipeline data, or any credentials. Client buy-boxes live only in the
@@ -14,7 +14,7 @@ Last updated: 2026-11-23 (after adding Baton).
 A **$0, fully cloud deal-sourcing screen** for an M&A / PE analyst (Paolo, Philippines-based
 freelancer) who sources small and lower-middle-market businesses for buy-side clients.
 
-- **Sources:** BusinessesForSale.com, US site (`https://us.businessesforsale.com/us/`), **Tupelo** (`https://www.tupelosmb.com/marketplace/listings`, added 2026-11-19), and **Baton** (`https://www.baton.com/market/businesses-for-sale`, added 2026-11-23). Each source has its own scraper, schedule and data file; the screen merges them.
+- **Sources:** BusinessesForSale.com, US site (`https://us.businessesforsale.com/us/`), **Tupelo** (`https://www.tupelosmb.com/marketplace/listings`, added 2026-11-19), **Baton** (`https://www.baton.com/market/businesses-for-sale`, added 2026-11-23), and **FCBB** (`https://fcbb.com/businesses-for-sale`, added 2026-11-29). Each source has its own scraper, schedule and data file; the screen merges them.
 - **What it does:** scrapes every listing on a schedule, publishes them to a web page where the
   user can search, filter, sort, export CSV, and see each client's matches ("buy-boxes") scored
   with the same SBA underwriting rules as the user's older desktop app.
@@ -362,3 +362,4 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
 | 2026-11-23 | **Baton added** as third source (1,613 listings, data read from page JSON; full crawl every 6 h). Deal Capture extension v2.2 keys Baton links by listing ID; SQL `06_baton_listing_keys.sql` links past Baton inquiries. |
 | 2026-11-25 | **Tabs on the deal screen:** 1 Deal Sourcing (as before) and 2 Client Buy Box (all buy-boxes as cards with match counts, criteria and View deals / Edit). Keys 1 / 2. |
 | 2026-11-25 | **Deal stage filter:** Baton scraper records For sale / Under LOI / Exploring interest / Under contract (`status` field); screen defaults to active deals only. |
+| 2026-11-29 | **FCBB added** as fourth source (~878 active listings from `fcbb.com/sitemap.xml`, plain HTTP, incremental 6 h sweeps + weekly full refresh, sold listings auto-tagged from `/sold-listing-page/`, US county/city geo-lookup in `fcbb/us_geo.json`). Deal Capture extension v2.3 + `07_fcbb_listing_keys.sql` normalize FCBB office subdomains and `/es/` links. |

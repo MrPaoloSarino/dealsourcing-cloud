@@ -846,7 +846,7 @@
   <div class="split" id="splitWrap">
     <!-- LEFT: ORIGINATION LEDGER -->
     <section aria-label="Listings ledger">
-      <div class="tablewrap" id="out"><div class="loading">Loading listings from BusinessesForSale, Tupelo &amp; Baton…</div></div>
+      <div class="tablewrap" id="out"><div class="loading">Loading listings from BusinessesForSale, Tupelo, Baton &amp; FCBB…</div></div>
       <div class="more">
         <span id="shownInfo"></span>
         <button type="button" id="moreBtn" hidden>Show 100 more</button>
@@ -950,6 +950,7 @@
     { key: "bfs", label: "BusinessesForSale", short: "BFS", file: "bfs.json", base: "https://us.businessesforsale.com/us/" },
     { key: "tupelo", label: "Tupelo", short: "Tupelo", file: "tupelo.json", base: "https://www.tupelosmb.com/marketplace/listings/" },
     { key: "baton", label: "Baton", short: "Baton", file: "baton.json", base: "https://www.baton.com/market/businesses-for-sale/" },
+    { key: "fcbb", label: "FCBB", short: "FCBB", file: "fcbb.json", base: "https://fcbb.com/listing-property/" },
   ];
   const SRC = Object.fromEntries(SOURCES.map(x => [x.key, x]));
   let metas = {};

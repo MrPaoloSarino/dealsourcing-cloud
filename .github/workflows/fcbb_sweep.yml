@@ -1,0 +1,85 @@
+name: FCBB sweep
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"    # every 6 hours (Manila 2:23am, 8:23am, 2:23pm, 8:23pm): new sitemap listings + 90 rotating refreshes (~3 min)
+    - cron: "13 17 * * 0"     # weekly, Mon 01:13 Manila: full re-crawl of every listing (~25 min)
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Max listings to include (quick test). 0 = all"
+        required: false
+        default: "0"
+      full:
+        description: "Re-fetch every listing page instead of using cached rows"
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["fcbb/**", ".github/workflows/fcbb_sweep.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fcbb-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PUBLISH_ARGS: >-
+        out_fcbb/listings.csv --data docs/data/fcbb.json
+        --prefix https://fcbb.com/listing-property/ --label FCBB
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Decide crawl mode
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          INPUT_LIMIT: ${{ github.event.inputs.limit }}
+          INPUT_FULL: ${{ github.event.inputs.full }}
+        run: |
+          LIMIT="${INPUT_LIMIT:-0}"
+          FULL_FLAG=""
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$INPUT_FULL" = "true" ]; then
+            FULL_FLAG="--full"
+          elif [ "$EVENT" = "schedule" ] && [ "$CRON" = "13 17 * * 0" ]; then
+            FULL_FLAG="--full"
+          fi
+          echo "limit=$LIMIT" >> "$GITHUB_OUTPUT"
+          echo "full_flag=$FULL_FLAG" >> "$GITHUB_OUTPUT"
+          echo "limit=$LIMIT full_flag=$FULL_FLAG"
+
+      - name: Scrape FCBB (saves progress every 75 pages)
+        run: >
+          python fcbb/scrape_fcbb.py --limit "${{ steps.plan.outputs.limit }}"
+          ${{ steps.plan.outputs.full_flag }}
+          --checkpoint-every 75
+          --checkpoint-cmd "bash scripts/save_data.sh 'FCBB data (crawl in progress)' $PUBLISH_ARGS"
+
+      - name: Save final data to the deal screen
+        if: always()
+        run: |
+          [ -f out_fcbb/listings.csv ] || { echo "No results file"; exit 0; }
+          bash scripts/save_data.sh "Update FCBB data" $PUBLISH_ARGS
+
+      - name: Upload run files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fcbb-results
+          path: out_fcbb/
+          retention-days: 7
