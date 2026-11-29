@@ -1,0 +1,82 @@
+name: BusinessBroker.net sweep
+
+on:
+  schedule:
+    - cron: "53 */6 * * *"    # every 6 hours (Manila 1:53am, 7:53am, 1:53pm, 7:53pm): last 4 days' new listings + 200 re-checks (~8 min)
+    - cron: "11 19 * * 3"     # weekly, Thu 03:11 Manila: re-scan 400 days of daily lists for anything missed (~15 min)
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Max listing pages to open (quick test). 0 = no cap"
+        required: false
+        default: "0"
+      full:
+        description: "Start over: re-open every listing from the last 400 days (~3-4 h)"
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["bbn/**", ".github/workflows/bbn_sweep.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bbn-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      PUBLISH_ARGS: >-
+        out_bbn/listings.csv --data docs/data/bbn.json
+        --prefix https://www.businessbroker.net/business-for-sale/ --label BusinessBroker.net
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Decide crawl mode
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          INPUT_LIMIT: ${{ github.event.inputs.limit }}
+          INPUT_FULL: ${{ github.event.inputs.full }}
+        run: |
+          FLAGS="--limit ${INPUT_LIMIT:-0}"
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$INPUT_FULL" = "true" ]; then
+            FLAGS="$FLAGS --full"
+          elif [ "$EVENT" = "schedule" ] && [ "$CRON" = "11 19 * * 3" ]; then
+            FLAGS="$FLAGS --discover 400"
+          fi
+          echo "flags=$FLAGS" >> "$GITHUB_OUTPUT"
+          echo "flags=$FLAGS"
+
+      - name: Scrape BusinessBroker.net (saves progress every 300 listings)
+        run: >
+          python bbn/scrape_bbn.py ${{ steps.plan.outputs.flags }}
+          --checkpoint-every 300
+          --checkpoint-cmd "bash scripts/save_data.sh 'BusinessBroker.net data (crawl in progress)' $PUBLISH_ARGS"
+
+      - name: Save final data to the deal screen
+        if: always()
+        run: |
+          [ -f out_bbn/listings.csv ] || { echo "No results file (blocked before any listing was read)"; exit 0; }
+          bash scripts/save_data.sh "Update BusinessBroker.net data" $PUBLISH_ARGS
+
+      - name: Upload run files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bbn-results
+          path: out_bbn/
+          retention-days: 7

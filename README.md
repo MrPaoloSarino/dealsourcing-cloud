@@ -2,6 +2,8 @@
 
 A $0, fully cloud deal screen. First source: **BusinessesForSale.com (US)**.
 
+Sources now: BusinessesForSale, Tupelo, Baton, FCBB and BusinessBroker.net (one scraper and one GitHub Actions workflow each; see `MASTERFILE.md`).
+
 - **Deal screen:** GitHub Pages serves `docs/index.html`. Search, filter by state / price / cash flow / multiple, sort, export CSV.
 - **Data:** `docs/data/bfs.json`, refreshed by GitHub Actions (`.github/workflows/bfs_sweep.yml`):
   - every 4 hours (12:17, 4:17, 8:17 am/pm Manila): newest 20 pages (~500 listings)

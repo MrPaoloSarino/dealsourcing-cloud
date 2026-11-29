@@ -846,7 +846,7 @@
   <div class="split" id="splitWrap">
     <!-- LEFT: ORIGINATION LEDGER -->
     <section aria-label="Listings ledger">
-      <div class="tablewrap" id="out"><div class="loading">Loading listings from BusinessesForSale, Tupelo, Baton &amp; FCBB…</div></div>
+      <div class="tablewrap" id="out"><div class="loading">Loading listings from BusinessesForSale, Tupelo, Baton, FCBB &amp; BusinessBroker.net…</div></div>
       <div class="more">
         <span id="shownInfo"></span>
         <button type="button" id="moreBtn" hidden>Show 100 more</button>
@@ -951,6 +951,7 @@
     { key: "tupelo", label: "Tupelo", short: "Tupelo", file: "tupelo.json", base: "https://www.tupelosmb.com/marketplace/listings/" },
     { key: "baton", label: "Baton", short: "Baton", file: "baton.json", base: "https://www.baton.com/market/businesses-for-sale/" },
     { key: "fcbb", label: "FCBB", short: "FCBB", file: "fcbb.json", base: "https://fcbb.com/listing-property/" },
+    { key: "bbn", label: "BusinessBroker.net", short: "BBN", file: "bbn.json", base: "https://www.businessbroker.net/business-for-sale/" },
   ];
   const SRC = Object.fromEntries(SOURCES.map(x => [x.key, x]));
   let metas = {};
@@ -2139,7 +2140,9 @@
         for (const k in idx) r[k] = a[idx[k]];
         r.title = r.title || ""; r.location = r.location || ""; r.teaser = r.teaser || ""; r.category = r.category || "";
         // Baton deals are keyed by their ID alone: older inquiry links have no name part (…/businesses-for-sale/<id>).
-        r.key = src.key + ":" + (src.key === "baton" ? r.path.split("/").pop() : r.path);
+        // BusinessBroker.net deals are keyed by listing number (…/<slug>/<number>.aspx); the name part can change.
+        r.key = src.key + ":" + (src.key === "baton" ? r.path.split("/").pop()
+          : src.key === "bbn" ? r.path.split("/").pop().replace(/\.aspx$/i, "") : r.path);
         r.url = (meta.base || src.base) + r.path;
         // Deal stage: Baton publishes it (status); older Baton rows only have it in the teaser.
         r.dstat = r.status || (src.key !== "baton" ? "for_sale"
