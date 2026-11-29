@@ -63,8 +63,8 @@ def to_int(v: str):
 
 def teaser_of(row: dict) -> str:
     """M&A Vault cards carry no dollar figures; keep their one-line pitch instead.
-    Sources with a short description on every card (Tupelo, Baton, FCBB, BusinessBroker.net) keep it for all rows."""
-    if row.get("source") in ("Tupelo", "Baton", "FCBB", "BusinessBroker.net"):
+    Sources with a short description on every card (Tupelo, Baton, FCBB) keep it for all rows."""
+    if row.get("source") in ("Tupelo", "Baton", "FCBB"):
         return " ".join((row.get("card_text") or "").split())[:240]
     if row.get("kind") != "mna_vault":
         return ""
