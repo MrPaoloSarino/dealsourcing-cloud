@@ -1,7 +1,7 @@
 # DealSourcing Cloud — Master File
 
 Full context for any AI assistant or developer picking up this project. Read this first.
-Last updated: 2026-11-29 (after adding FCBB).
+Last updated: 2026-12-04 (after adding Tab 3 Cloud Pipeline & two-way cloud sync).
 
 > **Privacy rule (hard):** this repository is **public**. Never commit client names, buy-box
 > criteria, inquiry/pipeline data, or any credentials. Client buy-boxes live only in the
@@ -129,12 +129,14 @@ site's RSS feed `/us/search/businesses-for-sale.rss`, 25 newest items with pubDa
 
 - **Sources:** `SOURCES` list in the script (key, label, data file, base URL). All files load in parallel from GitHub raw (fallback `data/<file>`); rows get `src`, `key` (`src:path`, used for buy-box results), `url`, and a search haystack (title + location + industry + teaser). Source filter + chip; each row shows the source name, and the industry on its own line. App bar shows the most recent update (tooltip lists each source; dot turns gold if any source is >8 h old) and the combined site totals. CSV export includes Source and Industry.
 
-- **Two tabs under the masthead (added 2026-11-25):** **1 Deal Sourcing** (mandates ribbon, filters, listings on the left,
-  IC tearsheet on the right; unchanged) and **2 Client Buy Box**: every buy-box as a card with matches, new, accepted and
-  axed counts, a Fast-track / Pursue / Conditional / Price not listed / Figures missing bar, the criteria in plain words,
-  the SBA max price at the minimum profit, "View N deals" (opens that mandate in tab 1) and Edit. Search box, + New Buy-Box.
-  Keys 1 / 2 switch tabs; the open tab is remembered (localStorage `dealscreen-view`). With a profile lock only that
-  client's card shows.
+- **Three tabs under the masthead:** **1 Deal Sourcing** (mandates ribbon, filters, listings on the left,
+  IC tearsheet on the right), **2 Client Buy Box** (every buy-box as a card with match counts, criteria, SBA max price,
+  "View N deals" and Edit), and **3 Pipeline** (added 2026-12-04: full cloud inquiry tracker mirroring desktop `inquiries.html`
+  for all Supabase inquiries across every source including Deal Capture and off-market deals — 4 customizable KPI cards,
+  search/client/status/source/sort filters, 7+ day "Needs follow-up" highlighting, Hide axed/passed toggle, collapsible
+  "+ Add a deal" with duplicate checks and live-listing auto-fill, inline editing for date/title/client/status/price/SDE/revenue/location/notes,
+  "IC Model →" jump back to Tab 1, and UTF-8 Excel-friendly CSV export). Keys `1` / `2` / `3` switch tabs; the open tab is
+  remembered (`dealscreen-view`). With a profile lock, Tab 2 and Tab 3 scope strictly to the locked client.
 - **Layout ("Private Equity Origination Desk", designed by the user 2026-11-19, phone fixes by Claude):**
   dark racing-green masthead (`--pe #0B3D2E`, gold accent `--gold-bright #E4C162`, Newsreader serif + Public Sans)
   with freshness dot, site totals, Import Buy-Boxes / Back up / Export CSV; a **Mandates** ribbon (buy-boxes as tabs,
@@ -155,14 +157,15 @@ site's RSS feed `/us/search/businesses-for-sale.rss`, 25 newest items with pubDa
   `{"<client name>": {"<source:path>" (Baton: "baton:<listing id>"): {"s": "accepted"|"axed", "d": "YYYY-MM-DD"}}}`, plus
   `dealscreen-decide-for`. Keyed by client name on purpose so it maps to the cloud inquiries table later
   (accepted → Inquired, axed → Axed). Back up / Import include it.
-- **Cloud sign-in (added 2026-11-19).** Masthead "Sign in" → email + password (the user types them; Claude never
+- **Cloud sign-in (added 2026-11-19; upgraded 2026-12-04).** Masthead "Sign in" → email + password (the user types them; Claude never
   does). Talks to Supabase directly with `fetch` (no library): `/auth/v1/token` (password + refresh), `/rest/v1/...`.
-  Session in localStorage `dealscreen-sb-session`. On sign-in: checks `app_admins`, loads active `clients` and all
-  `inquiries` with a `listing_key` (paged by 1,000), adds missing buy-boxes from `clients.buybox`, uploads any
-  browser-only decisions for cloud clients once (then deletes them locally), and shows "● Synced".
-  Signed in, Accept = upsert inquiry status **Inquired**, Axe = **Axed** (on conflict `client_id,link`); row tags show
+  Session in localStorage `dealscreen-sb-session`. On sign-in: checks `app_admins`, loads `clients` and all
+  `inquiries` (paged by 1,000), adds missing buy-boxes from `clients.buybox`, uploads any
+  browser-only decisions for cloud clients once (then deletes them locally), populates Tab 3 Pipeline, and shows the account badge.
+  Signed in, Accept = upsert inquiry status **Inquired** (carrying over any local note), Axe = **Axed** (on conflict `client_id,link`); row tags show
   the real status and date ("NDA sent Oct 1"). Undo only reverts what the screen did (`dealscreen-cloud-undo`:
-  delete a row it created, or restore the status it changed); older inquiries are never deleted from the screen.
+  delete a row it created, or restore the status it changed); older inquiries are never deleted from Tab 1 (deletable with confirmation on Tab 3).
+  Two-way sync: IC tearsheet notes debounce-PATCH to `inquiries.notes` when an inquiry exists for the active client; editing a cloud client's buy-box PATCHes `clients.buybox` (preserving extra desktop fields like `target_radius`).
   Clients that aren't in the cloud keep browser-only decisions. Statuses Axed/Passed count as axed, all others as accepted.
 - **Profile lock (added 2026-11-19).** With a mandate open, "🔓 Lock profile to <client>" stores
   localStorage `dealscreen-lock`. Locked: only "All listings" + that client's tab show, "+ New Buy-Box" and the
@@ -282,8 +285,8 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
 6. **More sources** — checked 2026-11-30, all **blocked, do not rebuild**: Sunbelt (Cloudflare challenge on every page, even robots.txt, even in a real browser on the user's PC); BusinessBroker.net (opens fine on the user's PC, but every request from GitHub Actions got HTTP 405 = AWS WAF bot challenge; scraper built, pushed, failed its first run, reverted); Transworld (Cloudflare 403 to plain HTTP on the user's PC; built, removed before any run at the user's choice); BizBuySell/BizQuest (strong bot blocking; desktop app needs Chrome). BBMS skipped by the user. Remaining sites are small (<100 live listings). User's rule: a source that is blocked gets removed completely. Probe each from
    Actions first (one-off probe workflow, then delete it), reuse `bfs/publish.py` + `scripts/save_data.sh`,
    add a `SOURCES` entry in `docs/app.html`.
-7. **Clients & inquiries in the cloud** — DONE: database + import + deal-screen sign-in + Deal Capture extension
-   (see section 11). Next: inquiry tracker/pipeline view, nightly backup to a private
+7. **Clients & inquiries in the cloud** — DONE: database + import + deal-screen sign-in + Deal Capture extension + Tab 3 Cloud Pipeline + two-way notes/buy-box sync
+   (see section 11). Next: nightly backup to a private
    repo (also keeps the free project from pausing), switch-over from the desktop app.
 8. Housekeeping: alert when a sweep returns far fewer listings than usual (layout change); radius matching
    (needs a US cities lat/long table, the old app has `uscities.csv`); parse Tupelo's site total.
@@ -364,3 +367,4 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
 | 2026-11-25 | **Deal stage filter:** Baton scraper records For sale / Under LOI / Exploring interest / Under contract (`status` field); screen defaults to active deals only. |
 | 2026-11-29 | **FCBB added** as fourth source (~878 active listings from `fcbb.com/sitemap.xml`, plain HTTP, incremental 6 h sweeps + weekly full refresh, sold listings auto-tagged from `/sold-listing-page/`, US county/city geo-lookup in `fcbb/us_geo.json`). Deal Capture extension v2.3 + `07_fcbb_listing_keys.sql` normalize FCBB office subdomains and `/es/` links. |
 | 2026-11-30 | Tried more sources: BusinessBroker.net (blocked from GitHub Actions, HTTP 405; reverted), Sunbelt (Cloudflare on every page; not built), Transworld (removed before running). No new source added. |
+| 2026-12-04 | **Tab 3 Cloud Pipeline & two-way sync:** added full inquiry tracker inside `docs/app.html` (all 9 statuses, 4 KPI cards, inline editing, 7+ day follow-up flags, "+ Add a deal" with duplicate checks & live auto-fill, "IC Model →" jump to Tab 1, profile lock support, CSV/Excel export) plus two-way cloud sync for IC tearsheet notes and buy-box edits. Verified via headless Playwright against all 4 real datasets. |

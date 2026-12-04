@@ -143,7 +143,7 @@
   }
   .linkish:hover { background: none; text-decoration: underline; text-underline-offset: 2px; }
 
-  input[type=text], input[type=search], select, textarea {
+  input[type=text], input[type=search], input[type=date], input[type=email], input[type=password], select, textarea {
     font: inherit; font-size: 12.5px;
     height: 32px; padding: 0 9px;
     color: var(--ink); background: var(--panel);
@@ -266,6 +266,147 @@
     color: var(--pe); font: 600 14px var(--body); height: auto;
   }
   .bb-new:hover { background: var(--pe-tint); border-style: solid; }
+
+  /* ---------- Tab 3: Cloud Pipeline (Inquiry Tracker) ---------- */
+  .pipe-view { max-width: 1680px; margin: 0 auto; padding: 18px 24px 40px; }
+  .pipe-gate {
+    max-width: 520px; margin: 48px auto; padding: 28px 28px 24px;
+    background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--pe);
+    border-radius: var(--r-m); text-align: center;
+  }
+  .pipe-gate h1 { font: 700 21px/1.25 var(--serif); margin: 0 0 8px; }
+  .pipe-gate p { margin: 0 auto 18px; color: var(--muted); font-size: 13px; max-width: 44ch; line-height: 1.55; }
+  .pipe-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+  .pipe-head h1 { font: 700 22px/1.2 var(--serif); margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pipe-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .pipe-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+  .pipe-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .pipe-kpi {
+    background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--pe);
+    border-radius: var(--r-m); padding: 12px 14px;
+  }
+  .pipe-kpi.gold { border-top-color: var(--gold-bright); }
+  .pipe-kpi-h {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+  }
+  .pipe-kpi-sels { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .pipe-kpi-h select {
+    height: 22px; font-size: 11px; font-weight: 600; padding: 0 5px; width: auto;
+    border-color: var(--line); background: var(--wash); color: var(--ink-2);
+  }
+  .pipe-kpi-v { font: 700 26px/1.1 var(--serif); color: var(--ink); }
+  .pipe-kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+  .pipe-add {
+    background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--pe);
+    border-radius: var(--r-m); padding: 14px 16px; margin-bottom: 14px;
+  }
+  .pipe-add-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .pipe-add-head h2 { font: 700 16px/1.2 var(--serif); margin: 0; }
+  .pipe-add-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
+  .paf { display: flex; flex-direction: column; gap: 3px; }
+  .paf span { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .paf input, .paf select { width: 100%; }
+  .paf.span2 { grid-column: span 2; }
+  .pipe-add-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+  .pipe-add-note { font-size: 12px; color: var(--gold); font-weight: 500; margin-right: auto; }
+  .pipe-add-note.err { color: var(--rust); }
+  .pipe-add-note.ok { color: var(--pe); }
+
+  .pipe-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 14px; margin-bottom: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m);
+  }
+  .pipe-toolbar .search-wrap { flex: 1 1 200px; max-width: 280px; }
+  .pipe-toolbar .f-sel { max-width: 185px; }
+  .pipe-pill {
+    height: 32px; padding: 0 10px; font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--wash); border-color: var(--line); color: var(--ink-2);
+  }
+  .pipe-pill[aria-pressed="true"] { background: var(--gold-soft); border-color: #DFC485; color: #75520A; }
+  .pipe-pill.axed[aria-pressed="true"] { background: var(--pe-soft); border-color: #B8D2C5; color: var(--pe); }
+
+  .pipe-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .pipe-table thead th {
+    position: sticky; top: 0; z-index: 4;
+    text-align: left; padding: 0 9px; height: 36px; width: auto;
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--muted); background: var(--pe-tint); border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .pipe-table thead th.num { text-align: right; }
+  .pipe-table tbody tr { cursor: default; }
+  .pipe-table tbody tr:hover td { background: #F8FBF9; }
+  .pipe-table tbody tr.is-stale td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
+  .pipe-table tbody td {
+    padding: 7px 7px; border-bottom: 1px solid var(--line-2);
+    text-align: left; vertical-align: top; white-space: nowrap; font-size: 12.5px;
+  }
+  .pipe-table tbody td.p-biz { white-space: normal; min-width: 220px; max-width: 310px; }
+  .pipe-table tbody td.p-notes { white-space: normal; min-width: 180px; }
+  .pipe-table tbody td.p-num { text-align: right; }
+  .pipe-table tbody td.p-act { text-align: center; width: 34px; padding: 7px 6px; }
+  .p-cell {
+    border: 1px solid transparent; background: transparent; border-radius: 4px;
+    padding: 4px 6px; height: 28px; font-size: 12.5px; color: var(--ink); width: 100%;
+  }
+  .p-cell:hover { border-color: var(--line); background: var(--panel); }
+  .p-cell:focus { border-color: var(--pe); background: var(--panel); box-shadow: 0 0 0 2px rgba(11,61,46,.12); outline: none; }
+  .p-cell.p-title { font-weight: 600; font-size: 13px; }
+  .p-cell.p-money { text-align: right; width: 96px; font-variant-numeric: tabular-nums; }
+  .p-cell.p-date { width: 124px; font-size: 12px; }
+  .p-cell.p-loc { width: 130px; }
+  .p-cell.p-client { width: 132px; }
+  textarea.p-cell { height: auto; min-height: 28px; padding: 4px 6px; resize: vertical; line-height: 1.38; }
+  .p-sub {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px;
+    padding: 2px 6px 0; font-size: 11.5px; color: var(--muted);
+  }
+  .p-sub a { color: var(--pe); text-decoration: none; font-weight: 600; }
+  .p-sub a:hover { text-decoration: underline; }
+  .p-jump {
+    all: unset; cursor: pointer; font-size: 11px; font-weight: 600;
+    color: var(--pe); background: var(--pe-soft); padding: 0 6px; border-radius: 3px; line-height: 17px;
+  }
+  .p-jump:hover { background: #CFE3D8; }
+  .p-stale {
+    display: inline-block; margin: 3px 0 0 6px; font-size: 10px; font-weight: 700;
+    padding: 1px 6px; border-radius: 3px; background: var(--gold-soft); color: #7C580C;
+  }
+  .p-status {
+    font-weight: 700; font-size: 11.5px; border: 0; border-radius: 99px;
+    height: 26px; padding: 0 10px; width: 124px; cursor: pointer; text-align: center;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.08);
+  }
+  .p-status.st-Inquired { background: #E3EBFA; color: #1E40AF; }
+  .p-status.st-NDA { background: #DCF2FB; color: #0369A1; }
+  .p-status.st-Info { background: #D7F4F6; color: #0E7490; }
+  .p-status.st-Reviewing { background: var(--gold-soft); color: #7C580C; }
+  .p-status.st-LOI { background: #EFE2FA; color: #6B21A8; }
+  .p-status.st-Under { background: var(--pe-soft); color: var(--pe); }
+  .p-status.st-Closed { background: var(--pe); color: #FFFFFF; }
+  .p-status.st-Passed { background: var(--line-2); color: var(--muted); }
+  .p-status.st-Axed { background: var(--rust-soft); color: var(--rust); }
+  .p-del {
+    all: unset; cursor: pointer; width: 24px; height: 24px; border-radius: 4px;
+    display: inline-grid; place-items: center; color: var(--faint); font-size: 13px;
+  }
+  .p-del:hover { background: var(--rust-soft); color: var(--rust); }
+
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(8px);
+    background: var(--pe-3); color: #FFFFFF; border: 1px solid rgba(228,193,98,.4);
+    padding: 8px 16px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+    box-shadow: 0 10px 28px rgba(8,43,32,.28); opacity: 0; pointer-events: none;
+    transition: opacity .16s, transform .16s; z-index: 80;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.warn { background: #7C2D12; border-color: #FCA5A5; }
 
   .triage-group {
     margin-left: auto;
@@ -690,8 +831,9 @@
     .masthead { padding: 10px 14px; }
     .brand .sub, .status .total { display: none; }
     .mandate-bar { padding: 8px 14px; }
-    .view-tabs { padding: 0 8px; }
-    .view-tab { flex: 1; justify-content: center; padding: 0 8px; }
+    .view-tabs { padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+    .view-tabs::-webkit-scrollbar { display: none; }
+    .view-tab { flex: 1 0 auto; justify-content: center; padding: 0 10px; font-size: 12.5px; gap: 6px; }
     .bb-view { padding: 14px 14px 28px; }
     .bb-grid { grid-template-columns: minmax(0, 1fr); }
     .bb-actions, .bb-actions input { width: 100%; }
@@ -707,18 +849,38 @@
     .filter-shell[open] .filter-grid { padding-bottom: 12px; }
     .workspace { padding: 12px 14px 28px; }
     .kbd-hints { display: none; }
-    thead { display: none; }
-    table, tbody, tr, td { display: block; width: 100%; }
-    tbody tr {
+    #dealsView thead { display: none; }
+    #dealsView table, #dealsView tbody, #dealsView tr, #dealsView td { display: block; width: 100%; }
+    #dealsView tbody tr {
       padding: 11px 12px; border-bottom: 1px solid var(--line-2);
-      display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; position: relative;
     }
-    tbody td { border: 0; padding: 1px 0; text-align: left; font-size: 12.5px; }
-    td.star-col { position: absolute; right: 12px; top: 10px; width: auto; padding: 0; }
-    tbody tr { position: relative; }
-    td.biz { grid-column: 1 / -1; min-width: 0; padding-right: 26px; margin-bottom: 5px; }
-    td[data-k]::before { content: attr(data-k) "  "; color: var(--muted); font-size: 11px; }
+    #dealsView tbody td { border: 0; padding: 1px 0; text-align: left; font-size: 12.5px; }
+    #dealsView td.star-col { position: absolute; right: 12px; top: 10px; width: auto; padding: 0; }
+    #dealsView td.biz { grid-column: 1 / -1; min-width: 0; padding-right: 26px; margin-bottom: 5px; }
+    #dealsView td[data-k]::before { content: attr(data-k) "  "; color: var(--muted); font-size: 11px; }
     dialog .grid2 { grid-template-columns: 1fr; }
+
+    /* phones: Tab 3 Pipeline responsive cards */
+    .pipe-view { padding: 14px 14px 32px; }
+    .pipe-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .pipe-add-grid { grid-template-columns: minmax(0, 1fr); }
+    .paf.span2 { grid-column: auto; }
+    .pipe-toolbar .search-wrap, .pipe-toolbar .f-sel { max-width: none; width: 100%; }
+    .pipe-table thead { display: none; }
+    .pipe-table, .pipe-table tbody, .pipe-table tr, .pipe-table td { display: block; width: 100%; }
+    .pipe-table tbody tr {
+      padding: 10px 12px; border-bottom: 1px solid var(--line);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; position: relative;
+    }
+    .pipe-table tbody td { border: 0; padding: 0; white-space: normal; min-width: 0 !important; max-width: none !important; }
+    .pipe-table tbody td.p-biz, .pipe-table tbody td.p-notes { grid-column: 1 / -1; }
+    .pipe-table tbody td.p-act { position: absolute; right: 8px; top: 8px; width: auto; }
+    .pipe-table tbody td[data-pk]::before {
+      content: attr(data-pk); display: block; font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px;
+    }
+    .p-cell.p-money, .p-cell.p-date, .p-cell.p-loc, .p-cell.p-client, .p-status { width: 100%; text-align: left; }
 
     /* phones: compact header that scrolls away instead of covering a quarter of the screen */
     .masthead { position: static; gap: 6px 10px; padding: 10px 14px 8px; }
@@ -738,8 +900,8 @@
     .triage-group .triage-btn { flex: 1; justify-content: center; }
 
     /* phones: highlight the whole selected card evenly (cells are laid out on a grid) */
-    tbody tr.selected { background: #E9F3EE; box-shadow: inset 3px 0 0 var(--pe); }
-    tbody tr.selected td, tbody tr.selected td:first-child { background: transparent; box-shadow: none; }
+    #dealsView tbody tr.selected { background: #E9F3EE; box-shadow: inset 3px 0 0 var(--pe); }
+    #dealsView tbody tr.selected td, #dealsView tbody tr.selected td:first-child { background: transparent; box-shadow: none; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -767,10 +929,11 @@
   </div>
 </header>
 
-<!-- VIEW TABS: 1 = deal sourcing (listings + IC tearsheet), 2 = every client's buy-box as cards -->
+<!-- VIEW TABS: 1 = deal sourcing, 2 = client buy boxes, 3 = cloud pipeline -->
 <nav class="view-tabs" role="tablist" aria-label="Screen">
   <button type="button" class="view-tab" role="tab" id="tabDeals" data-view="deals" aria-selected="true" aria-controls="dealsView" title="Deal sourcing (key 1)"><span class="num">1</span>Deal Sourcing</button>
   <button type="button" class="view-tab" role="tab" id="tabBuybox" data-view="bb" aria-selected="false" aria-controls="bbView" title="Client buy boxes (key 2)"><span class="num">2</span>Client Buy Box <span class="ct" id="tabBbCount"></span></button>
+  <button type="button" class="view-tab" role="tab" id="tabPipe" data-view="pipe" aria-selected="false" aria-controls="pipeView" title="Cloud pipeline &amp; inquiries (key 3)"><span class="num">3</span>Pipeline <span class="ct" id="tabPipeCount"></span></button>
 </nav>
 
 <!-- 2. CLIENT MANDATE RIBBON (BUY-BOXES + BROWSER-ONLY TRIAGE) -->
@@ -877,7 +1040,7 @@
       <div class="foot">
         <span>Figures are seller-entered on source marketplaces and unverified. Notes stay in this browser. Signed in, Accept / Axe saves to your private cloud database; signed out, it stays in this browser.</span>
         <span class="kbd-hints">
-          <span><kbd>1</kbd>/<kbd>2</kbd> tabs</span>
+          <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> tabs</span>
           <span><kbd>/</kbd> search</span>
           <span><kbd>J</kbd>/<kbd>K</kbd> navigate</span>
           <span><kbd>A</kbd> accept</span>
@@ -909,6 +1072,197 @@
   </div>
   <div class="bb-grid" id="bbGrid"></div>
 </main>
+
+<!-- TAB 3: CLOUD PIPELINE (all client inquiries across every source) -->
+<main class="pipe-view" id="pipeView" role="tabpanel" aria-labelledby="tabPipe" hidden>
+  <div class="pipe-gate" id="pipeGate">
+    <h1>Sign in to open your Cloud Pipeline</h1>
+    <p>Track every inquiry from first click to LOI &amp; Close across BusinessesForSale, Tupelo, Baton, FCBB, Deal Capture, and off-market broker emails. Your private client pipeline lives only in your Supabase database.</p>
+    <button type="button" class="primary" id="pipeSignInBtn">Sign in to Cloud</button>
+  </div>
+
+  <div id="pipeBody" hidden>
+    <div class="pipe-head">
+      <div>
+        <h1 id="pipeTitle">Cloud Pipeline</h1>
+        <p id="pipeSub">All inquiries synced across your Chrome profiles and phone.</p>
+      </div>
+      <div class="pipe-actions">
+        <button type="button" class="primary" id="pipeAddToggle">+ Add a deal</button>
+        <button type="button" id="pipeReload" title="Refresh inquiries from cloud">Refresh</button>
+        <button type="button" id="pipeExport" title="Export filtered pipeline rows to CSV / Excel">Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Add-a-Deal Form -->
+    <section class="pipe-add" id="pipeAddPanel" hidden aria-label="Add a deal to pipeline">
+      <div class="pipe-add-head">
+        <h2>Add a deal to your pipeline</h2>
+        <button type="button" class="linkish" id="pipeAddClose">Close</button>
+      </div>
+      <div class="pipe-add-grid">
+        <label class="paf span2"><span>Listing link (optional for off-market)</span>
+          <input type="text" id="pa_link" placeholder="https://… (paste to check duplicates &amp; auto-fill)">
+        </label>
+        <label class="paf"><span>Title</span>
+          <input type="text" id="pa_title" placeholder="Business name or teaser">
+        </label>
+        <label class="paf"><span>Client</span>
+          <select id="pa_client"></select>
+        </label>
+        <label class="paf"><span>Status</span>
+          <select id="pa_status"></select>
+        </label>
+        <label class="paf"><span>Inquiry date</span>
+          <input type="date" id="pa_inquiry_date">
+        </label>
+        <label class="paf"><span>Asking price</span>
+          <input type="text" id="pa_price" placeholder="e.g. 1.5m">
+        </label>
+        <label class="paf"><span>SDE / Cash flow</span>
+          <input type="text" id="pa_sde" placeholder="e.g. 450k">
+        </label>
+        <label class="paf"><span>Revenue</span>
+          <input type="text" id="pa_revenue" placeholder="e.g. 2.2m">
+        </label>
+        <label class="paf"><span>EBITDA</span>
+          <input type="text" id="pa_ebitda" placeholder="optional">
+        </label>
+        <label class="paf"><span>Location</span>
+          <input type="text" id="pa_location" placeholder="City, ST">
+        </label>
+        <label class="paf span2"><span>Notes</span>
+          <input type="text" id="pa_notes" placeholder="Broker name, CIM status, next follow-up…">
+        </label>
+      </div>
+      <div class="pipe-add-foot">
+        <span class="pipe-add-note" id="pa_note" aria-live="polite"></span>
+        <button type="button" id="pa_clear">Clear</button>
+        <button type="button" class="primary" id="pa_save">Add to pipeline</button>
+      </div>
+    </section>
+
+    <!-- 4 KPI Cards -->
+    <div class="pipe-kpis" id="pipeKpis">
+      <div class="pipe-kpi">
+        <div class="pipe-kpi-h">
+          <span>Pipeline Deals</span>
+          <div class="pipe-kpi-sels">
+            <select id="pkpi-t0" aria-label="Pipeline deals timeframe">
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="week">Past 7d</option>
+              <option value="month">This Month</option>
+            </select>
+          </div>
+        </div>
+        <div class="pipe-kpi-v" id="pkpi-v0">0</div>
+        <div class="pipe-kpi-sub" id="pkpi-sub0">Matching current filters</div>
+      </div>
+      <div class="pipe-kpi gold">
+        <div class="pipe-kpi-h">
+          <span>Sourced</span>
+          <div class="pipe-kpi-sels">
+            <select id="pkpi-t1" aria-label="Sourced timeframe">
+              <option value="today">Today</option>
+              <option value="week">Past 7d</option>
+              <option value="month">This Month</option>
+              <option value="all">All Time</option>
+            </select>
+          </div>
+        </div>
+        <div class="pipe-kpi-v" id="pkpi-v1">0</div>
+        <div class="pipe-kpi-sub" id="pkpi-sub1">New inquiries logged</div>
+      </div>
+      <div class="pipe-kpi">
+        <div class="pipe-kpi-h">
+          <span>Stage 1</span>
+          <div class="pipe-kpi-sels">
+            <select id="pkpi-s1" aria-label="Tracked stage 1"></select>
+            <select id="pkpi-t2" aria-label="Tracked stage 1 timeframe">
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="week">Past 7d</option>
+              <option value="month">This Month</option>
+            </select>
+          </div>
+        </div>
+        <div class="pipe-kpi-v" id="pkpi-v2">0</div>
+        <div class="pipe-kpi-sub" id="pkpi-sub2">In selected stage</div>
+      </div>
+      <div class="pipe-kpi">
+        <div class="pipe-kpi-h">
+          <span>Stage 2</span>
+          <div class="pipe-kpi-sels">
+            <select id="pkpi-s2" aria-label="Tracked stage 2"></select>
+            <select id="pkpi-t3" aria-label="Tracked stage 2 timeframe">
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="week">Past 7d</option>
+              <option value="month">This Month</option>
+            </select>
+          </div>
+        </div>
+        <div class="pipe-kpi-v" id="pkpi-v3">0</div>
+        <div class="pipe-kpi-sub" id="pkpi-sub3">In selected stage</div>
+      </div>
+    </div>
+
+    <!-- Pipeline Filter Toolbar -->
+    <div class="pipe-toolbar">
+      <div class="search-wrap">
+        <input type="search" id="pq" placeholder="Search title, client, location, notes…" aria-keyshortcuts="/">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <select id="pclient" class="f-sel" aria-label="Filter by client"><option value="">All clients</option></select>
+      <select id="pstatus" class="f-sel" aria-label="Filter by status"></select>
+      <select id="psrc" class="f-sel" aria-label="Filter by source"><option value="">All sources</option></select>
+      <select id="psort" class="f-sel" aria-label="Sort pipeline">
+        <option value="date:desc">Newest inquiry</option>
+        <option value="date:asc">Oldest inquiry</option>
+        <option value="updated:desc">Recently updated</option>
+        <option value="price:desc">Ask, high to low</option>
+        <option value="price:asc">Ask, low to high</option>
+        <option value="sde:desc">Cash flow, high to low</option>
+        <option value="client:asc">Client, A to Z</option>
+      </select>
+      <button type="button" class="pipe-pill" id="pFollowBtn" aria-pressed="false" title="Inquired or NDA sent for 7+ days with no update">Needs follow-up (<span id="pFollowCount">0</span>)</button>
+      <button type="button" class="pipe-pill axed" id="pHideAxedBtn" aria-pressed="false" title="Hide Axed and Passed inquiries">Hide axed/passed (<span id="pAxedCount">0</span>)</button>
+      <button type="button" class="linkish" id="pClearBtn" hidden>Clear</button>
+    </div>
+
+    <div class="tablewrap" id="pipeTableWrap">
+      <table class="pipe-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Business &amp; Source</th>
+            <th>Client</th>
+            <th>Status</th>
+            <th class="num">Ask</th>
+            <th class="num">SDE / CF</th>
+            <th class="num">Revenue</th>
+            <th>Location</th>
+            <th>Notes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="pipeRows"></tbody>
+      </table>
+      <div class="empty" id="pipeEmpty" hidden>
+        <h2>No matching inquiries</h2>
+        <p id="pipeEmptyMsg">Try clearing a filter, or add a deal above.</p>
+      </div>
+    </div>
+
+    <div class="more">
+      <span id="pipeShownInfo"></span>
+      <button type="button" id="pipeMoreBtn" hidden>Show 100 more</button>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- 5. BUY-BOX MODAL DIALOG -->
 <dialog id="signDlg" aria-labelledby="signDlgTitle">
@@ -1234,26 +1588,36 @@
     $("hidePassedBtn").setAttribute("aria-pressed", String(hidePassed));
     const nBoxes = lockedBox() ? 1 : boxes.length;
     $("tabBbCount").textContent = nBoxes ? `(${nBoxes})` : "";
+    if (typeof updatePipeTabCount === "function") updatePipeTabCount();
     if (view === "bb") renderBuyBoxView();
   }
 
-  /* ---------- Tab 2: Client Buy Box (every buy-box as a card) ---------- */
-  let view = (() => { try { return localStorage.getItem("dealscreen-view") === "bb" ? "bb" : "deals"; } catch { return "deals"; } })();
+  /* ---------- View Switching (1 Deal Sourcing / 2 Client Buy Box / 3 Pipeline) ---------- */
+  let view = (() => {
+    try {
+      const v = localStorage.getItem("dealscreen-view");
+      return (v === "bb" || v === "pipe") ? v : "deals";
+    } catch { return "deals"; }
+  })();
   const DEC_MIX = [
     ["Fast-track", "var(--pe)"], ["Pursue", "#4E8A6E"], ["Conditional", "var(--gold-bright)"],
     ["Price not listed", "#B9C6BF"], ["Figures missing", "#DCE3DF"],
   ];
   function setView(v) {
-    view = v === "bb" ? "bb" : "deals";
+    view = (v === "bb" || v === "pipe") ? v : "deals";
     try { localStorage.setItem("dealscreen-view", view); } catch {}
-    const bb = view === "bb";
-    document.querySelector(".mandate-bar").hidden = bb;
-    $("filtersBox").hidden = bb;
-    $("dealsView").hidden = bb;
-    $("bbView").hidden = !bb;
-    $("tabDeals").setAttribute("aria-selected", String(!bb));
-    $("tabBuybox").setAttribute("aria-selected", String(bb));
-    if (bb) { closeDrawer(); renderBuyBoxView(); }
+    const isDeals = view === "deals", isBb = view === "bb", isPipe = view === "pipe";
+    document.querySelector(".mandate-bar").hidden = !isDeals;
+    $("filtersBox").hidden = !isDeals;
+    $("dealsView").hidden = !isDeals;
+    $("bbView").hidden = !isBb;
+    $("pipeView").hidden = !isPipe;
+    $("tabDeals").setAttribute("aria-selected", String(isDeals));
+    $("tabBuybox").setAttribute("aria-selected", String(isBb));
+    $("tabPipe").setAttribute("aria-selected", String(isPipe));
+    if (!isDeals) closeDrawer();
+    if (isBb) renderBuyBoxView();
+    if (isPipe && typeof renderPipe === "function") renderPipe();
   }
   function renderBuyBoxView() {
     const lb = lockedBox();
@@ -1573,7 +1937,8 @@
     const client = currentClient();
     const dcur = decisionMap(client)[r.key] || null;
     const allDec = Object.entries(decisions).filter(([, mm]) => mm && mm[r.key]).map(([c, mm]) => ({ client: c, ...mm[r.key] }));
-    const note = triage.notes[r.key] || "";
+    const curCloudInq = (cloud.ready && client) ? (cloud.inq.get(client)?.get(r.key) || null) : null;
+    const note = (curCloudInq && curCloudInq.notes != null) ? curCloudInq.notes : (triage.notes[r.key] || "");
 
     const basePrice = r.price || (bm?.maxSupport && isFinite(bm.maxSupport) ? Math.round(bm.maxSupport / 25000) * 25000 : 1000000);
     const offer = offerOverrides.has(r.key) ? offerOverrides.get(r.key) : basePrice;
@@ -1667,7 +2032,7 @@
 
         <div>
           <label class="ic-note-lbl" for="icNoteInput">
-            <span>Analyst Note (local only)</span>
+            <span>${curCloudInq ? "Analyst Note · synced to cloud" : (cloud.ready ? "Analyst Note (syncs once accepted)" : "Analyst Note (local only)")}</span>
             <span id="icNoteSaved" style="font-weight:500; text-transform:none; letter-spacing:0; color:var(--pe);"></span>
           </label>
           <textarea id="icNoteInput" class="ic-note" placeholder="Broker contact, CIM status, next step…">${esc(note)}</textarea>
@@ -1716,14 +2081,29 @@
       renderIC();
     });
 
-    let noteTimer;
+    let noteTimer, cloudNoteTimer;
     $("icNoteInput")?.addEventListener("input", e => {
       const val = e.target.value;
       if (val.trim()) triage.notes[r.key] = val; else delete triage.notes[r.key];
       triageStore.set(triage);
-      $("icNoteSaved").textContent = "Saved";
+      $("icNoteSaved").textContent = curCloudInq ? "Saving…" : "Saved";
       clearTimeout(noteTimer);
-      noteTimer = setTimeout(() => { if ($("icNoteSaved")) $("icNoteSaved").textContent = ""; }, 1200);
+      clearTimeout(cloudNoteTimer);
+      if (curCloudInq) {
+        const inqId = curCloudInq.id;
+        cloudNoteTimer = setTimeout(async () => {
+          try {
+            const [updated] = await sb(`inquiries?id=eq.${inqId}`, { method: "PATCH", body: { notes: val.trim() || null }, prefer: "return=representation" });
+            if (updated) syncCloudRow(updated);
+            if ($("icNoteSaved")) $("icNoteSaved").textContent = "Synced to cloud";
+            noteTimer = setTimeout(() => { if ($("icNoteSaved")) $("icNoteSaved").textContent = ""; }, 1400);
+          } catch (err) {
+            if ($("icNoteSaved")) $("icNoteSaved").textContent = "Local only (sync error)";
+          }
+        }, 450);
+      } else {
+        noteTimer = setTimeout(() => { if ($("icNoteSaved")) $("icNoteSaved").textContent = ""; }, 1200);
+      }
     });
 
     if (openDrawer && window.innerWidth <= 1120) {
@@ -1806,18 +2186,126 @@
      listed in app_admins read or write, and public sign-ups are off. No client data is in this file. */
   const SB_URL = "https://bfuczktomibpbzexkyah.supabase.co";
   const SB_KEY = "sb_publishable_jCHIHI0ibe7UMKlf_pRlJg_ZcUjDYfC";
+  const PIPE_STATUSES = ["Inquired", "NDA sent", "Info received", "Reviewing", "LOI", "Under contract", "Passed", "Axed", "Closed"];
+  const FOLLOWUP_STATUSES = new Set(["Inquired", "NDA sent"]);
   const AXED_STATUSES = new Set(["Axed", "Passed"]);
-  const cloud = { session: null, ready: false, clients: new Map(), inq: new Map(), undo: {} };
+  const INQ_SELECT = "id,client_id,listing_key,link,title,inquiry_date,price,sde,revenue,ebitda,location,status,notes,source_site,updated_at";
+  const cloud = { session: null, ready: false, loading: false, clients: new Map(), allClients: new Map(), inq: new Map(), allInq: [], byId: new Map(), undo: {} };
   let localDecisions = decisions;
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch { return d; } };
   const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   cloud.session = lsGet("dealscreen-sb-session", null);
   cloud.undo = lsGet("dealscreen-cloud-undo", {});
 
+  let toastT;
+  function showToast(msg, warn = false) {
+    const el = $("toast"); if (!el) return;
+    el.textContent = msg;
+    el.className = "toast show" + (warn ? " warn" : "");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => { el.className = "toast"; }, warn ? 3600 : 2200);
+  }
+
+  /* Link & money helpers (mirrored from capture_extension/background.js) */
+  const TRACKING_RE = /^(utm_\w+|gclid|fbclid|msclkid|mc_[ce]id|ref|referrer|source|src|campaign|session|sid|s_kwcid|igshid|yclid|_ga|_gl|hsa_\w+|affiliate|aff_?id|partner|track(?:ing)?_?\w*|inquirysuccess)$/i;
+  const BATON_ID_RE = /^\/market\/businesses-for-sale\/(?:[^/]+\/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
+  const FCBB_SLUG_RE = /^\/(?:es\/)?listing-property\/([^/?#]+)\/?$/i;
+
+  function canonLink(url) {
+    if (!url) return "";
+    try {
+      const u = new URL(String(url).trim());
+      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      if (host === "baton.com" || host === "batonmarket.com") {
+        const m = BATON_ID_RE.exec(u.pathname || "");
+        if (m) return "https://baton.com/market/businesses-for-sale/" + m[1].toLowerCase();
+      }
+      if (host === "fcbb.com" || host.endsWith(".fcbb.com")) {
+        const f = FCBB_SLUG_RE.exec(u.pathname || "");
+        if (f) return "https://fcbb.com/listing-property/" + f[1].toLowerCase();
+      }
+      let path = u.pathname || "/";
+      if (path.length > 1 && path.endsWith("/")) path = path.replace(/\/+$/, "");
+      const kept = [...u.searchParams].filter(([k]) => !TRACKING_RE.test(k));
+      const q = kept.length ? "?" + new URLSearchParams(kept).toString() : "";
+      const port = u.port ? ":" + u.port : "";
+      return (u.protocol === "http:" || u.protocol === "https:" ? "https:" : u.protocol) + "//" + host + port + path + q;
+    } catch { return String(url).trim(); }
+  }
+
+  function listingKeyFromUrl(url) {
+    try {
+      const u = new URL(String(url).trim());
+      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      if (host === "us.businessesforsale.com" && u.pathname.startsWith("/us/")) return "bfs:" + u.pathname.slice(4);
+      const m = /^\/marketplace\/listings\/([A-Za-z0-9]+)/.exec(u.pathname);
+      if (host === "tupelosmb.com" && m) return "tupelo:" + m[1];
+      const b = BATON_ID_RE.exec(u.pathname);
+      if ((host === "baton.com" || host === "batonmarket.com") && b) return "baton:" + b[1].toLowerCase();
+      const f = FCBB_SLUG_RE.exec(u.pathname);
+      if ((host === "fcbb.com" || host.endsWith(".fcbb.com")) && f) return "fcbb:" + f[1].toLowerCase();
+    } catch {}
+    return null;
+  }
+
+  function siteOfUrl(url) {
+    try { const u = new URL(String(url).trim()); return /^https?:$/i.test(u.protocol) ? u.hostname.replace(/^www\./, "") : "Off-market"; }
+    catch { return "Off-market"; }
+  }
+
+  function parseMoneyInt(v) {
+    if (v == null) return null;
+    let s = String(v).trim().toLowerCase().replace(/usd|\$|,|\s/g, "");
+    if (!s || /^(n\/?a|-|none|tbd|null|undisclosed|notdisclosed)$/.test(s)) return null;
+    const m = /^(\d+(?:\.\d+)?)(k|m|mm|mil|million|thousand|b|bn|billion)?$/.exec(s);
+    if (!m) return null;
+    const mult = { k: 1e3, thousand: 1e3, m: 1e6, mm: 1e6, mil: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9 }[m[2]] || 1;
+    const n = Math.round(parseFloat(m[1]) * mult);
+    return (n > 0 && n <= 5e9) ? n : null;
+  }
+  const fmtMoneyCell = n => (n == null || n === "" || !isFinite(+n)) ? "" : "$" + Math.round(+n).toLocaleString();
+
   function cloudClient(name) {
     const n = String(name || "").toLowerCase();
     for (const c of cloud.clients.values()) if (c.name.toLowerCase() === n) return c;
     return null;
+  }
+  const clientNameFor = id => cloud.allClients.get(id)?.name || "";
+
+  function normalizeInq(r) {
+    return { ...r, client: clientNameFor(r.client_id) };
+  }
+
+  function rebuildCloudInqMap() {
+    cloud.inq = new Map();
+    for (const r of cloud.allInq) {
+      if (!r.listing_key) continue;
+      const c = cloud.clients.get(r.client_id);
+      if (c) putInq(c.name, r);
+    }
+  }
+
+  function syncCloudRow(raw) {
+    if (!raw || raw.id == null) return null;
+    const r = normalizeInq(raw);
+    const prev = cloud.byId.get(r.id);
+    cloud.byId.set(r.id, r);
+    if (prev) {
+      const idx = cloud.allInq.findIndex(x => x.id === r.id);
+      if (idx >= 0) cloud.allInq[idx] = r; else cloud.allInq.unshift(r);
+    } else {
+      cloud.allInq.unshift(r);
+    }
+    rebuildCloudInqMap();
+    updatePipeTabCount();
+    return r;
+  }
+
+  function removeCloudRow(id) {
+    cloud.byId.delete(id);
+    cloud.allInq = cloud.allInq.filter(x => x.id !== id);
+    rebuildCloudInqMap();
+    updatePipeTabCount();
   }
 
   async function sbAuth(grant, body) {
@@ -1876,10 +2364,11 @@
 
   function inqBody(c, key, st) {
     const r = byPath.get(key);
+    const localNote = (triage.notes[key] || "").trim();
     return {
       client_id: c.id, link: r.url, listing_key: key, title: r.title || null, inquiry_date: todayIso(),
       price: r.price ?? null, sde: r.cfRaw ?? null, revenue: r.revenue ?? null, ebitda: r.ebitda ?? null,
-      location: r.location || null, status: st, source_site: SRC[r.src]?.label || null,
+      location: r.location || null, status: st, notes: localNote || null, source_site: SRC[r.src]?.label || null,
     };
   }
 
@@ -1891,27 +2380,28 @@
     const curS = cur ? (AXED_STATUSES.has(cur.status) ? "axed" : "accepted") : "";
     const uk = c.id + "|" + key, u = cloud.undo[uk];
     if (curS === status) {
-      if (u?.created) { await sb(`inquiries?id=eq.${cur.id}`, { method: "DELETE" }); m.delete(key); }
-      else if (u?.prev) { const [row] = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: { status: u.prev }, prefer: "return=representation" }); m.set(key, row); }
+      if (u?.created) { await sb(`inquiries?id=eq.${cur.id}`, { method: "DELETE" }); removeCloudRow(cur.id); }
+      else if (u?.prev) { const [row] = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: { status: u.prev }, prefer: "return=representation" }); syncCloudRow(row); }
       else { alertMsg(`Already "${cur.status}" for ${c.name} since ${cur.inquiry_date || "earlier"}. Older inquiries aren't removed from here.`); return; }
       delete cloud.undo[uk];
     } else if (cur) {
       const [row] = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: { status: status === "axed" ? "Axed" : "Inquired" }, prefer: "return=representation" });
       if (!u) cloud.undo[uk] = { prev: cur.status };
-      m.set(key, row);
+      syncCloudRow(row);
     } else {
       if (!byPath.has(key)) return;
       const [row] = await sb("inquiries?on_conflict=client_id,link", { method: "POST", body: inqBody(c, key, status === "axed" ? "Axed" : "Inquired"), prefer: "return=representation,resolution=merge-duplicates" });
       cloud.undo[uk] = { created: true };
-      putInq(c.name, row);
+      syncCloudRow(row);
     }
-    if (!cloud.inq.has(c.name)) cloud.inq.set(c.name, m);
     lsSet("dealscreen-cloud-undo", cloud.undo);
     rebuildDecisions();
+    if (view === "pipe") renderPipe();
   }
 
   // Decisions made in this browser before signing in are sent up once, then removed locally.
   async function migrateLocal() {
+    if (!rows.length) return 0;
     const body = [], done = [];
     for (const [name, m] of Object.entries(localDecisions)) {
       const c = cloudClient(name); if (!c) continue;
@@ -1922,9 +2412,8 @@
       }
     }
     if (body.length) {
-      const rows = await sb("inquiries?on_conflict=client_id,link", { method: "POST", body, prefer: "return=representation,resolution=ignore-duplicates" });
-      const byId = new Map([...cloud.clients.values()].map(c => [c.id, c.name]));
-      (rows || []).forEach(r => putInq(byId.get(r.client_id), r));
+      const inserted = await sb("inquiries?on_conflict=client_id,link", { method: "POST", body, prefer: "return=representation,resolution=ignore-duplicates" });
+      (inserted || []).forEach(r => syncCloudRow(r));
     }
     for (const [name, key] of done) delete localDecisions[name][key];
     for (const n of Object.keys(localDecisions)) if (!Object.keys(localDecisions[n]).length) delete localDecisions[n];
@@ -1933,34 +2422,43 @@
   }
 
   async function cloudLoad() {
-    if (!cloud.session || !rows.length) { renderCloudBtn(); return; }
+    if (!cloud.session) { cloud.loading = false; renderCloudBtn(); if (view === "pipe") renderPipe(); return; }
+    cloud.loading = true;
     renderCloudBtn("Syncing…");
+    if (view === "pipe") renderPipe();
     try {
       const adm = await sb("app_admins?select=user_id");
-      if (!adm || !adm.length) { signOut(); alertMsg("This account isn't allowed into the client database."); return; }
+      if (!adm || !adm.length) { cloud.loading = false; signOut(); alertMsg("This account isn't allowed into the client database."); return; }
       const cl = await sb("clients?select=id,name,active,buybox&order=name");
+      cloud.allClients = new Map(cl.map(c => [c.id, c]));
       cloud.clients = new Map(cl.filter(c => c.active).map(c => [c.id, c]));
       const inqs = [];
       for (let off = 0; ; off += 1000) {
-        const part = await sb("inquiries?select=id,client_id,listing_key,link,status,inquiry_date&listing_key=not.is.null&order=id", { range: `${off}-${off + 999}` });
+        const part = await sb(`inquiries?select=${INQ_SELECT}&order=inquiry_date.desc.nullslast,id.desc`, { range: `${off}-${off + 999}` });
         inqs.push(...part); if (part.length < 1000) break;
       }
-      cloud.inq = new Map();
-      for (const r of inqs) { const c = cloud.clients.get(r.client_id); if (c) putInq(c.name, r); }
+      cloud.allInq = inqs.map(normalizeInq);
+      cloud.byId = new Map(cloud.allInq.map(r => [r.id, r]));
+      rebuildCloudInqMap();
       let added = 0;
       for (const c of cloud.clients.values()) {
         if (c.buybox && !boxes.some(b => b.name.toLowerCase() === c.name.toLowerCase())) { boxes.push({ ...fromDesktop(c.buybox), name: c.name }); added++; }
       }
       if (added) { boxStore.set(boxes); runBoxes(); }
-      cloud.ready = true;
+      cloud.ready = true; cloud.loading = false;
       const moved = await migrateLocal();
       rebuildDecisions();
       renderCloudBtn();
-      updateTriageButtons(); apply();
-      const n = inqs.length;
-      alertMsg(`Synced ${n.toLocaleString()} inquiries on listed deals${added ? `, added ${added} buy-box${added === 1 ? "" : "es"}` : ""}${moved ? `, uploaded ${moved} decision${moved === 1 ? "" : "s"} from this browser` : ""}.`);
+      updatePipeTabCount();
+      buildPipeSelects();
+      updateTriageButtons();
+      if (rows.length) apply();
+      if (view === "pipe") renderPipe();
+      const n = cloud.allInq.length;
+      alertMsg(`Synced ${n.toLocaleString()} inquiries${added ? `, added ${added} buy-box${added === 1 ? "" : "es"}` : ""}${moved ? `, uploaded ${moved} decision${moved === 1 ? "" : "s"} from this browser` : ""}.`);
     } catch (e) {
-      cloud.ready = false; rebuildDecisions(); renderCloudBtn();
+      cloud.ready = false; cloud.loading = false; rebuildDecisions(); renderCloudBtn(); updatePipeTabCount();
+      if (view === "pipe") renderPipe();
       alertMsg("Cloud sync failed: " + e.message + ". Decisions are saving in this browser for now.");
     }
   }
@@ -1995,8 +2493,10 @@
 
   function signOut() {
     cloud.session = null; cloud.ready = false; cloud.inq = new Map(); cloud.clients = new Map();
+    cloud.allClients = new Map(); cloud.allInq = []; cloud.byId = new Map();
     lsSet("dealscreen-sb-session", null);
-    rebuildDecisions(); renderCloudBtn(); updateTriageButtons(); apply();
+    rebuildDecisions(); renderCloudBtn(); updatePipeTabCount(); updateTriageButtons(); apply();
+    if (view === "pipe") renderPipe();
   }
 
   $("cloudBtn").addEventListener("click", () => {
@@ -2071,7 +2571,481 @@
     };
   }
 
-  function saveBoxes() { boxStore.set(boxes); mgrOverride = null; runBoxes(); apply(); }
+  function toDesktopBuybox(b, existing) {
+    return {
+      ...(existing && typeof existing === "object" ? existing : {}),
+      name: b.name,
+      target_states: b.states || [],
+      location_keywords: b.places || [],
+      industry_keywords: b.industry || [],
+      exclude_keywords: b.exclude || [],
+      min_ebitda: b.minEbitda || 0,
+      max_price: b.maxPrice ?? null,
+      target_free_cash: b.freeCash || 0,
+      manager_salary: b.managerSalary ?? 100000,
+      max_multiple: b.maxMultiple ?? null,
+      allow_tbd_financials: !!b.allowTbd,
+    };
+  }
+
+  async function syncBuyboxCloud(b) {
+    if (!cloud.ready || !b) return;
+    const c = cloudClient(b.name);
+    if (!c) return;
+    const merged = toDesktopBuybox(b, c.buybox);
+    try {
+      await sb(`clients?id=eq.${c.id}`, { method: "PATCH", body: { buybox: merged } });
+      c.buybox = merged;
+      showToast(`Saved ${b.name}'s buy-box to cloud`);
+    } catch (err) {
+      showToast(`Saved locally (cloud sync failed: ${err.message})`, true);
+    }
+  }
+
+  function saveBoxes(changedBox = null) {
+    boxStore.set(boxes); mgrOverride = null; runBoxes(); apply();
+    if (changedBox) syncBuyboxCloud(changedBox);
+  }
+
+  /* ================= Tab 3: Cloud Pipeline (Inquiry Tracker) ================= */
+  const pipePrefs = Object.assign(
+    { t0: "all", t1: "today", t2: "all", t3: "all", s1: "NDA sent", s2: "LOI", hideAxed: false, followOnly: false },
+    lsGet("dealscreen-pipe-prefs", {})
+  );
+  const savePipePrefs = () => lsSet("dealscreen-pipe-prefs", pipePrefs);
+  let pipeShown = PAGE;
+  const stClass = s => "st-" + String(s || "Inquired").split(" ")[0];
+
+  function staleDays(d) {
+    if (!d || !FOLLOWUP_STATUSES.has(d.status)) return 0;
+    const ref = d.inquiry_date || (d.updated_at ? String(d.updated_at).slice(0, 10) : "");
+    if (!ref) return 0;
+    const days = daysAgo(ref);
+    return isFinite(days) && days > 0 ? days : 0;
+  }
+  const isStaleInq = d => staleDays(d) >= 7;
+
+  function pipeBaseScope() {
+    if (!cloud.ready) return [];
+    if (!lockName) return cloud.allInq;
+    const target = lockName.toLowerCase();
+    return cloud.allInq.filter(d => String(d.client || "").toLowerCase() === target);
+  }
+
+  function updatePipeTabCount() {
+    const el = $("tabPipeCount"); if (!el) return;
+    if (!cloud.ready) { el.textContent = ""; return; }
+    const n = pipeBaseScope().length;
+    el.textContent = n ? `(${n.toLocaleString()})` : "(0)";
+  }
+
+  function buildPipeSelects() {
+    const stOpts = PIPE_STATUSES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    $("pkpi-s1").innerHTML = stOpts;
+    $("pkpi-s2").innerHTML = stOpts;
+    $("pkpi-s1").value = PIPE_STATUSES.includes(pipePrefs.s1) ? pipePrefs.s1 : "NDA sent";
+    $("pkpi-s2").value = PIPE_STATUSES.includes(pipePrefs.s2) ? pipePrefs.s2 : "LOI";
+    $("pkpi-t0").value = pipePrefs.t0;
+    $("pkpi-t1").value = pipePrefs.t1;
+    $("pkpi-t2").value = pipePrefs.t2;
+    $("pkpi-t3").value = pipePrefs.t3;
+
+    const prevSt = $("pstatus").value;
+    $("pstatus").innerHTML = `<option value="">All statuses</option><option value="__active">Active pipeline</option>${stOpts}`;
+    if (prevSt) $("pstatus").value = prevSt;
+
+    const prevPaSt = $("pa_status").value;
+    $("pa_status").innerHTML = stOpts;
+    $("pa_status").value = PIPE_STATUSES.includes(prevPaSt) ? prevPaSt : "Inquired";
+
+    const activeClients = [...cloud.clients.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const locked = lockName ? activeClients.find(c => c.name.toLowerCase() === lockName.toLowerCase()) : null;
+
+    const prevClient = $("pclient").value;
+    const clientNames = [...new Set([...activeClients.map(c => c.name), ...pipeBaseScope().map(d => d.client)].filter(Boolean))].sort();
+    $("pclient").innerHTML = locked
+      ? `<option value="${esc(locked.name)}">${esc(locked.name)}</option>`
+      : `<option value="">All clients</option>` + clientNames.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    $("pclient").disabled = !!locked;
+    if (locked) $("pclient").value = locked.name;
+    else if (prevClient && clientNames.includes(prevClient)) $("pclient").value = prevClient;
+
+    const prevAddClient = $("pa_client").value;
+    const addList = locked ? [locked] : activeClients;
+    $("pa_client").innerHTML = addList.length
+      ? addList.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")
+      : `<option value="">No cloud clients</option>`;
+    $("pa_client").disabled = !!locked || !addList.length;
+    if (locked) $("pa_client").value = String(locked.id);
+    else if (prevAddClient && addList.some(c => String(c.id) === prevAddClient)) $("pa_client").value = prevAddClient;
+    else {
+      const cc = cloudClient(currentClient());
+      if (cc) $("pa_client").value = String(cc.id);
+    }
+
+    const prevSrc = $("psrc").value;
+    const sources = [...new Set(pipeBaseScope().map(d => d.source_site).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    $("psrc").innerHTML = `<option value="">All sources</option>` + sources.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    if (prevSrc && sources.includes(prevSrc)) $("psrc").value = prevSrc;
+  }
+
+  function filterPipeByTime(list, tf) {
+    if (tf === "all") return list;
+    const today = todayIso();
+    if (tf === "today") return list.filter(d => (d.inquiry_date || "").startsWith(today));
+    if (tf === "week") {
+      const w = new Date(); w.setDate(w.getDate() - 7);
+      const cut = w.toLocaleDateString("en-CA");
+      return list.filter(d => d.inquiry_date && d.inquiry_date >= cut);
+    }
+    if (tf === "month") return list.filter(d => (d.inquiry_date || "").startsWith(today.slice(0, 7)));
+    return list;
+  }
+
+  function pipeFiltered() {
+    const base = pipeBaseScope();
+    const q = $("pq").value.trim().toLowerCase();
+    const fc = $("pclient").value;
+    const fs = $("pstatus").value;
+    const fsrc = $("psrc").value;
+    const out = base.filter(d => {
+      if (fc && d.client !== fc) return false;
+      if (fs === "__active") {
+        if (AXED_STATUSES.has(d.status) || d.status === "Closed") return false;
+      } else if (fs && d.status !== fs) return false;
+      if (fsrc && (d.source_site || "") !== fsrc) return false;
+      if (pipePrefs.followOnly && !isStaleInq(d)) return false;
+      if (pipePrefs.hideAxed && !fs && AXED_STATUSES.has(d.status)) return false;
+      if (q) {
+        const hay = [d.title, d.client, d.location, d.notes, d.source_site, d.link, d.status].map(x => String(x || "").toLowerCase()).join(" ");
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const [sk, sdir] = ($("psort").value || "date:desc").split(":");
+    const mul = sdir === "asc" ? 1 : -1;
+    out.sort((a, b) => {
+      let va, vb;
+      if (sk === "date") { va = a.inquiry_date || ""; vb = b.inquiry_date || ""; return (va === vb ? (b.id - a.id) : (va < vb ? -1 : 1) * mul); }
+      if (sk === "updated") { va = a.updated_at || ""; vb = b.updated_at || ""; return (va < vb ? -1 : va > vb ? 1 : 0) * mul; }
+      if (sk === "client") { va = (a.client || "").toLowerCase(); vb = (b.client || "").toLowerCase(); return va.localeCompare(vb) * mul || (b.id - a.id); }
+      va = a[sk] != null ? +a[sk] : null; vb = b[sk] != null ? +b[sk] : null;
+      if (va == null && vb == null) return b.id - a.id;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return (va - vb) * mul;
+    });
+    return out;
+  }
+
+  function updatePipeKpis(list) {
+    $("pkpi-v0").textContent = filterPipeByTime(list, pipePrefs.t0).length.toLocaleString();
+    $("pkpi-v1").textContent = filterPipeByTime(list, pipePrefs.t1).length.toLocaleString();
+    $("pkpi-v2").textContent = filterPipeByTime(list, pipePrefs.t2).filter(d => d.status === pipePrefs.s1).length.toLocaleString();
+    $("pkpi-v3").textContent = filterPipeByTime(list, pipePrefs.t3).filter(d => d.status === pipePrefs.s2).length.toLocaleString();
+    $("pkpi-sub2").textContent = pipePrefs.s1;
+    $("pkpi-sub3").textContent = pipePrefs.s2;
+  }
+
+  function renderPipe(resetPage = false) {
+    if (resetPage) pipeShown = PAGE;
+    const signed = cloud.ready;
+    $("pipeGate").hidden = signed;
+    $("pipeBody").hidden = !signed;
+    if (!signed) {
+      $("pipeGate").querySelector("h1").textContent = cloud.loading ? "Syncing your Cloud Pipeline…" : "Sign in to open your Cloud Pipeline";
+      $("pipeSignInBtn").hidden = !!cloud.loading;
+      return;
+    }
+
+    buildPipeSelects();
+    const base = pipeBaseScope();
+    const list = pipeFiltered();
+    updatePipeKpis(list);
+
+    const followCt = base.filter(isStaleInq).length;
+    const axedCt = base.filter(d => AXED_STATUSES.has(d.status)).length;
+    $("pFollowCount").textContent = followCt.toLocaleString();
+    $("pAxedCount").textContent = axedCt.toLocaleString();
+    $("pFollowBtn").setAttribute("aria-pressed", String(pipePrefs.followOnly));
+    $("pHideAxedBtn").setAttribute("aria-pressed", String(pipePrefs.hideAxed));
+
+    const hasFilters = !!($("pq").value.trim() || (!lockName && $("pclient").value) || $("pstatus").value || $("psrc").value || pipePrefs.followOnly || pipePrefs.hideAxed);
+    $("pClearBtn").hidden = !hasFilters;
+
+    $("pipeTitle").innerHTML = `Cloud Pipeline · ${list.length.toLocaleString()}${lockName ? ` <span class="bb-badge lock">🔒 Locked to ${esc(lockName)}</span>` : ""}`;
+    $("pipeSub").textContent = lockName
+      ? `Showing ${list.length.toLocaleString()} of ${base.length.toLocaleString()} inquiries for ${lockName}. Inline edits save straight to Supabase.`
+      : `${list.length.toLocaleString()} of ${base.length.toLocaleString()} total inquiries across all sources (BFS, Tupelo, Baton, FCBB, Deal Capture & off-market). Inline edits save straight to Supabase.`;
+
+    const slice = list.slice(0, pipeShown);
+    $("pipeEmpty").hidden = list.length > 0;
+    $("pipeEmptyMsg").textContent = base.length
+      ? "No inquiries match your current filters. Try clearing a filter."
+      : "No inquiries logged yet. Accept a deal on Tab 1, capture one with the Chrome extension, or click + Add a deal above.";
+
+    const activeClients = [...cloud.clients.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const isLocked = !!lockName;
+
+    $("pipeRows").innerHTML = slice.map(d => {
+      const sd = staleDays(d), stale = sd >= 7;
+      const isWeb = /^https?:\/\//i.test(d.link || "");
+      const hasLive = !!(d.listing_key && byPath.has(d.listing_key));
+      const clientOpts = activeClients.some(c => c.id === d.client_id)
+        ? activeClients
+        : [...activeClients, { id: d.client_id, name: d.client || "Unknown" }];
+      const stOpts = PIPE_STATUSES.map(s => `<option value="${esc(s)}"${s === d.status ? " selected" : ""}>${esc(s)}</option>`).join("");
+      return `<tr data-pid="${d.id}" class="${stale ? "is-stale" : ""}">
+        <td data-pk="Date">
+          <input class="p-cell p-date" type="date" data-id="${d.id}" data-f="inquiry_date" value="${esc(d.inquiry_date || "")}">
+          ${stale ? `<span class="p-stale" title="In ${esc(d.status)} for ${sd} days">${sd}d waiting</span>` : ""}
+        </td>
+        <td class="p-biz" data-pk="Business">
+          <input class="p-cell p-title" type="text" data-id="${d.id}" data-f="title" value="${esc(d.title || "")}" placeholder="(untitled)">
+          <div class="p-sub">
+            <span>${esc(d.source_site || (isWeb ? siteOfUrl(d.link) : "Off-market"))}</span>
+            ${isWeb ? `<a href="${esc(d.link)}" target="_blank" rel="noopener">open ↗</a>` : ""}
+            ${hasLive ? `<button type="button" class="p-jump" data-pjump="${esc(d.listing_key)}" title="Open in Tab 1 with IC tearsheet">IC Model →</button>` : ""}
+          </div>
+        </td>
+        <td data-pk="Client">
+          <select class="p-cell p-client" data-id="${d.id}" data-f="client_id"${isLocked ? " disabled" : ""}>
+            ${clientOpts.map(c => `<option value="${c.id}"${c.id === d.client_id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}
+          </select>
+        </td>
+        <td data-pk="Status">
+          <select class="p-status ${stClass(d.status)}" data-id="${d.id}" data-f="status">${stOpts}</select>
+        </td>
+        <td class="p-num" data-pk="Ask">
+          <input class="p-cell p-money" type="text" data-id="${d.id}" data-f="price" value="${esc(fmtMoneyCell(d.price))}" placeholder="—">
+        </td>
+        <td class="p-num" data-pk="SDE / CF">
+          <input class="p-cell p-money" type="text" data-id="${d.id}" data-f="sde" value="${esc(fmtMoneyCell(d.sde))}" placeholder="—">
+        </td>
+        <td class="p-num" data-pk="Revenue">
+          <input class="p-cell p-money" type="text" data-id="${d.id}" data-f="revenue" value="${esc(fmtMoneyCell(d.revenue))}" placeholder="—">
+        </td>
+        <td data-pk="Location">
+          <input class="p-cell p-loc" type="text" data-id="${d.id}" data-f="location" value="${esc(d.location || "")}" placeholder="—">
+        </td>
+        <td class="p-notes" data-pk="Notes">
+          <textarea class="p-cell" rows="1" data-id="${d.id}" data-f="notes" placeholder="Add note…">${esc(d.notes || "")}</textarea>
+        </td>
+        <td class="p-act">
+          <button type="button" class="p-del" data-pdel="${d.id}" title="Delete inquiry" aria-label="Delete inquiry">✕</button>
+        </td>
+      </tr>`;
+    }).join("");
+
+    $("pipeShownInfo").textContent = list.length ? `Showing ${slice.length.toLocaleString()} of ${list.length.toLocaleString()} inquiries` : "";
+    $("pipeMoreBtn").hidden = slice.length >= list.length;
+  }
+
+  async function savePipeField(id, field, el) {
+    const cur = cloud.byId.get(+id);
+    if (!cur) return;
+    let val;
+    if (field === "client_id") {
+      val = +el.value;
+      if (!val || val === cur.client_id) return;
+    } else if (["price", "sde", "revenue", "ebitda"].includes(field)) {
+      const trimmed = el.value.trim();
+      val = trimmed ? parseMoneyInt(trimmed) : null;
+      if (trimmed && val == null) {
+        el.value = fmtMoneyCell(cur[field]);
+        showToast("Type a valid amount like 1.4m or 450k", true);
+        return;
+      }
+      el.value = fmtMoneyCell(val);
+    } else if (field === "inquiry_date") {
+      val = el.value.trim() || null;
+    } else if (field === "status") {
+      val = el.value;
+      el.className = "p-status " + stClass(val);
+    } else {
+      val = el.value.trim() || null;
+    }
+
+    try {
+      const [row] = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: { [field]: val }, prefer: "return=representation" });
+      if (row) {
+        syncCloudRow(row);
+        rebuildDecisions();
+        updateTriageButtons();
+        if (rows.length) apply();
+        if (selectedKey && row.listing_key === selectedKey) renderIC();
+        updatePipeKpis(pipeFiltered());
+        // Update stale badge in place without disrupting focus
+        if (field === "status" || field === "inquiry_date") {
+          const tr = el.closest("tr");
+          if (tr) {
+            const updated = cloud.byId.get(cur.id);
+            const sd = staleDays(updated);
+            tr.classList.toggle("is-stale", sd >= 7);
+            const td = tr.querySelector("td");
+            const badge = td?.querySelector(".p-stale");
+            if (sd >= 7) {
+              if (badge) badge.textContent = `${sd}d waiting`;
+              else td?.insertAdjacentHTML("beforeend", `<span class="p-stale">${sd}d waiting</span>`);
+            } else if (badge) badge.remove();
+          }
+          const base = pipeBaseScope();
+          $("pFollowCount").textContent = base.filter(isStaleInq).length.toLocaleString();
+          $("pAxedCount").textContent = base.filter(d => AXED_STATUSES.has(d.status)).length.toLocaleString();
+        }
+        showToast("Saved");
+      }
+    } catch (err) {
+      // Revert visual field on error (e.g. duplicate client_id + link)
+      if (field === "status") { el.value = cur.status; el.className = "p-status " + stClass(cur.status); }
+      else if (field === "client_id") el.value = String(cur.client_id);
+      else if (["price", "sde", "revenue", "ebitda"].includes(field)) el.value = fmtMoneyCell(cur[field]);
+      else el.value = cur[field] || "";
+      showToast("Save failed: " + err.message, true);
+    }
+  }
+
+  function jumpToListing(key) {
+    const r = byPath.get(key);
+    if (!r) return;
+    setView("deals");
+    // Ensure listing isn't hidden by active filters or mandate
+    if (!filtered.some(x => x.key === key)) {
+      activeBox = ""; boxStore.setActive("");
+      starOnly = false;
+      hidePassed = false;
+      $("filters").reset();
+      $("dstat").value = "";
+      renderBoxes();
+      apply();
+    }
+    const idx = filtered.findIndex(x => x.key === key);
+    if (idx >= shown) { shown = idx + 25; render(); }
+    selectedKey = key;
+    document.querySelectorAll("#dealsView tbody tr.selected").forEach(el => el.classList.remove("selected"));
+    const rowEl = document.querySelector(`#dealsView tbody tr[data-key="${CSS.escape(key)}"]`);
+    if (rowEl) { rowEl.classList.add("selected"); rowEl.scrollIntoView({ block: "center" }); }
+    renderIC(true);
+  }
+
+  /* Add-a-deal helpers */
+  const PA_IDS = ["link", "title", "client", "status", "inquiry_date", "price", "sde", "revenue", "ebitda", "location", "notes"];
+  function clearPipeAdd() {
+    for (const k of PA_IDS) { const el = $("pa_" + k); if (el && k !== "client") el.value = ""; }
+    $("pa_inquiry_date").value = todayIso();
+    $("pa_status").value = "Inquired";
+    $("pa_note").textContent = "";
+    $("pa_note").className = "pipe-add-note";
+  }
+
+  function checkAddLink() {
+    const raw = $("pa_link").value.trim();
+    const noteEl = $("pa_note");
+    noteEl.textContent = ""; noteEl.className = "pipe-add-note";
+    if (!raw || !/^https?:\/\//i.test(raw)) return;
+    const c = canonLink(raw), lk = listingKeyFromUrl(raw);
+    const matches = cloud.allInq.filter(d => d.link === c || d.link === raw || (lk && d.listing_key === lk));
+    const msgs = [];
+    if (matches.length) {
+      msgs.push("Already in pipeline: " + matches.map(m => `${m.client} (${m.status}${m.inquiry_date ? ", " + m.inquiry_date : ""})`).join("; "));
+    }
+    const live = lk ? byPath.get(lk) : null;
+    if (live) {
+      const setBlank = (id, v) => { const el = $(id); if (el && !el.value.trim() && v != null && v !== "") el.value = v; };
+      setBlank("pa_title", live.title);
+      setBlank("pa_location", live.location);
+      setBlank("pa_price", fmtMoneyCell(live.price));
+      setBlank("pa_sde", fmtMoneyCell(live.cfRaw));
+      setBlank("pa_revenue", fmtMoneyCell(live.revenue));
+      setBlank("pa_ebitda", fmtMoneyCell(live.ebitda));
+      msgs.push(`Auto-filled from live ${SRC[live.src]?.short || ""} listing`);
+    }
+    if (msgs.length) {
+      noteEl.textContent = msgs.join(" · ");
+      noteEl.className = "pipe-add-note" + (matches.length ? "" : " ok");
+    }
+  }
+
+  async function savePipeAdd() {
+    const noteEl = $("pa_note");
+    const clientId = +$("pa_client").value;
+    if (!clientId) { noteEl.textContent = "Pick a client first."; noteEl.className = "pipe-add-note err"; return; }
+    const cl = cloud.clients.get(clientId);
+    if (lockName && cl && cl.name.toLowerCase() !== lockName.toLowerCase()) {
+      noteEl.textContent = `This profile is locked to ${lockName}.`; noteEl.className = "pipe-add-note err"; return;
+    }
+    const rawLink = $("pa_link").value.trim();
+    const title = $("pa_title").value.trim();
+    if (!rawLink && !title) {
+      noteEl.textContent = "Enter a listing link or a business title (for off-market deals).";
+      noteEl.className = "pipe-add-note err"; return;
+    }
+    if (rawLink && !/^https?:\/\//i.test(rawLink)) {
+      noteEl.textContent = "Listing link must start with https:// or http:// (or leave blank for off-market).";
+      noteEl.className = "pipe-add-note err"; return;
+    }
+
+    const link = rawLink ? canonLink(rawLink) : `offmarket://${(title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "deal")}-${Date.now()}`;
+    const lk = rawLink ? listingKeyFromUrl(rawLink) : null;
+
+    // Duplicate checks
+    const sameClient = cloud.allInq.find(d => d.client_id === clientId && (d.link === link || (rawLink && d.link === rawLink) || (lk && d.listing_key === lk)));
+    const otherClients = rawLink ? cloud.allInq.filter(d => d.client_id !== clientId && (d.link === link || d.link === rawLink || (lk && d.listing_key === lk))) : [];
+    if (sameClient && !confirm(`Already in ${cl?.name || "this client"}'s pipeline (${sameClient.status}, ${sameClient.inquiry_date || "no date"}).\n\nUpdate that existing entry with your new details?`)) return;
+    if (!sameClient && otherClients.length && !confirm(`Cross-inquiry check\n\nAlready logged for ${otherClients.map(o => `${o.client} (${o.status})`).join("; ")}.\n\nAdd it for ${cl?.name || "this client"} too?`)) return;
+
+    const payload = {
+      title: title || null,
+      inquiry_date: $("pa_inquiry_date").value || todayIso(),
+      price: parseMoneyInt($("pa_price").value),
+      sde: parseMoneyInt($("pa_sde").value),
+      revenue: parseMoneyInt($("pa_revenue").value),
+      ebitda: parseMoneyInt($("pa_ebitda").value),
+      location: $("pa_location").value.trim() || null,
+      status: PIPE_STATUSES.includes($("pa_status").value) ? $("pa_status").value : "Inquired",
+      notes: $("pa_notes").value.trim() || null,
+      source_site: rawLink ? siteOfUrl(rawLink) : "Off-market",
+    };
+
+    const btn = $("pa_save"); btn.disabled = true;
+    try {
+      let row;
+      if (sameClient) {
+        const patch = Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== null && v !== ""));
+        if (!sameClient.listing_key && lk) patch.listing_key = lk;
+        [row] = await sb(`inquiries?id=eq.${sameClient.id}`, { method: "PATCH", body: patch, prefer: "return=representation" });
+      } else {
+        [row] = await sb("inquiries", { method: "POST", body: { ...payload, client_id: clientId, link, listing_key: lk }, prefer: "return=representation" });
+      }
+      if (row) syncCloudRow(row);
+      rebuildDecisions(); updateTriageButtons(); if (rows.length) apply();
+      clearPipeAdd(); $("pipeAddPanel").hidden = true;
+      renderPipe(true);
+      showToast(sameClient ? "Updated existing inquiry" : "Added to pipeline");
+    } catch (err) {
+      noteEl.textContent = "Couldn't save: " + err.message;
+      noteEl.className = "pipe-add-note err";
+    } finally { btn.disabled = false; }
+  }
+
+  function exportPipeCsv() {
+    const list = pipeFiltered();
+    const head = ["Date", "Title", "Client", "Status", "Asking Price", "SDE / Cash Flow", "Revenue", "EBITDA", "Location", "Source", "Days Waiting", "Notes", "Link"];
+    const q = v => v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
+    const lines = [head.join(",")].concat(list.map(d => [
+      d.inquiry_date || "", d.title || "", d.client || "", d.status || "",
+      d.price ?? "", d.sde ?? "", d.revenue ?? "", d.ebitda ?? "",
+      d.location || "", d.source_site || "", staleDays(d) || "",
+      d.notes || "", /^https?:\/\//i.test(d.link || "") ? d.link : ""
+    ].map(q).join(",")));
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    const who = ($("pclient").value || lockName || "all").replace(/[^\w-]+/g, "-").toLowerCase();
+    a.download = `pipeline-${who}-${todayIso()}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
 
   function fromDesktop(c) {
     const places = [...(c.location_keywords || [])];
@@ -2246,7 +3220,7 @@
   $("dstat").addEventListener("change", () => renderBoxes());
   $("clearFiltersBtn").addEventListener("click", () => { $("filters").reset(); starOnly = false; renderBoxes(); apply(); });
   $("moreBtn").addEventListener("click", () => { shown += PAGE; render(); });
-  $("export").addEventListener("click", exportCsv);
+  $("export").addEventListener("click", () => { if (view === "pipe") exportPipeCsv(); else exportCsv(); });
 
   $("boxlist").addEventListener("click", e => {
     if (e.target.id === "boxAdd") { openEditor(null); return; }
@@ -2267,7 +3241,7 @@
       if (!confirm(`Lock this browser profile to ${ab.name}?\n\nOther clients' tabs are hidden and Accept / Axe only ever applies to ${ab.name}. Unlocking asks you to type their name.`)) return;
       setLock(ab.name); alertMsg(`Locked to ${ab.name} in this browser profile.`);
     }
-    renderBoxes(); apply();
+    renderBoxes(); apply(); updatePipeTabCount(); if (view === "pipe") renderPipe(true);
   }
   $("activebox").addEventListener("click", e => {
     if (e.target.id === "boxEdit") openEditor(boxes.find(b => b.id === activeBox));
@@ -2312,7 +3286,7 @@
       const b = readEditor();
       boxes = editing ? boxes.map(x => x.id === b.id ? b : x) : boxes.concat(b);
       if (!editing) { activeBox = b.id; boxStore.setActive(b.id); }
-      $("boxDlg").close(); saveBoxes();
+      $("boxDlg").close(); saveBoxes(b);
     } catch (err) { $("bxErr").textContent = err.message; }
   });
   $("bxDelete").addEventListener("click", () => {
@@ -2366,13 +3340,78 @@
     }
   });
 
-  // Keyboard power navigation (1/2 tabs, /, J/K, S, X, O, Esc)
+  // Tab 3: Pipeline event wiring
+  $("pipeSignInBtn").addEventListener("click", () => { $("sgErr").textContent = ""; $("signDlg").showModal(); $("sgEmail").focus(); });
+  $("pipeReload").addEventListener("click", () => cloudLoad());
+  $("pipeExport").addEventListener("click", exportPipeCsv);
+  $("pipeMoreBtn").addEventListener("click", () => { pipeShown += PAGE; renderPipe(false); });
+  $("pipeAddToggle").addEventListener("click", () => {
+    const p = $("pipeAddPanel");
+    p.hidden = !p.hidden;
+    if (!p.hidden) {
+      buildPipeSelects();
+      if (!$("pa_inquiry_date").value) $("pa_inquiry_date").value = todayIso();
+      $("pa_link").focus();
+    }
+  });
+  $("pipeAddClose").addEventListener("click", () => { $("pipeAddPanel").hidden = true; });
+  $("pa_clear").addEventListener("click", clearPipeAdd);
+  $("pa_save").addEventListener("click", savePipeAdd);
+  let paLinkTimer;
+  $("pa_link").addEventListener("input", () => { clearTimeout(paLinkTimer); paLinkTimer = setTimeout(checkAddLink, 180); });
+
+  let pipeSearchTimer;
+  $("pq").addEventListener("input", () => { clearTimeout(pipeSearchTimer); pipeSearchTimer = setTimeout(() => renderPipe(true), 120); });
+  for (const id of ["pclient", "pstatus", "psrc", "psort"]) $(id).addEventListener("change", () => renderPipe(true));
+  $("pFollowBtn").addEventListener("click", () => { pipePrefs.followOnly = !pipePrefs.followOnly; savePipePrefs(); renderPipe(true); });
+  $("pHideAxedBtn").addEventListener("click", () => { pipePrefs.hideAxed = !pipePrefs.hideAxed; savePipePrefs(); renderPipe(true); });
+  $("pClearBtn").addEventListener("click", () => {
+    $("pq").value = ""; if (!lockName) $("pclient").value = "";
+    $("pstatus").value = ""; $("psrc").value = "";
+    pipePrefs.followOnly = false; pipePrefs.hideAxed = false; savePipePrefs();
+    renderPipe(true);
+  });
+
+  for (const [id, key] of [["pkpi-t0", "t0"], ["pkpi-t1", "t1"], ["pkpi-t2", "t2"], ["pkpi-t3", "t3"], ["pkpi-s1", "s1"], ["pkpi-s2", "s2"]]) {
+    $(id).addEventListener("change", e => { pipePrefs[key] = e.target.value; savePipePrefs(); updatePipeKpis(pipeFiltered()); });
+  }
+
+  $("pipeRows").addEventListener("change", e => {
+    const el = e.target.closest("[data-f]");
+    if (el) savePipeField(el.dataset.id, el.dataset.f, el);
+  });
+  $("pipeRows").addEventListener("click", async e => {
+    const jump = e.target.closest("[data-pjump]");
+    if (jump) { jumpToListing(jump.dataset.pjump); return; }
+    const del = e.target.closest("[data-pdel]");
+    if (!del) return;
+    const id = +del.dataset.pdel, cur = cloud.byId.get(id);
+    if (!cur) return;
+    if (!confirm(`Delete "${cur.title || cur.link}" (${cur.client}) from your cloud pipeline?`)) return;
+    try {
+      await sb(`inquiries?id=eq.${id}`, { method: "DELETE" });
+      removeCloudRow(id);
+      rebuildDecisions(); updateTriageButtons(); if (rows.length) apply();
+      renderPipe(false);
+      showToast("Deleted");
+    } catch (err) { showToast("Delete failed: " + err.message, true); }
+  });
+
+  // Keyboard power navigation (1/2/3 tabs, /, J/K, A/S, X, O, Esc)
   document.addEventListener("keydown", e => {
     if ($("boxDlg").open || $("signDlg").open) return;
     if (e.key === "Escape") { closeDrawer(); return; }
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "1" || e.key === "2") { e.preventDefault(); setView(e.key === "2" ? "bb" : "deals"); return; }
+    if (e.key === "1" || e.key === "2" || e.key === "3") {
+      e.preventDefault();
+      setView(e.key === "2" ? "bb" : e.key === "3" ? "pipe" : "deals");
+      return;
+    }
+    if (view === "pipe") {
+      if (e.key === "/" && cloud.ready) { e.preventDefault(); $("pq").focus(); }
+      return;
+    }
     if (view === "bb") return;
     if (e.key === "/") {
       e.preventDefault();
