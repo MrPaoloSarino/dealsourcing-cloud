@@ -279,7 +279,7 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
    are browser-only, so the digest needs its own private copy of criteria (e.g. an encrypted secret), never a
    file in this public repo.
 5. **M&A Vault section crawl** — `/us/m-and-a-vault` shows revenue + profitability %; derive estimated profit.
-6. **More sources** — next by volume in the old app: Transworld, BBMS, BusinessBroker, Sunbelt. Probe each from
+6. **More sources** — checked 2026-11-30, all **blocked, do not rebuild**: Sunbelt (Cloudflare challenge on every page, even robots.txt, even in a real browser on the user's PC); BusinessBroker.net (opens fine on the user's PC, but every request from GitHub Actions got HTTP 405 = AWS WAF bot challenge; scraper built, pushed, failed its first run, reverted); Transworld (Cloudflare 403 to plain HTTP on the user's PC; built, removed before any run at the user's choice); BizBuySell/BizQuest (strong bot blocking; desktop app needs Chrome). BBMS skipped by the user. Remaining sites are small (<100 live listings). User's rule: a source that is blocked gets removed completely. Probe each from
    Actions first (one-off probe workflow, then delete it), reuse `bfs/publish.py` + `scripts/save_data.sh`,
    add a `SOURCES` entry in `docs/app.html`.
 7. **Clients & inquiries in the cloud** — DONE: database + import + deal-screen sign-in + Deal Capture extension
@@ -363,3 +363,4 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
 | 2026-11-25 | **Tabs on the deal screen:** 1 Deal Sourcing (as before) and 2 Client Buy Box (all buy-boxes as cards with match counts, criteria and View deals / Edit). Keys 1 / 2. |
 | 2026-11-25 | **Deal stage filter:** Baton scraper records For sale / Under LOI / Exploring interest / Under contract (`status` field); screen defaults to active deals only. |
 | 2026-11-29 | **FCBB added** as fourth source (~878 active listings from `fcbb.com/sitemap.xml`, plain HTTP, incremental 6 h sweeps + weekly full refresh, sold listings auto-tagged from `/sold-listing-page/`, US county/city geo-lookup in `fcbb/us_geo.json`). Deal Capture extension v2.3 + `07_fcbb_listing_keys.sql` normalize FCBB office subdomains and `/es/` links. |
+| 2026-11-30 | Tried more sources: BusinessBroker.net (blocked from GitHub Actions, HTTP 405; reverted), Sunbelt (Cloudflare on every page; not built), Transworld (removed before running). No new source added. |
