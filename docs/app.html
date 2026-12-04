@@ -63,7 +63,9 @@
     color: #F4F7F5;
     border-bottom: 2px solid var(--gold-bright);
   }
-  .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-logo { width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .brand-text { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex-wrap: wrap; }
   .brand .name {
     font: 700 20px/1 var(--serif);
     letter-spacing: 0.01em;
@@ -113,7 +115,22 @@
     border-color: rgba(255,255,255,.22);
     color: #EFF5F2;
   }
-  button.mast-ghost.on { border-color: var(--gold-bright); color: var(--gold-bright); }
+  button.mast-ghost.on {
+    display: inline-flex; align-items: center; gap: 7px; padding: 0 10px 0 5px;
+    border-color: var(--gold-bright); color: #FFF8E7;
+    background: rgba(228, 193, 98, .12);
+  }
+  button.mast-ghost.on:hover { background: rgba(228, 193, 98, .22); }
+  .acct-av {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--gold-bright); color: var(--pe-3);
+    font: 700 10px/1 var(--body); letter-spacing: 0.02em; flex-shrink: 0;
+  }
+  .acct-nm { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .acct-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ADE80; flex-shrink: 0; }
+  .dlg-brand { display: flex; align-items: center; gap: 10px; }
+  .dlg-brand img { width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; }
   button.mast-ghost:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.38); }
   button.mast-gold {
     height: 30px; padding: 0 12px; font-size: 12px; font-weight: 700;
@@ -732,8 +749,11 @@
 <!-- 1. FEDERAL RESERVE GREEN MASTHEAD -->
 <header class="masthead">
   <div class="brand">
-    <span class="name">DEAL SCREEN</span>
-    <span class="sub">Private Equity Origination Desk</span>
+    <img class="brand-logo" src="favicon.png" alt="DS" width="26" height="26">
+    <div class="brand-text">
+      <span class="name">DEAL SCREEN</span>
+      <span class="sub">Private Equity Origination Desk</span>
+    </div>
   </div>
   <div class="mast-right">
     <p class="status" id="status">Loading listings…</p>
@@ -894,7 +914,10 @@
 <dialog id="signDlg" aria-labelledby="signDlgTitle">
   <form method="dialog" id="signForm">
     <div class="dlg-head">
-      <h2 id="signDlgTitle">Sign in</h2>
+      <div class="dlg-brand">
+        <img src="favicon.png" alt="DS" width="28" height="28">
+        <h2 id="signDlgTitle">Sign in</h2>
+      </div>
       <p>Your private client database. Accept / Axe and inquiries sync across every Chrome profile you sign in from.</p>
     </div>
     <div class="dlg-body">
@@ -1803,7 +1826,12 @@
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error_description || j.msg || j.message || `sign-in failed (${res.status})`);
-    return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000, email: j.user?.email || "" };
+    return {
+      access_token: j.access_token, refresh_token: j.refresh_token,
+      expires_at: Date.now() + (j.expires_in || 3600) * 1000,
+      email: j.user?.email || "",
+      name: j.user?.user_metadata?.full_name || j.user?.user_metadata?.name || "",
+    };
   }
 
   async function sbToken() {
@@ -1812,7 +1840,7 @@
     if (Date.now() > s.expires_at - 60000) {
       try {
         const n = await sbAuth("refresh_token", { refresh_token: s.refresh_token });
-        n.email = n.email || s.email; cloud.session = n; lsSet("dealscreen-sb-session", n);
+        n.email = n.email || s.email; n.name = n.name || s.name || ""; cloud.session = n; lsSet("dealscreen-sb-session", n);
       } catch (e) { signOut(); throw new Error("your sign-in expired, sign in again"); }
     }
     return cloud.session.access_token;
@@ -1937,11 +1965,32 @@
     }
   }
 
+  function accountLabel() {
+    const email = cloud.session?.email || "";
+    const metaName = (cloud.session?.name || "").trim();
+    if (metaName) return metaName;
+    if (cloud.ready && cloud.clients.size === 1) return [...cloud.clients.values()][0].name;
+    return email ? email.split("@")[0] : "Signed in";
+  }
+
+  function accountInitials(label) {
+    const parts = String(label || "").replace(/[^a-zA-Z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return (parts[0] || "U").slice(0, 2).toUpperCase();
+  }
+
   function renderCloudBtn(text) {
     const b = $("cloudBtn");
-    b.classList.toggle("on", cloud.ready);
-    b.textContent = text || (cloud.ready ? "● Synced" : cloud.session ? "Retry sync" : "Sign in");
-    b.title = cloud.ready ? `Signed in as ${cloud.session?.email || ""}. Click to sign out.` : "Sign in to save Accept / Axe to your private cloud database";
+    const signed = !text && cloud.ready;
+    b.classList.toggle("on", signed);
+    if (signed) {
+      const lbl = accountLabel(), ini = accountInitials(lbl), em = cloud.session?.email || "";
+      b.innerHTML = `<span class="acct-av">${esc(ini)}</span><span class="acct-nm">${esc(lbl)}</span><span class="acct-dot" aria-hidden="true"></span>`;
+      b.title = `Signed in as ${lbl}${em && em !== lbl ? ` (${em})` : ""}. Click to sign out.`;
+    } else {
+      b.textContent = text || (cloud.session ? "Retry sync" : "Sign in");
+      b.title = "Sign in to save Accept / Axe to your private cloud database";
+    }
   }
 
   function signOut() {
@@ -1951,7 +2000,12 @@
   }
 
   $("cloudBtn").addEventListener("click", () => {
-    if (cloud.ready) { if (confirm(`Sign out of the cloud (${cloud.session?.email || ""})? Decisions will save in this browser until you sign in again.`)) signOut(); return; }
+    if (cloud.ready) {
+      const lbl = accountLabel(), em = cloud.session?.email || "";
+      const who = em && em !== lbl ? `${lbl} (${em})` : (em || lbl);
+      if (confirm(`Sign out of the cloud (${who})? Decisions will save in this browser until you sign in again.`)) signOut();
+      return;
+    }
     if (cloud.session) { cloudLoad(); return; }
     $("sgErr").textContent = ""; $("signDlg").showModal(); $("sgEmail").focus();
   });
