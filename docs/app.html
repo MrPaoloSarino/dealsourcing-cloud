@@ -2233,6 +2233,27 @@
     } catch { return String(url).trim(); }
   }
 
+  // Resolve a stored inquiry's canonical link into a working browser URL.
+  // Baton's canonical dedupe link strips the slug (/market/businesses-for-sale/<uuid>),
+  // which 404s on baton.com; Baton requires a slug segment and redirects /listing/<uuid>
+  // to the live slug URL (HTTP 200). Prefer the live listing URL from byPath when loaded.
+  const BATON_UUID_ONLY_RE = /^\/market\/businesses-for-sale\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
+  function openableLink(d) {
+    const live = d?.listing_key ? byPath.get(d.listing_key) : null;
+    if (live?.url) return live.url;
+    const raw = String(d?.link || "").trim();
+    if (!raw) return "";
+    try {
+      const u = new URL(raw);
+      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      if (host === "baton.com" || host === "batonmarket.com") {
+        const m = BATON_UUID_ONLY_RE.exec(u.pathname || "");
+        if (m) return "https://www.baton.com/market/businesses-for-sale/listing/" + m[1].toLowerCase();
+      }
+    } catch {}
+    return raw;
+  }
+
   function listingKeyFromUrl(url) {
     try {
       const u = new URL(String(url).trim());
@@ -2790,6 +2811,7 @@
     $("pipeRows").innerHTML = slice.map(d => {
       const sd = staleDays(d), stale = sd >= 7;
       const isWeb = /^https?:\/\//i.test(d.link || "");
+      const openUrl = isWeb ? openableLink(d) : "";
       const hasLive = !!(d.listing_key && byPath.has(d.listing_key));
       const clientOpts = activeClients.some(c => c.id === d.client_id)
         ? activeClients
@@ -2804,7 +2826,7 @@
           <input class="p-cell p-title" type="text" data-id="${d.id}" data-f="title" value="${esc(d.title || "")}" placeholder="(untitled)">
           <div class="p-sub">
             <span>${esc(d.source_site || (isWeb ? siteOfUrl(d.link) : "Off-market"))}</span>
-            ${isWeb ? `<a href="${esc(d.link)}" target="_blank" rel="noopener">open ↗</a>` : ""}
+            ${openUrl ? `<a href="${esc(openUrl)}" target="_blank" rel="noopener">open ↗</a>` : ""}
             ${hasLive ? `<button type="button" class="p-jump" data-pjump="${esc(d.listing_key)}" title="Open in Tab 1 with IC tearsheet">IC Model →</button>` : ""}
           </div>
         </td>
@@ -3036,7 +3058,7 @@
       d.inquiry_date || "", d.title || "", d.client || "", d.status || "",
       d.price ?? "", d.sde ?? "", d.revenue ?? "", d.ebitda ?? "",
       d.location || "", d.source_site || "", staleDays(d) || "",
-      d.notes || "", /^https?:\/\//i.test(d.link || "") ? d.link : ""
+      d.notes || "", /^https?:\/\//i.test(d.link || "") ? openableLink(d) : ""
     ].map(q).join(",")));
     const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
