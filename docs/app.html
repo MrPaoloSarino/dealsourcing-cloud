@@ -2863,13 +2863,17 @@
     $("pipeMoreBtn").hidden = slice.length >= list.length;
   }
 
+  const pipeSaveTimers = new Map();
+
   async function savePipeField(id, field, el) {
-    const cur = cloud.byId.get(+id);
+    const cur = cloud.byId.get(+id) ?? cloud.byId.get(id);
     if (!cur) return;
+    const tKey = `${cur.id}:${field}`;
+    if (pipeSaveTimers.has(tKey)) { clearTimeout(pipeSaveTimers.get(tKey)); pipeSaveTimers.delete(tKey); }
     let val;
     if (field === "client_id") {
-      val = +el.value;
-      if (!val || val === cur.client_id) return;
+      val = String(el.value || "").trim();
+      if (!val || val === String(cur.client_id || "")) return;
     } else if (["price", "sde", "revenue", "ebitda"].includes(field)) {
       const trimmed = el.value.trim();
       val = trimmed ? parseMoneyInt(trimmed) : null;
@@ -2879,44 +2883,48 @@
         return;
       }
       el.value = fmtMoneyCell(val);
+      if (val === (cur[field] != null ? +cur[field] : null)) return;
     } else if (field === "inquiry_date") {
       val = el.value.trim() || null;
+      if (val === (cur.inquiry_date || null)) return;
     } else if (field === "status") {
       val = el.value;
       el.className = "p-status " + stClass(val);
+      if (val === cur.status) return;
     } else {
       val = el.value.trim() || null;
+      if (val === (cur[field] || null)) return;
     }
 
     try {
-      const [row] = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: { [field]: val }, prefer: "return=representation" });
-      if (row) {
-        syncCloudRow(row);
-        rebuildDecisions();
-        updateTriageButtons();
-        if (rows.length) apply();
-        if (selectedKey && row.listing_key === selectedKey) renderIC();
-        updatePipeKpis(pipeFiltered());
-        // Update stale badge in place without disrupting focus
-        if (field === "status" || field === "inquiry_date") {
-          const tr = el.closest("tr");
-          if (tr) {
-            const updated = cloud.byId.get(cur.id);
-            const sd = staleDays(updated);
-            tr.classList.toggle("is-stale", sd >= 7);
-            const td = tr.querySelector("td");
-            const badge = td?.querySelector(".p-stale");
-            if (sd >= 7) {
-              if (badge) badge.textContent = `${sd}d waiting`;
-              else td?.insertAdjacentHTML("beforeend", `<span class="p-stale">${sd}d waiting</span>`);
-            } else if (badge) badge.remove();
-          }
-          const base = pipeBaseScope();
-          $("pFollowCount").textContent = base.filter(isStaleInq).length.toLocaleString();
-          $("pAxedCount").textContent = base.filter(d => AXED_STATUSES.has(d.status)).length.toLocaleString();
+      const res = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: { [field]: val }, prefer: "return=representation" });
+      const row = Array.isArray(res) ? res[0] : res;
+      if (!row) throw new Error("Update did not apply (check sign-in or refresh)");
+      syncCloudRow(row);
+      rebuildDecisions();
+      updateTriageButtons();
+      if (rows.length) apply();
+      if (selectedKey && row.listing_key === selectedKey) renderIC();
+      updatePipeKpis(pipeFiltered());
+      // Update stale badge in place without disrupting focus
+      if (field === "status" || field === "inquiry_date") {
+        const tr = el.closest("tr");
+        if (tr) {
+          const updated = cloud.byId.get(cur.id);
+          const sd = staleDays(updated);
+          tr.classList.toggle("is-stale", sd >= 7);
+          const td = tr.querySelector("td");
+          const badge = td?.querySelector(".p-stale");
+          if (sd >= 7) {
+            if (badge) badge.textContent = `${sd}d waiting`;
+            else td?.insertAdjacentHTML("beforeend", `<span class="p-stale">${sd}d waiting</span>`);
+          } else if (badge) badge.remove();
         }
-        showToast("Saved");
+        const base = pipeBaseScope();
+        $("pFollowCount").textContent = base.filter(isStaleInq).length.toLocaleString();
+        $("pAxedCount").textContent = base.filter(d => AXED_STATUSES.has(d.status)).length.toLocaleString();
       }
+      showToast("Saved");
     } catch (err) {
       // Revert visual field on error (e.g. duplicate client_id + link)
       if (field === "status") { el.value = cur.status; el.className = "p-status " + stClass(cur.status); }
@@ -2990,7 +2998,7 @@
 
   async function savePipeAdd() {
     const noteEl = $("pa_note");
-    const clientId = +$("pa_client").value;
+    const clientId = String($("pa_client").value || "").trim();
     if (!clientId) { noteEl.textContent = "Pick a client first."; noteEl.className = "pipe-add-note err"; return; }
     const cl = cloud.clients.get(clientId);
     if (lockName && cl && cl.name.toLowerCase() !== lockName.toLowerCase()) {
@@ -3401,6 +3409,33 @@
   $("pipeRows").addEventListener("change", e => {
     const el = e.target.closest("[data-f]");
     if (el) savePipeField(el.dataset.id, el.dataset.f, el);
+  });
+  $("pipeRows").addEventListener("input", e => {
+    const el = e.target.closest('textarea[data-f="notes"]');
+    if (!el) return;
+    const tKey = `${el.dataset.id}:notes`;
+    if (pipeSaveTimers.has(tKey)) clearTimeout(pipeSaveTimers.get(tKey));
+    pipeSaveTimers.set(tKey, setTimeout(() => {
+      pipeSaveTimers.delete(tKey);
+      savePipeField(el.dataset.id, "notes", el);
+    }, 900));
+  });
+  $("pipeRows").addEventListener("keydown", e => {
+    const el = e.target.closest("[data-f]");
+    if (!el) return;
+    if (e.key === "Enter" && (el.tagName === "INPUT" || ((e.ctrlKey || e.metaKey) && el.tagName === "TEXTAREA"))) {
+      e.preventDefault();
+      el.blur();
+    } else if (e.key === "Escape") {
+      const cur = cloud.byId.get(+el.dataset.id) ?? cloud.byId.get(el.dataset.id);
+      const f = el.dataset.f;
+      if (cur && f) {
+        if (["price", "sde", "revenue", "ebitda"].includes(f)) el.value = fmtMoneyCell(cur[f]);
+        else if (f === "client_id") el.value = String(cur.client_id);
+        else el.value = cur[f] || "";
+      }
+      el.blur();
+    }
   });
   $("pipeRows").addEventListener("click", async e => {
     const jump = e.target.closest("[data-pjump]");
