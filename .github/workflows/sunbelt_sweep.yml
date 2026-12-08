@@ -1,0 +1,61 @@
+name: Sunbelt sweep
+
+on:
+  schedule:
+    - cron: "47 */6 * * *"    # every 6 hours (Manila 2:47am, 8:47am, 2:47pm, 8:47pm): full crawl + industry pass, ~15 min
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Result pages to crawl (quick test, skips industries). 0 = full crawl"
+        required: false
+        default: "0"
+  push:
+    branches: [main]
+    paths: ["sunbelt/**", ".github/workflows/sunbelt_sweep.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sunbelt-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PUBLISH_ARGS: >-
+        out_sunbelt/listings.csv --data docs/data/sunbelt.json
+        --prefix https://www.sunbeltnetwork.com/ --label Sunbelt
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # If Sunbelt blocks the run, the scraper keeps the last published listings and exits OK.
+      # It only fails (GitHub emails you) once the data is 14+ days old.
+      - name: Scrape Sunbelt (saves progress every 50 pages)
+        run: >
+          python sunbelt/scrape_sunbelt.py --pages "${{ github.event.inputs.pages || '0' }}"
+          --checkpoint-every 50
+          --checkpoint-cmd "bash scripts/save_data.sh 'Sunbelt data (crawl in progress)' $PUBLISH_ARGS"
+
+      - name: Save final data to the deal screen
+        if: always()
+        run: |
+          [ -f out_sunbelt/listings.csv ] || { echo "No results file (blocked or empty run); data unchanged"; exit 0; }
+          bash scripts/save_data.sh "Update Sunbelt data" $PUBLISH_ARGS
+
+      - name: Upload run files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunbelt-results
+          path: out_sunbelt/
+          retention-days: 7
