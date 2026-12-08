@@ -1369,7 +1369,7 @@
   <div class="split" id="splitWrap">
     <!-- LEFT: ORIGINATION LEDGER -->
     <section aria-label="Listings ledger">
-      <div class="tablewrap" id="out"><div class="loading">Loading listings from BusinessesForSale, Tupelo, Baton &amp; FCBB…</div></div>
+      <div class="tablewrap" id="out"><div class="loading">Loading listings from BusinessesForSale, Tupelo, Baton, FCBB &amp; Sunbelt…</div></div>
       <div class="more">
         <span id="shownInfo"></span>
         <button type="button" id="moreBtn" hidden>Show 100 more</button>
@@ -1414,7 +1414,7 @@
 <main class="pipe-view" id="pipeView" role="tabpanel" aria-labelledby="tabPipe" hidden>
   <div class="pipe-gate" id="pipeGate">
     <h1>Sign in to open your Cloud Pipeline</h1>
-    <p>Track every inquiry from first click to LOI &amp; Close across BusinessesForSale, Tupelo, Baton, FCBB, Deal Capture, and off-market broker emails. Your private client pipeline lives only in your Supabase database.</p>
+    <p>Track every inquiry from first click to LOI &amp; Close across BusinessesForSale, Tupelo, Baton, FCBB, Sunbelt, Deal Capture, and off-market broker emails. Your private client pipeline lives only in your Supabase database.</p>
     <button type="button" class="primary" id="pipeSignInBtn">Sign in to Cloud</button>
   </div>
 
@@ -1787,6 +1787,7 @@
     { key: "tupelo", label: "Tupelo", short: "Tupelo", file: "tupelo.json", base: "https://www.tupelosmb.com/marketplace/listings/" },
     { key: "baton", label: "Baton", short: "Baton", file: "baton.json", base: "https://www.baton.com/market/businesses-for-sale/" },
     { key: "fcbb", label: "FCBB", short: "FCBB", file: "fcbb.json", base: "https://fcbb.com/listing-property/" },
+    { key: "sunbelt", label: "Sunbelt", short: "Sunbelt", file: "sunbelt.json", base: "https://www.sunbeltnetwork.com/" },
   ];
   const SRC = Object.fromEntries(SOURCES.map(x => [x.key, x]));
   let metas = {};
@@ -2729,6 +2730,8 @@
       if ((host === "baton.com" || host === "batonmarket.com") && b) return "baton:" + b[1].toLowerCase();
       const f = FCBB_SLUG_RE.exec(u.pathname);
       if ((host === "fcbb.com" || host.endsWith(".fcbb.com")) && f) return "fcbb:" + f[1].toLowerCase();
+      const sb = /\/(?:listing|business)-details\/[^/]*?-(\d{4,6})\/?$/.exec(u.pathname);
+      if (host === "sunbeltnetwork.com" && sb) return "sunbelt:" + sb[1];
     } catch {}
     return null;
   }
@@ -3288,7 +3291,7 @@
     $("pipeTitle").innerHTML = `Cloud Pipeline · ${list.length.toLocaleString()}${lockName ? ` <span class="bb-badge lock">🔒 Locked to ${esc(lockName)}</span>` : ""}`;
     $("pipeSub").textContent = lockName
       ? `Showing ${list.length.toLocaleString()} of ${base.length.toLocaleString()} inquiries for ${lockName}. Inline edits save straight to Supabase.`
-      : `${list.length.toLocaleString()} of ${base.length.toLocaleString()} total inquiries across all sources (BFS, Tupelo, Baton, FCBB, Deal Capture & off-market). Inline edits save straight to Supabase.`;
+      : `${list.length.toLocaleString()} of ${base.length.toLocaleString()} total inquiries across all sources (BFS, Tupelo, Baton, FCBB, Sunbelt, Deal Capture & off-market). Inline edits save straight to Supabase.`;
 
     const slice = list.slice(0, pipeShown);
     $("pipeEmpty").hidden = list.length > 0;
@@ -3698,7 +3701,8 @@
         for (const k in idx) r[k] = a[idx[k]];
         r.title = r.title || ""; r.location = r.location || ""; r.teaser = r.teaser || ""; r.category = r.category || "";
         // Baton deals are keyed by their ID alone: older inquiry links have no name part (…/businesses-for-sale/<id>).
-        r.key = src.key + ":" + (src.key === "baton" ? r.path.split("/").pop() : r.path);
+        r.key = src.key + ":" + (src.key === "baton" ? r.path.split("/").pop()
+          : src.key === "sunbelt" ? ((/-(\d{4,6})\/?$/.exec(r.path) || [])[1] || r.path) : r.path);
         r.url = (meta.base || src.base) + r.path;
         // Deal stage: Baton publishes it (status); older Baton rows only have it in the teaser.
         r.dstat = r.status || (src.key !== "baton" ? "for_sale"
