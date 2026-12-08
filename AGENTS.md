@@ -109,7 +109,7 @@ next to related CSS in the `<style>` block. No inline `style="..."` attributes f
 
 ### 2.6 Words on screen
 
-Plain, short, specific. Say what happened or what the button does ("Saved to Trey's pipeline",
+Plain, short, specific. Say what happened or what the button does ("Saved to Client A's pipeline",
 "Export CSV"). No exclamation marks, no emoji in new UI, no marketing tone.
 
 ## 3. Before you say you're done
