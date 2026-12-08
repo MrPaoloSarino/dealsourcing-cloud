@@ -903,6 +903,342 @@
     #dealsView tbody tr.selected { background: #E9F3EE; box-shadow: inset 3px 0 0 var(--pe); }
     #dealsView tbody tr.selected td, #dealsView tbody tr.selected td:first-child { background: transparent; box-shadow: none; }
   }
+
+  /* ---------- Tab 4: Client Presentation (Deal Screen Green & Ivory) ---------- */
+  .pres-view { max-width: 1680px; margin: 0 auto; padding: 18px 24px 48px; }
+  .pres-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+  .pres-head h1 { font: 700 22px/1.2 var(--serif); margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pres-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .pres-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+  .pres-schema-note {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px;
+    padding: 10px 14px; margin-bottom: 12px;
+    background: var(--gold-soft); border: 1px solid #DFC583; border-left: 3px solid var(--gold);
+    border-radius: var(--r-m); font-size: 12.5px; color: #543D0A;
+  }
+  .pres-schema-note code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; background: rgba(255,255,255,.72); padding: 2px 6px; border-radius: 4px; color: var(--ink);
+  }
+
+  .pres-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+    padding: 10px 14px; margin-bottom: 16px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m);
+  }
+  .pres-toolbar .f-sel { max-width: 210px; }
+  .pres-toolbar .search-wrap { flex: 1 1 220px; max-width: 340px; margin-left: auto; }
+
+  .pres-pills {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    padding: 3px; background: var(--wash); border: 1px solid var(--line-2); border-radius: var(--r-s);
+  }
+  .pres-pill {
+    height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 4px;
+    background: transparent; color: var(--ink-2); font: 600 12px var(--body);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pres-pill:hover { background: #FFFFFF; color: var(--ink); }
+  .pres-pill.on { background: #FFFFFF; border-color: var(--line); color: var(--ink); box-shadow: 0 1px 2px rgba(17,27,22,.05); }
+  .pres-pill.is-yes.on { background: var(--pe-soft); border-color: #B4D3C3; color: var(--pe); }
+  .pres-pill.is-maybe.on { background: var(--gold-soft); border-color: #DFC583; color: #6B4E0E; }
+  .pres-pill.is-no.on { background: var(--rust-soft); border-color: #E4BBB6; color: var(--rust); }
+  .pres-pill .ct { font-size: 11px; font-weight: 600; opacity: .78; }
+
+  .pres-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+    gap: 16px; align-items: stretch;
+  }
+  @media (max-width: 600px) { .pres-grid { grid-template-columns: 1fr; } }
+
+  .pres-card {
+    background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--line);
+    border-radius: var(--r-m); padding: 16px 18px 14px;
+    display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden;
+  }
+  .pres-card.dec-yes { border-top-color: var(--pe); }
+  .pres-card.dec-maybe { border-top-color: var(--gold-bright); }
+  .pres-card.dec-no { border-top-color: var(--rust); opacity: .85; }
+  .pres-card.dec-no:focus-within { opacity: 1; }
+
+  .pres-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .pres-card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; font-size: 12px; color: var(--muted); }
+  .pres-client-tag {
+    font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 4px;
+    background: var(--pe-soft); color: var(--pe); white-space: nowrap;
+  }
+  .pres-badge {
+    font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--wash); color: var(--ink-2); white-space: nowrap;
+  }
+  .pres-badge.is-yes { background: var(--pe-soft); border-color: #B4D3C3; color: var(--pe); }
+  .pres-badge.is-maybe { background: var(--gold-soft); border-color: #DFC583; color: #6B4E0E; }
+  .pres-badge.is-no { background: var(--rust-soft); border-color: #E4BBB6; color: var(--rust); }
+
+  .pres-title-btn {
+    border: 0; background: none; padding: 0; margin: 0; text-align: left; height: auto;
+    width: 100%; white-space: normal; overflow-wrap: anywhere;
+    font: 700 18px/1.28 var(--serif); color: var(--ink); cursor: pointer;
+  }
+  .pres-title-btn:hover { color: var(--pe); text-decoration: underline; text-underline-offset: 3px; }
+
+  .pres-links-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: -6px; }
+  .pres-links-line a { color: var(--pe); text-decoration: none; font-weight: 500; }
+  .pres-links-line a:hover { text-decoration: underline; }
+
+  .pres-nums {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+    padding: 9px 12px; background: var(--wash); border: 1px solid var(--line-2); border-radius: var(--r-s);
+  }
+  @media (max-width: 520px) { .pres-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .pres-num { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .pres-num span { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .pres-num b { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .pres-num b.good { color: var(--pe); }
+  .pres-num b.warn { color: var(--gold); }
+  .pres-num b.bad { color: var(--rust); }
+
+  .pres-sba-line { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+  .pres-sba-line b { color: var(--ink); font-weight: 600; }
+  .pres-sba-line b.good { color: var(--pe); }
+  .pres-sba-line b.warn { color: var(--gold); }
+  .pres-sba-line b.bad { color: var(--rust); }
+
+  .pres-desc {
+    margin: 0; font-size: 13px; line-height: 1.56; color: var(--ink-2);
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .pres-desc-empty {
+    margin: 0; padding: 8px 10px; border-radius: var(--r-s);
+    border: 1px dashed var(--line); background: var(--wash);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12.5px; color: var(--muted);
+  }
+  .pres-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+  .pres-facts b { color: var(--ink-2); font-weight: 600; }
+
+  .pres-notes-box { display: flex; flex-direction: column; gap: 4px; }
+  .pres-notes-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+  .pres-saved { font-size: 11.5px; font-weight: 600; color: var(--pe); opacity: 0; transition: opacity .2s; }
+  .pres-saved.show { opacity: 1; }
+  .pres-notes-ta {
+    width: 100%; min-height: 52px; padding: 7px 9px; resize: vertical;
+    background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s);
+    font: 13px/1.45 var(--body);
+  }
+  .pres-notes-ta:focus { outline: none; border-color: var(--pe); }
+
+  .pres-card-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding-top: 10px; margin-top: auto; border-top: 1px solid var(--line-2);
+  }
+  .pres-votes { display: inline-flex; gap: 5px; }
+  .pres-vbtn {
+    height: 31px; padding: 0 13px; border-radius: var(--r-s);
+    border: 1px solid var(--line); background: #FFFFFF; color: var(--ink-2);
+    font: 600 12.5px var(--body);
+  }
+  .pres-vbtn.v-yes:hover { border-color: var(--pe); background: var(--pe-tint); color: var(--pe); }
+  .pres-vbtn.v-yes.on { background: var(--pe); border-color: var(--pe); color: #FFFFFF; }
+  .pres-vbtn.v-maybe:hover { border-color: var(--gold); background: var(--gold-soft); color: #6B4E0E; }
+  .pres-vbtn.v-maybe.on { background: var(--gold-bright); border-color: var(--gold); color: #2B1F03; }
+  .pres-vbtn.v-no:hover { border-color: var(--rust); background: var(--rust-soft); color: var(--rust); }
+  .pres-vbtn.v-no.on { background: var(--rust); border-color: var(--rust); color: #FFFFFF; }
+
+  .pres-card-acts { display: inline-flex; align-items: center; gap: 6px; }
+
+  .pres-empty {
+    grid-column: 1 / -1; max-width: 560px; margin: 28px auto; padding: 34px 28px;
+    background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--pe);
+    border-radius: var(--r-m); text-align: center;
+  }
+  .pres-empty h2 { font: 700 20px/1.25 var(--serif); margin: 0 0 8px; }
+  .pres-empty p { margin: 0 auto 18px; color: var(--muted); font-size: 13px; line-height: 1.55; max-width: 48ch; }
+  .pres-empty-acts { display: inline-flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+  /* Full-Screen 1-Deal-at-a-Time Slide View */
+  .pslide-overlay {
+    position: fixed; inset: 0; z-index: 90;
+    background: var(--paper); display: none; flex-direction: column;
+  }
+  .pslide-overlay.open { display: flex; }
+  .pslide-bar {
+    display: grid; grid-template-columns: 1fr minmax(120px, 340px) 1fr; align-items: center; gap: 14px;
+    padding: 10px 24px; background: var(--pe); color: #F4F7F5; border-bottom: 2px solid var(--gold-bright);
+    flex-shrink: 0;
+  }
+  .pslide-bar-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .pslide-bar-r { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .pslide-bar .mast-ghost { height: 30px; padding: 0 10px; font-size: 12px; }
+  .pslide-bar .mast-gold { height: 30px; padding: 0 11px; font-size: 12px; }
+  .pslide-client { font-weight: 600; font-size: 13px; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pslide-ct { font-size: 12px; color: #C2DBD0; white-space: nowrap; }
+
+  .pslide-prog { display: flex; align-items: center; gap: 4px; width: 100%; }
+  .pslide-seg {
+    flex: 1; height: 6px; padding: 0; border: 0; border-radius: 99px;
+    background: rgba(255,255,255,.26); cursor: pointer;
+  }
+  .pslide-seg.is-yes { background: #4ADE80; }
+  .pslide-seg.is-maybe { background: var(--gold-bright); }
+  .pslide-seg.is-no { background: #F87171; }
+  .pslide-seg.cur { height: 8px; box-shadow: 0 0 0 2px #FFFFFF; }
+
+  @media (max-width: 820px) {
+    .pslide-bar { grid-template-columns: 1fr auto; padding: 10px 14px; }
+    .pslide-prog { grid-column: 1 / -1; order: 3; }
+  }
+
+  .pslide-scroll { flex: 1; overflow-y: auto; padding: 26px 24px 64px; }
+  .pslide-body {
+    max-width: 1220px; margin: 0 auto;
+    display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
+    gap: 24px; align-items: start;
+  }
+  @media (max-width: 960px) {
+    .pslide-scroll { padding: 18px 14px 48px; }
+    .pslide-body { grid-template-columns: 1fr; }
+  }
+
+  .pslide-main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .pslide-hdr { display: flex; flex-direction: column; gap: 8px; }
+  .pslide-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pslide-title { font: 700 clamp(22px, 2.5vw, 30px)/1.18 var(--serif); margin: 0; color: var(--ink); }
+
+  .pslide-fin {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden;
+  }
+  .pslide-fin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line-2); }
+  @media (max-width: 620px) { .pslide-fin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .pslide-fin-cell { background: var(--panel); padding: 13px 16px; display: flex; flex-direction: column; gap: 2px; }
+  .pslide-fin-cell.sba { background: var(--wash); padding: 11px 16px; }
+  .pslide-fin-lbl { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .pslide-fin-val { font: 700 19px/1.15 var(--serif); color: var(--ink); }
+  .pslide-fin-cell.sba .pslide-fin-val { font-size: 16.5px; }
+  .pslide-fin-val.good { color: var(--pe); }
+  .pslide-fin-val.warn { color: var(--gold); }
+  .pslide-fin-val.bad { color: var(--rust); }
+  .pslide-fin-sub { font-size: 11px; color: var(--muted); }
+
+  .pslide-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); padding: 20px 22px;
+  }
+  .pslide-card h2 { font: 700 15.5px/1.25 var(--serif); margin: 0 0 10px; color: var(--ink); }
+  .pslide-prose { max-width: 68ch; font-size: 14.5px; line-height: 1.66; color: var(--ink); }
+  .pslide-prose p { margin: 0 0 0.85em; }
+  .pslide-prose p:last-child { margin-bottom: 0; }
+  .pslide-prose ul { margin: 0 0 0.85em; padding-left: 20px; }
+  .pslide-prose li { margin-bottom: 0.35em; }
+
+  .pslide-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 700px) { .pslide-two { grid-template-columns: 1fr; } }
+  .pslide-list-card {
+    background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--pe);
+    border-radius: var(--r-m); padding: 16px 18px;
+  }
+  .pslide-list-card.risks { border-left-color: var(--rust); }
+  .pslide-list-card h2 { font: 700 15px/1.25 var(--serif); margin: 0 0 8px; }
+  .pslide-list-card ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+  .pslide-list-card li { margin-bottom: 5px; }
+
+  .pslide-rail { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; }
+  @media (max-width: 960px) { .pslide-rail { position: static; } }
+  .pslide-rail-card {
+    background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--pe);
+    border-radius: var(--r-m); padding: 18px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .pslide-rail-card.snap { border-top-color: var(--line); }
+  .pslide-rail-card h2 { font: 700 15.5px/1.2 var(--serif); margin: 0; }
+  .pslide-vgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .pslide-vbig {
+    height: auto; padding: 10px 6px; border-radius: var(--r-s);
+    border: 1px solid var(--line); background: var(--wash); color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    white-space: normal; text-align: center;
+  }
+  .pslide-vbig strong { font-size: 13.5px; font-weight: 700; }
+  .pslide-vbig span { font-size: 10.5px; color: var(--muted); }
+  .pslide-vbig.v-yes:hover { border-color: var(--pe); background: var(--pe-tint); color: var(--pe); }
+  .pslide-vbig.v-yes.on { background: var(--pe); border-color: var(--pe); color: #FFFFFF; }
+  .pslide-vbig.v-yes.on span { color: #CBE2D7; }
+  .pslide-vbig.v-maybe:hover { border-color: var(--gold); background: var(--gold-soft); color: #6B4E0E; }
+  .pslide-vbig.v-maybe.on { background: var(--gold-bright); border-color: var(--gold); color: #2B1F03; }
+  .pslide-vbig.v-maybe.on span { color: #543D0A; }
+  .pslide-vbig.v-no:hover { border-color: var(--rust); background: var(--rust-soft); color: var(--rust); }
+  .pslide-vbig.v-no.on { background: var(--rust); border-color: var(--rust); color: #FFFFFF; }
+  .pslide-vbig.v-no.on span { color: #F9D7D3; }
+
+  .pslide-stage { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--muted); }
+  .pslide-stage b { color: var(--ink); }
+  .pslide-notes-ta {
+    width: 100%; min-height: 120px; padding: 9px 11px; resize: vertical;
+    background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s);
+    font: 13.5px/1.5 var(--body);
+  }
+  .pslide-notes-ta:focus { outline: none; border-color: var(--pe); }
+
+  .pslide-dl { margin: 0; }
+  .pslide-dl-row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: 13px;
+  }
+  .pslide-dl-row:first-child { padding-top: 0; }
+  .pslide-dl-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .pslide-dl-row dt { color: var(--muted); font-weight: 500; flex-shrink: 0; }
+  .pslide-dl-row dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+  .pslide-kbd { font-size: 11.5px; color: var(--muted); text-align: center; }
+
+  .pslide-edit {
+    background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--pe);
+    border-radius: var(--r-m); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .pslide-edit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 14px; }
+  @media (max-width: 640px) { .pslide-edit-grid { grid-template-columns: 1fr; } }
+  .pslide-ef { display: flex; flex-direction: column; gap: 4px; }
+  .pslide-ef.full { grid-column: 1 / -1; }
+  .pslide-ef label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .pslide-ef input, .pslide-ef textarea {
+    width: 100%; background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s);
+    font: 13px/1.5 var(--body); padding: 7px 10px;
+  }
+  .pslide-ef input { height: 34px; padding: 0 10px; }
+  .pslide-ef textarea { resize: vertical; }
+  .pslide-ef input:focus, .pslide-ef textarea:focus { outline: none; border-color: var(--pe); }
+  .pslide-edit-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+
+  /* Dedicated Print / Save PDF Recap Sheet */
+  .pres-print-sheet { display: none; }
+  @media print {
+    @page { margin: 14mm; }
+    body { background: #FFFFFF !important; color: #111B16 !important; font-size: 10pt; line-height: 1.45; }
+    .masthead, .view-tabs, .mandate-bar, .filter-shell, main, .pslide-overlay, .toast, dialog { display: none !important; }
+    .pres-print-sheet { display: block !important; color: #111B16; }
+    .pp-head { border-bottom: 2px solid #0B3D2E; padding-bottom: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; }
+    .pp-head h1 { font: 700 18pt/1.15 var(--serif); margin: 0 0 2px; color: #0B3D2E; }
+    .pp-meta { font-size: 9pt; color: #5C6F65; }
+    .pp-sum { display: flex; gap: 16px; font-size: 9.5pt; margin-bottom: 14px; color: #31423A; }
+    .pp-deal { border: 1px solid #C6D1CB; border-left: 4px solid #5C6F65; border-radius: 5px; padding: 12px 14px; margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid; }
+    .pp-deal.is-yes { border-left-color: #0B3D2E; }
+    .pp-deal.is-maybe { border-left-color: #A87A14; }
+    .pp-deal.is-no { border-left-color: #9E372F; }
+    .pp-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+    .pp-title { font: 700 13pt/1.2 var(--serif); margin: 0 0 2px; color: #111B16; }
+    .pp-sub { font-size: 8.8pt; color: #5C6F65; }
+    .pp-badge { font-size: 8.5pt; font-weight: 700; padding: 2px 8px; border-radius: 99px; border: 1px solid #5C6F65; white-space: nowrap; }
+    .pp-badge.is-yes { border-color: #0B3D2E; color: #0B3D2E; }
+    .pp-badge.is-maybe { border-color: #A87A14; color: #6B4E0E; }
+    .pp-badge.is-no { border-color: #9E372F; color: #9E372F; }
+    .pp-tbl { width: 100%; border-collapse: collapse; margin: 7px 0 9px; font-size: 8.8pt; }
+    .pp-tbl th, .pp-tbl td { border: 1px solid #D8E0DB; padding: 4px 7px; text-align: left; }
+    .pp-tbl th { background: #F5F6F2; color: #31423A; font-weight: 600; }
+    .pp-lbl { font-size: 8.8pt; font-weight: 700; margin: 8px 0 3px; color: #111B16; }
+    .pp-prose p { margin: 0 0 5px; font-size: 9.2pt; }
+    .pp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 5px; }
+    .pp-cols ul { margin: 2px 0 0; padding-left: 16px; font-size: 8.8pt; }
+    .pp-notes { margin-top: 8px; padding: 7px 9px; background: #F7F9F7; border: 1px solid #D8E0DB; border-radius: 4px; font-size: 9pt; }
+    .pp-links { margin-top: 6px; font-size: 8.2pt; color: #31423A; word-break: break-all; }
+  }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -929,11 +1265,12 @@
   </div>
 </header>
 
-<!-- VIEW TABS: 1 = deal sourcing, 2 = client buy boxes, 3 = cloud pipeline -->
+<!-- VIEW TABS: 1 = deal sourcing, 2 = client buy boxes, 3 = cloud pipeline, 4 = presentation -->
 <nav class="view-tabs" role="tablist" aria-label="Screen">
   <button type="button" class="view-tab" role="tab" id="tabDeals" data-view="deals" aria-selected="true" aria-controls="dealsView" title="Deal sourcing (key 1)"><span class="num">1</span>Deal Sourcing</button>
   <button type="button" class="view-tab" role="tab" id="tabBuybox" data-view="bb" aria-selected="false" aria-controls="bbView" title="Client buy boxes (key 2)"><span class="num">2</span>Client Buy Box <span class="ct" id="tabBbCount"></span></button>
   <button type="button" class="view-tab" role="tab" id="tabPipe" data-view="pipe" aria-selected="false" aria-controls="pipeView" title="Cloud pipeline &amp; inquiries (key 3)"><span class="num">3</span>Pipeline <span class="ct" id="tabPipeCount"></span></button>
+  <button type="button" class="view-tab" role="tab" id="tabPres" data-view="pres" aria-selected="false" aria-controls="presView" title="Client presentation &amp; review (key 4)"><span class="num">4</span>Presentation <span class="ct" id="tabPresCount"></span></button>
 </nav>
 
 <!-- 2. CLIENT MANDATE RIBBON (BUY-BOXES + BROWSER-ONLY TRIAGE) -->
@@ -1040,7 +1377,7 @@
       <div class="foot">
         <span>Figures are seller-entered on source marketplaces and unverified. Notes stay in this browser. Signed in, Accept / Axe saves to your private cloud database; signed out, it stays in this browser.</span>
         <span class="kbd-hints">
-          <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> tabs</span>
+          <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd>/<kbd>4</kbd> tabs</span>
           <span><kbd>/</kbd> search</span>
           <span><kbd>J</kbd>/<kbd>K</kbd> navigate</span>
           <span><kbd>A</kbd> accept</span>
@@ -1261,6 +1598,125 @@
     </div>
   </div>
 </main>
+
+<!-- TAB 4: CLIENT PRESENTATION (deals in Reviewing + Yes/Maybe/No review briefs) -->
+<main class="pres-view" id="presView" role="tabpanel" aria-labelledby="tabPres" hidden>
+  <div class="pipe-gate" id="presGate">
+    <h1>Sign in to open Presentation</h1>
+    <p>Deals set to <strong>Reviewing</strong> in your Cloud Pipeline appear here as client-ready briefs with full business descriptions, Yes / Maybe / No votes, and shared notes.</p>
+    <button type="button" class="primary" id="presSignInBtn">Sign in to Cloud</button>
+  </div>
+
+  <div id="presBody" hidden>
+    <div class="pres-head">
+      <div>
+        <h1 id="presTitle">Presentation</h1>
+        <p id="presSub">Deals marked Reviewing in your pipeline appear here. Record Yes, Maybe, or No with shared notes.</p>
+      </div>
+      <div class="pres-actions">
+        <button type="button" id="presAddToggle">+ Add deal for review</button>
+        <button type="button" id="presPrintBtn">Print / Save PDF</button>
+        <button type="button" class="primary" id="presStartSlideBtn">Present slides</button>
+      </div>
+    </div>
+
+    <div class="pres-schema-note" id="presSchemaNote" hidden>
+      <div>
+        <strong>One-time cloud sync step:</strong> Your Supabase <code>inquiries</code> table does not have the <code>presentation</code> column yet. Yes / Maybe / No status changes and Notes already sync to Supabase, while full descriptions and brief details stay in this browser until you run:
+        <code>ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS presentation jsonb DEFAULT '{}'::jsonb;</code>
+      </div>
+      <button type="button" id="presCopySqlBtn">Copy SQL</button>
+    </div>
+
+    <!-- Collapsible Add Deal for Review Form -->
+    <section class="pipe-add" id="presAddPanel" hidden aria-label="Add a deal for presentation review">
+      <div class="pipe-add-head">
+        <h2>Add a deal for review</h2>
+        <button type="button" class="linkish" id="presAddClose">Close</button>
+      </div>
+      <div class="pipe-add-grid">
+        <label class="paf span2"><span>Listing link (optional for off-market)</span>
+          <input type="text" id="pra_link" placeholder="https://…">
+        </label>
+        <label class="paf"><span>Title</span>
+          <input type="text" id="pra_title" placeholder="Business name or teaser">
+        </label>
+        <label class="paf"><span>Client</span>
+          <select id="pra_client"></select>
+        </label>
+        <label class="paf"><span>Asking price</span>
+          <input type="text" id="pra_price" placeholder="e.g. 1.5m">
+        </label>
+        <label class="paf"><span>SDE / Cash flow</span>
+          <input type="text" id="pra_sde" placeholder="e.g. 450k">
+        </label>
+        <label class="paf"><span>Revenue</span>
+          <input type="text" id="pra_revenue" placeholder="e.g. 2.2m">
+        </label>
+        <label class="paf"><span>Location</span>
+          <input type="text" id="pra_location" placeholder="City, ST">
+        </label>
+        <label class="paf span2"><span>CIM / Google Drive link (optional)</span>
+          <input type="text" id="pra_cim" placeholder="https://drive.google.com/…">
+        </label>
+        <label class="paf span2"><span>Notes</span>
+          <input type="text" id="pra_notes" placeholder="Broker contact, next step…">
+        </label>
+        <label class="paf" style="grid-column: 1 / -1;"><span>Full business description</span>
+          <textarea id="pra_desc" rows="4" placeholder="Paste the full business overview from the listing or CIM…" style="width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:var(--r-s); font:13px/1.5 var(--body);"></textarea>
+        </label>
+      </div>
+      <div class="pipe-add-foot">
+        <span class="pipe-add-note" id="pra_note" aria-live="polite"></span>
+        <button type="button" id="pra_clear">Clear</button>
+        <button type="button" class="primary" id="pra_save">Add to Presentation</button>
+      </div>
+    </section>
+
+    <!-- Filter Toolbar -->
+    <div class="pres-toolbar">
+      <select id="presClient" class="f-sel" aria-label="Filter by client"></select>
+
+      <div class="pres-pills" id="presPills" role="group" aria-label="Filter by decision">
+        <button type="button" class="pres-pill on" data-dec="all">All <span class="ct" id="prCtAll">0</span></button>
+        <button type="button" class="pres-pill" data-dec="pending">For review <span class="ct" id="prCtPending">0</span></button>
+        <button type="button" class="pres-pill is-yes" data-dec="yes">Yes <span class="ct" id="prCtYes">0</span></button>
+        <button type="button" class="pres-pill is-maybe" data-dec="maybe">Maybe <span class="ct" id="prCtMaybe">0</span></button>
+        <button type="button" class="pres-pill is-no" data-dec="no">No <span class="ct" id="prCtNo">0</span></button>
+      </div>
+
+      <div class="search-wrap">
+        <input type="search" id="presQ" placeholder="Search title, location, description, or notes…" aria-label="Search presented deals">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+    </div>
+
+    <div class="pres-grid" id="presGrid"></div>
+  </div>
+</main>
+
+<!-- FULL-SCREEN 1-DEAL-AT-A-TIME PRESENTATION SLIDE OVERLAY -->
+<div class="pslide-overlay" id="presSlideOverlay" role="dialog" aria-modal="true" aria-label="Deal presentation slide">
+  <div class="pslide-bar">
+    <div class="pslide-bar-l">
+      <button type="button" class="mast-ghost" id="pslideClose">Close</button>
+      <span class="pslide-client" id="pslideClient"></span>
+      <span class="pslide-ct" id="pslideCounter">1 of 1</span>
+    </div>
+    <div class="pslide-prog" id="pslideProg" aria-label="Slide progress"></div>
+    <div class="pslide-bar-r">
+      <button type="button" class="mast-ghost" id="pslideEditToggle">Edit brief</button>
+      <button type="button" class="mast-ghost" id="pslidePrev">Prev</button>
+      <button type="button" class="mast-gold" id="pslideNext">Next</button>
+    </div>
+  </div>
+  <div class="pslide-scroll" id="pslideScroll">
+    <div class="pslide-body" id="pslideBody"></div>
+  </div>
+</div>
+
+<!-- Dedicated paper-friendly Print / Save PDF sheet -->
+<div class="pres-print-sheet" id="presPrintSheet" aria-hidden="true"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1589,14 +2045,15 @@
     const nBoxes = lockedBox() ? 1 : boxes.length;
     $("tabBbCount").textContent = nBoxes ? `(${nBoxes})` : "";
     if (typeof updatePipeTabCount === "function") updatePipeTabCount();
+    if (typeof updatePresTabCount === "function") updatePresTabCount();
     if (view === "bb") renderBuyBoxView();
   }
 
-  /* ---------- View Switching (1 Deal Sourcing / 2 Client Buy Box / 3 Pipeline) ---------- */
+  /* ---------- View Switching (1 Deal Sourcing / 2 Client Buy Box / 3 Pipeline / 4 Presentation) ---------- */
   let view = (() => {
     try {
       const v = localStorage.getItem("dealscreen-view");
-      return (v === "bb" || v === "pipe") ? v : "deals";
+      return (v === "bb" || v === "pipe" || v === "pres") ? v : "deals";
     } catch { return "deals"; }
   })();
   const DEC_MIX = [
@@ -1604,20 +2061,23 @@
     ["Price not listed", "#B9C6BF"], ["Figures missing", "#DCE3DF"],
   ];
   function setView(v) {
-    view = (v === "bb" || v === "pipe") ? v : "deals";
+    view = (v === "bb" || v === "pipe" || v === "pres") ? v : "deals";
     try { localStorage.setItem("dealscreen-view", view); } catch {}
-    const isDeals = view === "deals", isBb = view === "bb", isPipe = view === "pipe";
+    const isDeals = view === "deals", isBb = view === "bb", isPipe = view === "pipe", isPres = view === "pres";
     document.querySelector(".mandate-bar").hidden = !isDeals;
     $("filtersBox").hidden = !isDeals;
     $("dealsView").hidden = !isDeals;
     $("bbView").hidden = !isBb;
     $("pipeView").hidden = !isPipe;
+    $("presView").hidden = !isPres;
     $("tabDeals").setAttribute("aria-selected", String(isDeals));
     $("tabBuybox").setAttribute("aria-selected", String(isBb));
     $("tabPipe").setAttribute("aria-selected", String(isPipe));
+    $("tabPres").setAttribute("aria-selected", String(isPres));
     if (!isDeals) closeDrawer();
     if (isBb) renderBuyBoxView();
     if (isPipe && typeof renderPipe === "function") renderPipe();
+    if (isPres && typeof renderPres === "function") renderPres();
   }
   function renderBuyBoxView() {
     const lb = lockedBox();
@@ -2189,8 +2649,12 @@
   const PIPE_STATUSES = ["Inquired", "NDA sent", "Info received", "Reviewing", "LOI", "Under contract", "Passed", "Axed", "Closed"];
   const FOLLOWUP_STATUSES = new Set(["Inquired", "NDA sent"]);
   const AXED_STATUSES = new Set(["Axed", "Passed"]);
-  const INQ_SELECT = "id,client_id,listing_key,link,title,inquiry_date,price,sde,revenue,ebitda,location,status,notes,source_site,updated_at";
-  const cloud = { session: null, ready: false, loading: false, clients: new Map(), allClients: new Map(), inq: new Map(), allInq: [], byId: new Map(), undo: {} };
+  const INQ_SELECT_BASE = "id,client_id,listing_key,link,title,inquiry_date,price,sde,revenue,ebitda,location,status,notes,source_site,updated_at";
+  const INQ_SELECT_PRES = INQ_SELECT_BASE + ",presentation";
+  const cloud = { session: null, ready: false, loading: false, hasPresCol: true, clients: new Map(), allClients: new Map(), inq: new Map(), allInq: [], byId: new Map(), undo: {} };
+  let presLocalCache = {};
+  try { presLocalCache = JSON.parse(localStorage.getItem("dealscreen-pres-local") || "{}") || {}; } catch { presLocalCache = {}; }
+  const savePresLocal = () => { try { localStorage.setItem("dealscreen-pres-local", JSON.stringify(presLocalCache)); } catch {} };
   let localDecisions = decisions;
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch { return d; } };
   const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -2294,7 +2758,10 @@
   const clientNameFor = id => cloud.allClients.get(id)?.name || "";
 
   function normalizeInq(r) {
-    return { ...r, client: clientNameFor(r.client_id) };
+    const remotePres = (r && typeof r.presentation === "object" && r.presentation !== null) ? r.presentation : null;
+    const localPres = presLocalCache[String(r?.id)] || null;
+    const mergedPres = remotePres && Object.keys(remotePres).length ? remotePres : (localPres || remotePres || {});
+    return { ...r, client: clientNameFor(r.client_id), presentation: mergedPres };
   }
 
   function rebuildCloudInqMap() {
@@ -2319,6 +2786,7 @@
     }
     rebuildCloudInqMap();
     updatePipeTabCount();
+    if (typeof updatePresTabCount === "function") updatePresTabCount();
     return r;
   }
 
@@ -2327,6 +2795,7 @@
     cloud.allInq = cloud.allInq.filter(x => x.id !== id);
     rebuildCloudInqMap();
     updatePipeTabCount();
+    if (typeof updatePresTabCount === "function") updatePresTabCount();
   }
 
   async function sbAuth(grant, body) {
@@ -2443,10 +2912,11 @@
   }
 
   async function cloudLoad() {
-    if (!cloud.session) { cloud.loading = false; renderCloudBtn(); if (view === "pipe") renderPipe(); return; }
+    if (!cloud.session) { cloud.loading = false; renderCloudBtn(); if (view === "pipe") renderPipe(); if (view === "pres") renderPres(); return; }
     cloud.loading = true;
     renderCloudBtn("Syncing…");
     if (view === "pipe") renderPipe();
+    if (view === "pres") renderPres();
     try {
       const adm = await sb("app_admins?select=user_id");
       if (!adm || !adm.length) { cloud.loading = false; signOut(); alertMsg("This account isn't allowed into the client database."); return; }
@@ -2454,8 +2924,21 @@
       cloud.allClients = new Map(cl.map(c => [c.id, c]));
       cloud.clients = new Map(cl.filter(c => c.active).map(c => [c.id, c]));
       const inqs = [];
+      let useSelect = INQ_SELECT_PRES;
+      cloud.hasPresCol = true;
       for (let off = 0; ; off += 1000) {
-        const part = await sb(`inquiries?select=${INQ_SELECT}&order=inquiry_date.desc.nullslast,id.desc`, { range: `${off}-${off + 999}` });
+        let part;
+        try {
+          part = await sb(`inquiries?select=${useSelect}&order=inquiry_date.desc.nullslast,id.desc`, { range: `${off}-${off + 999}` });
+        } catch (colErr) {
+          if (off === 0 && useSelect === INQ_SELECT_PRES && /presentation/i.test(String(colErr.message || ""))) {
+            cloud.hasPresCol = false;
+            useSelect = INQ_SELECT_BASE;
+            part = await sb(`inquiries?select=${useSelect}&order=inquiry_date.desc.nullslast,id.desc`, { range: `${off}-${off + 999}` });
+          } else {
+            throw colErr;
+          }
+        }
         inqs.push(...part); if (part.length < 1000) break;
       }
       cloud.allInq = inqs.map(normalizeInq);
@@ -2472,14 +2955,19 @@
       renderCloudBtn();
       updatePipeTabCount();
       buildPipeSelects();
+      if (typeof updatePresTabCount === "function") updatePresTabCount();
+      if (typeof buildPresSelects === "function") buildPresSelects();
       updateTriageButtons();
       if (rows.length) apply();
       if (view === "pipe") renderPipe();
+      if (view === "pres") renderPres();
       const n = cloud.allInq.length;
       alertMsg(`Synced ${n.toLocaleString()} inquiries${added ? `, added ${added} buy-box${added === 1 ? "" : "es"}` : ""}${moved ? `, uploaded ${moved} decision${moved === 1 ? "" : "s"} from this browser` : ""}.`);
     } catch (e) {
       cloud.ready = false; cloud.loading = false; rebuildDecisions(); renderCloudBtn(); updatePipeTabCount();
+      if (typeof updatePresTabCount === "function") updatePresTabCount();
       if (view === "pipe") renderPipe();
+      if (view === "pres") renderPres();
       alertMsg("Cloud sync failed: " + e.message + ". Decisions are saving in this browser for now.");
     }
   }
@@ -2516,8 +3004,11 @@
     cloud.session = null; cloud.ready = false; cloud.inq = new Map(); cloud.clients = new Map();
     cloud.allClients = new Map(); cloud.allInq = []; cloud.byId = new Map();
     lsSet("dealscreen-sb-session", null);
-    rebuildDecisions(); renderCloudBtn(); updatePipeTabCount(); updateTriageButtons(); apply();
+    rebuildDecisions(); renderCloudBtn(); updatePipeTabCount();
+    if (typeof updatePresTabCount === "function") updatePresTabCount();
+    updateTriageButtons(); apply();
     if (view === "pipe") renderPipe();
+    if (view === "pres") renderPres();
   }
 
   $("cloudBtn").addEventListener("click", () => {
@@ -2897,7 +3388,14 @@
     }
 
     try {
-      const res = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: { [field]: val }, prefer: "return=representation" });
+      const patchBody = { [field]: val };
+      // Re-opening a Passed/No deal back to Reviewing clears the old No vote
+      if (field === "status" && val === "Reviewing" && cur.status === "Passed" && cur.presentation?.decision === "no") {
+        const nextPres = { ...(cur.presentation || {}), decision: "", decision_at: "" };
+        presLocalCache[String(cur.id)] = nextPres; savePresLocal();
+        if (cloud.hasPresCol) patchBody.presentation = nextPres;
+      }
+      const res = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: patchBody, prefer: "return=representation" });
       const row = Array.isArray(res) ? res[0] : res;
       if (!row) throw new Error("Update did not apply (check sign-in or refresh)");
       syncCloudRow(row);
@@ -3454,19 +3952,989 @@
     } catch (err) { showToast("Delete failed: " + err.message, true); }
   });
 
-  // Keyboard power navigation (1/2/3 tabs, /, J/K, A/S, X, O, Esc)
+  /* ================= Tab 4: Client Presentation (Reviewing & Voted Briefs) ================= */
+  const PRES_ADVANCED_STAGES = new Set(["Under contract", "Closed"]);
+  const PRES_DEC_ORDER = { "": 0, maybe: 1, yes: 2, no: 3 };
+  const presState = {
+    filter: "all",        // all | pending | yes | maybe | no
+    items: [],
+    slideOpen: false,
+    slideIdx: -1,
+    editMode: false,
+    noteTimers: new Map(),
+    pendingNotes: new Map(),
+  };
+
+  function presObj(d) {
+    const p = (d && typeof d.presentation === "object" && d.presentation !== null) ? d.presentation : {};
+    const dec = String(p.decision || "").toLowerCase();
+    return {
+      decision: (dec === "yes" || dec === "maybe" || dec === "no") ? dec : "",
+      decision_at: p.decision_at || "",
+      description: p.description || "",
+      highlights: p.highlights || "",
+      risks: p.risks || "",
+      cim_url: p.cim_url || "",
+      year_founded: p.year_founded || "",
+      employees: p.employees || "",
+      real_estate: p.real_estate || "",
+      reason_for_selling: p.reason_for_selling || "",
+    };
+  }
+
+  function safeHref(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    try {
+      const u = new URL(s);
+      return (u.protocol === "http:" || u.protocol === "https:") ? u.href : "";
+    } catch { return ""; }
+  }
+
+  function presDescriptionFor(d) {
+    const p = presObj(d);
+    if (p.description.trim()) return { text: p.description.trim(), fromTeaser: false };
+    const live = d.listing_key ? byPath.get(d.listing_key) : null;
+    if (live?.teaser && String(live.teaser).trim()) return { text: String(live.teaser).trim(), fromTeaser: true };
+    return { text: "", fromTeaser: false };
+  }
+
+  function presParseBullets(raw) {
+    return String(raw || "").split(/\r?\n/).map(l => l.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean);
+  }
+
+  function presProseHtml(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return "";
+    return text.split(/\n\s*\n/).map(block => {
+      const lines = block.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return "";
+      if (lines.every(l => /^[-*•]\s+/.test(l))) {
+        return `<ul>${lines.map(l => `<li>${esc(l.replace(/^[-*•]\s+/, ""))}</li>`).join("")}</ul>`;
+      }
+      return `<p>${lines.map(l => esc(l)).join("<br>")}</p>`;
+    }).join("");
+  }
+
+  function presMetricsFor(d) {
+    const box = boxes.find(b => b.name.toLowerCase() === String(d.client || "").toLowerCase()) || null;
+    const mgrDefault = box ? (box.managerSalary ?? 100000) : 100000;
+    const freeGoal = box ? (box.freeCash || 0) : 150000;
+    const price = d.price != null ? +d.price : 0;
+    const ebitda = d.ebitda != null ? +d.ebitda : 0;
+    const sde = d.sde != null ? +d.sde : 0;
+    const revenue = d.revenue != null ? +d.revenue : 0;
+    const isEbitda = ebitda > 0 && (!sde || ebitda <= sde);
+    const profit = isEbitda ? ebitda : (sde > 0 ? sde : 0);
+    const mgr = isEbitda ? 0 : mgrDefault;
+    const adj = profit > 0 ? Math.max(0, profit - mgr) : 0;
+    const mult = (price > 0 && profit > 0) ? price / profit : null;
+    const ds = price > 0 ? price * DS_FACTOR : 0;
+    const dscr = (ds > 0 && adj > 0) ? adj / ds : null;
+    const after = (ds > 0 && adj > 0) ? adj - ds : null;
+    const maxByDscr = adj > 0 ? adj / (MIN_DSCR * DS_FACTOR) : 0;
+    const maxByFree = (adj - freeGoal) > 0 ? (adj - freeGoal) / DS_FACTOR : 0;
+    const maxOffer = adj > 0 ? Math.max(0, Math.min(maxByDscr, freeGoal > 0 ? maxByFree : maxByDscr)) : 0;
+    const marginPct = (revenue > 0 && profit > 0) ? (profit / revenue) * 100 : null;
+    return { price, revenue, sde, ebitda, profit, isEbitda, mgr, adj, mult, ds, dscr, after, maxOffer, marginPct };
+  }
+
+  function fmtSignedDollars(n) {
+    if (n == null || !isFinite(n)) return "TBD";
+    const sign = n < 0 ? "-" : "";
+    return `${sign}$${Math.abs(Math.round(n)).toLocaleString()}`;
+  }
+
+  function fmtCompactMoney(n) {
+    if (n == null || !isFinite(+n) || +n <= 0) return "TBD";
+    const v = +n;
+    if (v >= 1e6) return "$" + (v / 1e6).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1") + "M";
+    if (v >= 1e3) return "$" + Math.round(v / 1e3) + "K";
+    return "$" + Math.round(v).toLocaleString();
+  }
+
+  function presBadgeMeta(d) {
+    const dec = presObj(d).decision;
+    const st = d.status || "Reviewing";
+    if (dec === "yes") return { cls: "is-yes", cardCls: "dec-yes", label: `Yes (${st})` };
+    if (dec === "maybe") return { cls: "is-maybe", cardCls: "dec-maybe", label: "Maybe" };
+    if (dec === "no") return { cls: "is-no", cardCls: "dec-no", label: `No (${st})` };
+    return { cls: "", cardCls: "dec-pending", label: "For review" };
+  }
+
+  function presCohort() {
+    return pipeBaseScope().filter(d => {
+      const dec = presObj(d).decision;
+      return d.status === "Reviewing" || dec === "yes" || dec === "maybe" || dec === "no";
+    });
+  }
+
+  function updatePresTabCount() {
+    const el = $("tabPresCount"); if (!el) return;
+    if (!cloud.ready) { el.textContent = ""; return; }
+    const waiting = pipeBaseScope().filter(d => {
+      const dec = presObj(d).decision;
+      return d.status === "Reviewing" && (dec === "" || dec === "maybe");
+    }).length;
+    el.textContent = waiting ? `(${waiting.toLocaleString()})` : "(0)";
+  }
+
+  function buildPresSelects() {
+    const activeClients = [...cloud.clients.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const locked = lockName ? activeClients.find(c => c.name.toLowerCase() === lockName.toLowerCase()) : null;
+    const prevClient = $("presClient").value;
+    const names = [...new Set([...activeClients.map(c => c.name), ...presCohort().map(d => d.client)].filter(Boolean))].sort();
+    $("presClient").innerHTML = locked
+      ? `<option value="${esc(locked.name)}">${esc(locked.name)}</option>`
+      : `<option value="">All clients</option>` + names.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    $("presClient").disabled = !!locked;
+    if (locked) $("presClient").value = locked.name;
+    else if (prevClient && names.includes(prevClient)) $("presClient").value = prevClient;
+
+    const prevAdd = $("pra_client").value;
+    const addList = locked ? [locked] : activeClients;
+    $("pra_client").innerHTML = addList.length
+      ? addList.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")
+      : `<option value="">No cloud clients</option>`;
+    $("pra_client").disabled = !!locked || !addList.length;
+    if (locked) $("pra_client").value = String(locked.id);
+    else if (prevAdd && addList.some(c => String(c.id) === prevAdd)) $("pra_client").value = prevAdd;
+  }
+
+  function presFilteredData() {
+    const fc = $("presClient").value;
+    const q = $("presQ").value.trim().toLowerCase();
+    const scoped = presCohort().filter(d => {
+      if (fc && d.client !== fc) return false;
+      if (q) {
+        const p = presObj(d);
+        const desc = presDescriptionFor(d).text;
+        const hay = [d.title, d.client, d.location, d.source_site, d.notes, desc, p.highlights, p.risks].map(x => String(x || "").toLowerCase()).join(" ");
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const counts = { all: scoped.length, pending: 0, yes: 0, maybe: 0, no: 0 };
+    for (const d of scoped) {
+      const dec = presObj(d).decision;
+      if (dec === "yes" || dec === "maybe" || dec === "no") counts[dec]++;
+      else counts.pending++;
+    }
+    const items = scoped.filter(d => {
+      const dec = presObj(d).decision;
+      if (presState.filter === "pending") return dec === "";
+      if (presState.filter === "yes" || presState.filter === "maybe" || presState.filter === "no") return dec === presState.filter;
+      return true;
+    });
+    items.sort((a, b) => {
+      const da = PRES_DEC_ORDER[presObj(a).decision] ?? 4;
+      const db = PRES_DEC_ORDER[presObj(b).decision] ?? 4;
+      if (da !== db) return da - db;
+      const ua = a.updated_at || a.inquiry_date || "";
+      const ub = b.updated_at || b.inquiry_date || "";
+      return ua === ub ? (b.id - a.id) : (ua < ub ? 1 : -1);
+    });
+    return { items, counts };
+  }
+
+  function updatePresCounts(counts) {
+    $("prCtAll").textContent = counts.all;
+    $("prCtPending").textContent = counts.pending;
+    $("prCtYes").textContent = counts.yes;
+    $("prCtMaybe").textContent = counts.maybe;
+    $("prCtNo").textContent = counts.no;
+  }
+
+  function renderPres(keepInPlace = false) {
+    if (!cloud.ready) {
+      $("presGate").hidden = false;
+      $("presBody").hidden = true;
+      $("presGate").querySelector("h1").textContent = cloud.loading ? "Syncing your Cloud Pipeline…" : "Sign in to open Presentation";
+      $("presSignInBtn").hidden = cloud.loading;
+      return;
+    }
+    $("presGate").hidden = true;
+    $("presBody").hidden = false;
+    $("presSchemaNote").hidden = cloud.hasPresCol;
+    buildPresSelects();
+
+    const { items, counts } = presFilteredData();
+    updatePresCounts(counts);
+    if (!keepInPlace) {
+      presState.items = items;
+    } else {
+      // Refresh item objects in place so a voted card doesn't jump away while typing notes
+      presState.items = presState.items.map(old => cloud.byId.get(old.id) || old);
+    }
+
+    $("presTitle").innerHTML = `Presentation · ${presState.items.length.toLocaleString()}${lockName ? ` <span class="bb-badge lock">🔒 Locked to ${esc(lockName)}</span>` : ""}`;
+    $("presStartSlideBtn").disabled = presState.items.length === 0;
+    $("presPrintBtn").disabled = presState.items.length === 0;
+
+    const grid = $("presGrid");
+    if (!presState.items.length) {
+      if (counts.all > 0 && presState.filter !== "all") {
+        grid.innerHTML = `<div class="pres-empty">
+          <h2>No deals in this decision filter</h2>
+          <p>Switch back to All to see the ${counts.all} deal${counts.all === 1 ? "" : "s"} currently in Presentation.</p>
+          <div class="pres-empty-acts"><button type="button" class="primary" id="presResetFilterBtn">Show all deals</button></div>
+        </div>`;
+      } else {
+        grid.innerHTML = `<div class="pres-empty">
+          <h2>No deals in Presentation yet</h2>
+          <p>Set any inquiry's status to <strong>Reviewing</strong> in Tab 3 (Pipeline) and it appears here automatically — or add a new deal directly below.</p>
+          <div class="pres-empty-acts">
+            <button type="button" id="presGoPipeBtn">Open Pipeline</button>
+            <button type="button" class="primary" id="presEmptyAddBtn">+ Add deal for review</button>
+          </div>
+        </div>`;
+      }
+      return;
+    }
+
+    grid.innerHTML = presState.items.map((d, idx) => {
+      const p = presObj(d);
+      const bm = presBadgeMeta(d);
+      const m = presMetricsFor(d);
+      const descObj = presDescriptionFor(d);
+      const listHref = safeHref(openableLink(d));
+      const cimHref = safeHref(p.cim_url);
+      const cfLabel = m.isEbitda ? "EBITDA" : "SDE";
+      const multStr = m.mult != null ? m.mult.toFixed(2) + "×" : "TBD";
+      const dscrStr = m.dscr != null ? m.dscr.toFixed(2) + "×" : "TBD";
+      const dscrCls = m.dscr == null ? "" : (m.dscr >= MIN_DSCR ? "good" : m.dscr >= LENDER_FLOOR ? "warn" : "bad");
+      const offerCls = (m.maxOffer > 0 && m.price > 0) ? (m.maxOffer >= m.price ? "good" : "warn") : "";
+      const fcfCls = m.after == null ? "" : (m.after >= 0 ? "good" : "bad");
+
+      const facts = [];
+      if (p.year_founded) facts.push(`<span>Founded <b>${esc(p.year_founded)}</b></span>`);
+      if (p.employees) facts.push(`<span>Employees <b>${esc(p.employees)}</b></span>`);
+      if (p.real_estate) facts.push(`<span>Real estate <b>${esc(p.real_estate)}</b></span>`);
+
+      return `<article class="pres-card ${bm.cardCls}" data-pres-id="${d.id}">
+        <div class="pres-card-head">
+          <div class="pres-card-meta">
+            <span class="pres-client-tag">${esc(d.client || "Unassigned")}</span>
+            ${d.location ? `<span>${esc(d.location)}</span>` : ""}
+          </div>
+          <span class="pres-badge ${bm.cls}">${esc(bm.label)}</span>
+        </div>
+
+        <button type="button" class="pres-title-btn" data-open-slide="${idx}">${esc(d.title || d.link || "Untitled deal")}</button>
+
+        <div class="pres-links-line">
+          ${d.source_site ? `<span>Source: ${esc(d.source_site)}</span>` : ""}
+          ${listHref ? `<a href="${esc(listHref)}" target="_blank" rel="noopener">Open listing</a>` : ""}
+          ${cimHref ? `<a href="${esc(cimHref)}" target="_blank" rel="noopener">Open CIM folder</a>` : ""}
+        </div>
+
+        <div class="pres-nums">
+          <div class="pres-num"><span>Asking price</span><b>${fmtCompactMoney(m.price)}</b></div>
+          <div class="pres-num"><span>Revenue</span><b>${fmtCompactMoney(m.revenue)}</b></div>
+          <div class="pres-num"><span>${cfLabel}</span><b>${fmtCompactMoney(m.profit)}</b></div>
+          <div class="pres-num"><span>Max offer</span><b class="${offerCls}">${fmtCompactMoney(m.maxOffer)}</b></div>
+        </div>
+
+        <div class="pres-sba-line">
+          <span>Multiple <b>${multStr}</b></span>
+          <span>DSCR <b class="${dscrCls}">${dscrStr}</b></span>
+          <span>Cash after debt <b class="${fcfCls}">${fmtSignedDollars(m.after)}</b></span>
+        </div>
+
+        ${descObj.text
+          ? `<p class="pres-desc">${esc(descObj.text)}</p>`
+          : `<div class="pres-desc-empty"><span>No business description saved yet.</span><button type="button" class="linkish" data-open-edit="${idx}">Add description</button></div>`}
+
+        ${facts.length ? `<div class="pres-facts">${facts.join("")}</div>` : ""}
+
+        <div class="pres-notes-box">
+          <div class="pres-notes-head">
+            <label for="prNote-${d.id}">Notes (shared with Pipeline)</label>
+            <span class="pres-saved" id="prSaved-${d.id}">Saved</span>
+          </div>
+          <textarea id="prNote-${d.id}" class="pres-notes-ta" data-pres-note="${d.id}" rows="2" placeholder="Client questions, feedback, or follow-up steps…">${esc(d.notes || "")}</textarea>
+        </div>
+
+        <div class="pres-card-foot">
+          <div class="pres-votes" role="group" aria-label="Decision for ${esc(d.title || "deal")}">
+            <button type="button" class="pres-vbtn v-yes${p.decision === "yes" ? " on" : ""}" aria-pressed="${p.decision === "yes"}" data-pres-vote="yes" data-id="${d.id}" title="Moves Pipeline status to LOI">Yes</button>
+            <button type="button" class="pres-vbtn v-maybe${p.decision === "maybe" ? " on" : ""}" aria-pressed="${p.decision === "maybe"}" data-pres-vote="maybe" data-id="${d.id}" title="Keeps Pipeline status in Reviewing">Maybe</button>
+            <button type="button" class="pres-vbtn v-no${p.decision === "no" ? " on" : ""}" aria-pressed="${p.decision === "no"}" data-pres-vote="no" data-id="${d.id}" title="Moves Pipeline status to Passed">No</button>
+          </div>
+          <div class="pres-card-acts">
+            <button type="button" data-open-edit="${idx}">Edit brief</button>
+            <button type="button" class="primary" data-open-slide="${idx}">Open slide</button>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  async function presPatchInquiry(id, patchBody, localPresObj = null) {
+    if (localPresObj) {
+      presLocalCache[String(id)] = localPresObj;
+      savePresLocal();
+    }
+    const body = { ...patchBody };
+    if (!cloud.hasPresCol && "presentation" in body) delete body.presentation;
+
+    if (Object.keys(body).length > 0) {
+      try {
+        const res = await sb(`inquiries?id=eq.${id}`, { method: "PATCH", body, prefer: "return=representation" });
+        const row = Array.isArray(res) ? res[0] : res;
+        if (row) {
+          if (localPresObj && !cloud.hasPresCol) row.presentation = localPresObj;
+          syncCloudRow(row);
+        }
+      } catch (err) {
+        if ("presentation" in body && /presentation/i.test(String(err.message || ""))) {
+          cloud.hasPresCol = false;
+          $("presSchemaNote").hidden = false;
+          delete body.presentation;
+          if (Object.keys(body).length > 0) {
+            const res2 = await sb(`inquiries?id=eq.${id}`, { method: "PATCH", body, prefer: "return=representation" });
+            const row2 = Array.isArray(res2) ? res2[0] : res2;
+            if (row2) { row2.presentation = localPresObj || presObj(row2); syncCloudRow(row2); }
+          } else {
+            const cur = cloud.byId.get(id);
+            if (cur && localPresObj) { cur.presentation = localPresObj; syncCloudRow(cur); }
+          }
+        } else {
+          throw err;
+        }
+      }
+    } else if (localPresObj) {
+      const cur = cloud.byId.get(id);
+      if (cur) { cur.presentation = localPresObj; syncCloudRow(cur); }
+    }
+    rebuildDecisions();
+    updateTriageButtons();
+    if (rows.length) apply();
+  }
+
+  function flashPresSaved(id) {
+    [`prSaved-${id}`, `psSaved-${id}`].forEach(elId => {
+      const el = $(elId); if (!el) return;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 1800);
+    });
+  }
+
+  function presQueueNote(id, value) {
+    presState.pendingNotes.set(id, value);
+    const cur = cloud.byId.get(id);
+    if (cur) cur.notes = value;
+    clearTimeout(presState.noteTimers.get(id));
+    presState.noteTimers.set(id, setTimeout(() => presFlushNote(id, value), 650));
+  }
+
+  async function presFlushNote(id, explicitVal = null) {
+    clearTimeout(presState.noteTimers.get(id));
+    presState.noteTimers.delete(id);
+    const hasPending = presState.pendingNotes.has(id);
+    if (!hasPending && explicitVal === null) return;
+    const val = explicitVal !== null ? explicitVal : presState.pendingNotes.get(id);
+    presState.pendingNotes.delete(id);
+
+    const gridTa = $(`prNote-${id}`);
+    if (gridTa && document.activeElement !== gridTa && gridTa.value !== val) gridTa.value = val;
+    const slideTa = $(`psNote-${id}`);
+    if (slideTa && document.activeElement !== slideTa && slideTa.value !== val) slideTa.value = val;
+
+    try {
+      await presPatchInquiry(id, { notes: val.trim() || null });
+      flashPresSaved(id);
+    } catch (err) {
+      showToast("Note save failed: " + err.message, true);
+    }
+  }
+
+  async function presFlushAllNotes() {
+    const ids = [...presState.pendingNotes.keys()];
+    await Promise.all(ids.map(id => presFlushNote(id)));
+  }
+
+  async function presVote(id, clicked) {
+    const cur = cloud.byId.get(id);
+    if (!cur) return;
+    const curPres = presObj(cur);
+    const nextDec = curPres.decision === clicked ? "" : clicked;
+    const curStage = cur.status || "Reviewing";
+
+    let targetStage = "Reviewing";
+    if (nextDec === "yes") targetStage = PRES_ADVANCED_STAGES.has(curStage) ? curStage : "LOI";
+    else if (nextDec === "no") targetStage = "Passed";
+    else targetStage = "Reviewing";
+
+    if (PRES_ADVANCED_STAGES.has(curStage) && targetStage !== curStage) {
+      if (!confirm(`This deal is currently "${curStage}". Move its Pipeline status back to "${targetStage}"?`)) return;
+    }
+
+    const slideTa = $(`psNote-${id}`);
+    const gridTa = $(`prNote-${id}`);
+    const latestNotes = (presState.slideOpen && slideTa) ? slideTa.value : (gridTa ? gridTa.value : (cur.notes || ""));
+    clearTimeout(presState.noteTimers.get(id));
+    presState.noteTimers.delete(id);
+    presState.pendingNotes.delete(id);
+
+    const nextPres = { ...curPres, decision: nextDec, decision_at: nextDec ? new Date().toISOString() : "" };
+    try {
+      await presPatchInquiry(id, { status: targetStage, notes: latestNotes.trim() || null, presentation: nextPres }, nextPres);
+      renderPres(true);
+      if (presState.slideOpen) renderPresSlide();
+      if (nextDec === "yes") showToast(`Marked Yes — moved to ${targetStage}`);
+      else if (nextDec === "maybe") showToast("Marked Maybe — kept in Reviewing");
+      else if (nextDec === "no") showToast("Marked No — moved to Passed");
+      else showToast("Vote cleared — back in Reviewing");
+    } catch (err) {
+      showToast("Could not save vote: " + err.message, true);
+    }
+  }
+
+  /* Full-Screen 1-Deal-at-a-Time Slide View */
+  async function openPresSlide(index = 0, editMode = false) {
+    if (!presState.items.length) return;
+    await presFlushAllNotes();
+    presState.slideIdx = Math.max(0, Math.min(index, presState.items.length - 1));
+    presState.slideOpen = true;
+    presState.editMode = Boolean(editMode);
+    $("presSlideOverlay").classList.add("open");
+    document.body.style.overflow = "hidden";
+    renderPresSlide();
+    $("pslideScroll").scrollTop = 0;
+  }
+
+  async function closePresSlide() {
+    await presFlushAllNotes();
+    presState.slideOpen = false;
+    presState.editMode = false;
+    $("presSlideOverlay").classList.remove("open");
+    document.body.style.overflow = "";
+    renderPres(true);
+  }
+
+  async function stepPresSlide(delta) {
+    const next = presState.slideIdx + delta;
+    if (next < 0 || next >= presState.items.length) return;
+    await presFlushAllNotes();
+    presState.slideIdx = next;
+    presState.editMode = false;
+    renderPresSlide();
+    $("pslideScroll").scrollTop = 0;
+  }
+
+  async function jumpPresSlide(idx) {
+    if (idx < 0 || idx >= presState.items.length) return;
+    await presFlushAllNotes();
+    presState.slideIdx = idx;
+    presState.editMode = false;
+    renderPresSlide();
+    $("pslideScroll").scrollTop = 0;
+  }
+
+  function renderPresSlide() {
+    const d = presState.items[presState.slideIdx];
+    if (!d) { closePresSlide(); return; }
+    const total = presState.items.length;
+    const p = presObj(d);
+    const bm = presBadgeMeta(d);
+    const m = presMetricsFor(d);
+    const descObj = presDescriptionFor(d);
+    const live = d.listing_key ? byPath.get(d.listing_key) : null;
+    const listHref = safeHref(openableLink(d));
+    const cimHref = safeHref(p.cim_url);
+
+    $("pslideClient").textContent = d.client || "Unassigned";
+    $("pslideCounter").textContent = `${presState.slideIdx + 1} of ${total}`;
+    $("pslidePrev").disabled = presState.slideIdx <= 0;
+    $("pslideNext").disabled = presState.slideIdx >= total - 1;
+    $("pslideEditToggle").textContent = presState.editMode ? "View brief" : "Edit brief";
+
+    $("pslideProg").innerHTML = presState.items.map((it, i) => {
+      const dec = presObj(it).decision;
+      const dc = dec ? ` is-${dec}` : "";
+      const cur = i === presState.slideIdx ? " cur" : "";
+      const lbl = `${i + 1}. ${it.title || "Deal"} (${presBadgeMeta(it).label})`;
+      return `<button type="button" class="pslide-seg${dc}${cur}" data-jump-slide="${i}" title="${esc(lbl)}" aria-label="${esc(lbl)}"></button>`;
+    }).join("");
+
+    const multStr = m.mult != null ? m.mult.toFixed(2) + "×" : "TBD";
+    const dscrStr = m.dscr != null ? m.dscr.toFixed(2) + "×" : "TBD";
+    const dscrCls = m.dscr == null ? "" : (m.dscr >= MIN_DSCR ? "good" : "warn");
+    const offerCls = (m.maxOffer > 0 && m.price > 0) ? (m.maxOffer >= m.price ? "good" : "warn") : "";
+    const fcfCls = m.after == null ? "" : (m.after >= 0 ? "good" : "bad");
+    const highlights = presParseBullets(p.highlights);
+    const risks = presParseBullets(p.risks);
+
+    const leftHtml = presState.editMode ? `
+      <div class="pslide-edit">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid var(--line-2); padding-bottom:10px;">
+          <div>
+            <h2 style="font:700 18px/1.2 var(--serif); margin:0;">Edit deal brief</h2>
+            <span style="font-size:12px; color:var(--muted);">Updates sync to Pipeline and Presentation.</span>
+          </div>
+          <button type="button" id="psEditCancelTop">Cancel</button>
+        </div>
+
+        <div class="pslide-edit-grid">
+          <div class="pslide-ef full"><label for="pe_title">Business title</label><input id="pe_title" type="text" value="${esc(d.title || "")}"></div>
+          <div class="pslide-ef"><label for="pe_loc">Location</label><input id="pe_loc" type="text" value="${esc(d.location || "")}" placeholder="City, ST"></div>
+          <div class="pslide-ef"><label for="pe_src">Brokerage / source</label><input id="pe_src" type="text" value="${esc(d.source_site || "")}" placeholder="e.g. Transworld, BFS"></div>
+          <div class="pslide-ef full"><label for="pe_link">Listing URL</label><input id="pe_link" type="url" value="${esc(d.link || "")}" placeholder="https://…"></div>
+          <div class="pslide-ef full"><label for="pe_cim">CIM / Google Drive folder link</label><input id="pe_cim" type="url" value="${esc(p.cim_url || "")}" placeholder="https://drive.google.com/…"></div>
+
+          <div class="pslide-ef"><label for="pe_price">Asking price</label><input id="pe_price" type="text" value="${esc(fmtMoneyCell(d.price))}" placeholder="e.g. 1.5m"></div>
+          <div class="pslide-ef"><label for="pe_rev">Revenue</label><input id="pe_rev" type="text" value="${esc(fmtMoneyCell(d.revenue))}" placeholder="e.g. 2.4m"></div>
+          <div class="pslide-ef"><label for="pe_sde">SDE / Cash flow</label><input id="pe_sde" type="text" value="${esc(fmtMoneyCell(d.sde))}" placeholder="e.g. 450k"></div>
+          <div class="pslide-ef"><label for="pe_ebitda">EBITDA</label><input id="pe_ebitda" type="text" value="${esc(fmtMoneyCell(d.ebitda))}" placeholder="optional"></div>
+
+          <div class="pslide-ef"><label for="pe_year">Year founded</label><input id="pe_year" type="text" value="${esc(p.year_founded)}" placeholder="e.g. 2008"></div>
+          <div class="pslide-ef"><label for="pe_emp">Employees</label><input id="pe_emp" type="text" value="${esc(p.employees)}" placeholder="e.g. 14 full-time"></div>
+          <div class="pslide-ef"><label for="pe_re">Real estate</label><input id="pe_re" type="text" value="${esc(p.real_estate)}" placeholder="e.g. Leased, Included, Optional"></div>
+          <div class="pslide-ef"><label for="pe_rsn">Reason for selling</label><input id="pe_rsn" type="text" value="${esc(p.reason_for_selling)}" placeholder="e.g. Owner retiring"></div>
+
+          <div class="pslide-ef full">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <label for="pe_desc">Full business description</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                ${live?.teaser ? `<button type="button" id="psPullTeaserBtn">Pull listing teaser</button>` : ""}
+                ${listHref ? `<a href="${esc(listHref)}" target="_blank" rel="noopener" style="font-size:12px; color:var(--pe); font-weight:600; text-decoration:none;">Open listing</a>` : ""}
+              </div>
+            </div>
+            <textarea id="pe_desc" rows="8" placeholder="Paste the full business overview from the broker listing or CIM…">${esc(p.description || descObj.text || "")}</textarea>
+          </div>
+
+          <div class="pslide-ef"><label for="pe_high">Highlights / pros (one per line)</label><textarea id="pe_high" rows="5" placeholder="Recurring contracts&#10;Low customer concentration&#10;Ops manager staying">${esc(p.highlights)}</textarea></div>
+          <div class="pslide-ef"><label for="pe_risk">Risks / cons (one per line)</label><textarea id="pe_risk" rows="5" placeholder="Lease renews in 18 months&#10;Owner handles top accounts">${esc(p.risks)}</textarea></div>
+        </div>
+
+        <div class="pslide-edit-foot">
+          <button type="button" id="psEditCancelBtn">Cancel</button>
+          <button type="button" class="primary" id="psEditSaveBtn" data-save-brief="${d.id}">Save changes</button>
+        </div>
+      </div>
+    ` : `
+      <div class="pslide-hdr">
+        <div class="pslide-meta">
+          <span class="pres-client-tag">${esc(d.client || "Unassigned")}</span>
+          ${d.location ? `<span class="pres-badge">${esc(d.location)}</span>` : ""}
+          <span class="pres-badge ${bm.cls}">${esc(bm.label)}</span>
+        </div>
+        <h1 class="pslide-title">${esc(d.title || d.link || "Untitled deal")}</h1>
+        <div class="pres-links-line" style="margin-top:0;">
+          ${d.source_site ? `<span>Source: <strong style="color:var(--ink);">${esc(d.source_site)}</strong></span>` : ""}
+          ${listHref ? `<a href="${esc(listHref)}" target="_blank" rel="noopener">Open listing</a>` : ""}
+          ${cimHref ? `<a href="${esc(cimHref)}" target="_blank" rel="noopener">Open CIM folder</a>` : ""}
+          ${d.inquiry_date ? `<span>Inquired ${esc(d.inquiry_date)}</span>` : ""}
+        </div>
+      </div>
+
+      <div class="pslide-fin">
+        <div class="pslide-fin-grid">
+          <div class="pslide-fin-cell">
+            <span class="pslide-fin-lbl">Asking price</span>
+            <span class="pslide-fin-val">${m.price > 0 ? "$" + Math.round(m.price).toLocaleString() : "TBD"}</span>
+          </div>
+          <div class="pslide-fin-cell">
+            <span class="pslide-fin-lbl">Gross revenue</span>
+            <span class="pslide-fin-val">${m.revenue > 0 ? "$" + Math.round(m.revenue).toLocaleString() : "TBD"}</span>
+            ${m.marginPct != null ? `<span class="pslide-fin-sub">${m.marginPct.toFixed(1)}% cash flow margin</span>` : ""}
+          </div>
+          <div class="pslide-fin-cell">
+            <span class="pslide-fin-lbl">SDE</span>
+            <span class="pslide-fin-val">${m.sde > 0 ? "$" + Math.round(m.sde).toLocaleString() : "TBD"}</span>
+          </div>
+          <div class="pslide-fin-cell">
+            <span class="pslide-fin-lbl">EBITDA</span>
+            <span class="pslide-fin-val">${m.ebitda > 0 ? "$" + Math.round(m.ebitda).toLocaleString() : "TBD"}</span>
+            ${(!m.ebitda && m.sde > 0) ? `<span class="pslide-fin-sub">Adj. ${fmtCompactMoney(m.adj)} after ${fmtCompactMoney(m.mgr)} mgr</span>` : ""}
+          </div>
+
+          <div class="pslide-fin-cell sba">
+            <span class="pslide-fin-lbl">Multiple at ask</span>
+            <span class="pslide-fin-val">${multStr}</span>
+            <span class="pslide-fin-sub">on ${m.isEbitda ? "EBITDA" : "SDE"}</span>
+          </div>
+          <div class="pslide-fin-cell sba">
+            <span class="pslide-fin-lbl">SBA DSCR at ask</span>
+            <span class="pslide-fin-val ${dscrCls}">${dscrStr}</span>
+            <span class="pslide-fin-sub">Target min ${MIN_DSCR.toFixed(2)}×</span>
+          </div>
+          <div class="pslide-fin-cell sba">
+            <span class="pslide-fin-lbl">Max supportable offer</span>
+            <span class="pslide-fin-val ${offerCls}">${m.maxOffer > 0 ? "$" + Math.round(m.maxOffer).toLocaleString() : "TBD"}</span>
+            ${(m.maxOffer > 0 && m.price > 0 && m.maxOffer < m.price) ? `<span class="pslide-fin-sub">${Math.round(((m.price - m.maxOffer) / m.price) * 100)}% below ask</span>` : ""}
+          </div>
+          <div class="pslide-fin-cell sba">
+            <span class="pslide-fin-lbl">Cash flow after debt</span>
+            <span class="pslide-fin-val ${fcfCls}">${fmtSignedDollars(m.after)}</span>
+            ${m.ds > 0 ? `<span class="pslide-fin-sub">${fmtCompactMoney(m.ds)}/yr debt service</span>` : ""}
+          </div>
+        </div>
+      </div>
+
+      <div class="pslide-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+          <h2 style="margin:0;">Business description${descObj.fromTeaser ? ' <span style="font:500 11.5px var(--body); color:var(--muted);">(from listing teaser)</span>' : ""}</h2>
+          ${!descObj.text ? `<button type="button" id="psAddDescBtn">Add description</button>` : ""}
+        </div>
+        ${descObj.text
+          ? `<div class="pslide-prose">${presProseHtml(descObj.text)}</div>`
+          : `<p style="margin:0; color:var(--muted); font-size:13.5px;">No description saved yet. Click <strong>Edit brief</strong> to paste the full overview from the listing or CIM.</p>`}
+      </div>
+
+      ${(highlights.length || risks.length) ? `
+        <div class="pslide-two">
+          <div class="pslide-list-card">
+            <h2>Highlights</h2>
+            ${highlights.length ? `<ul>${highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : `<p style="margin:0; color:var(--muted); font-size:13px;">None added yet.</p>`}
+          </div>
+          <div class="pslide-list-card risks">
+            <h2>Risks and watchouts</h2>
+            ${risks.length ? `<ul>${risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : `<p style="margin:0; color:var(--muted); font-size:13px;">None added yet.</p>`}
+          </div>
+        </div>
+      ` : ""}
+    `;
+
+    $("pslideBody").innerHTML = `
+      <div class="pslide-main">${leftHtml}</div>
+      <aside class="pslide-rail">
+        <div class="pslide-rail-card">
+          <h2>Client decision</h2>
+          <div class="pslide-vgrid" role="group" aria-label="Record client decision">
+            <button type="button" class="pslide-vbig v-yes${p.decision === "yes" ? " on" : ""}" aria-pressed="${p.decision === "yes"}" data-pres-vote="yes" data-id="${d.id}">
+              <strong>Yes</strong><span>Moves to LOI</span>
+            </button>
+            <button type="button" class="pslide-vbig v-maybe${p.decision === "maybe" ? " on" : ""}" aria-pressed="${p.decision === "maybe"}" data-pres-vote="maybe" data-id="${d.id}">
+              <strong>Maybe</strong><span>Keep reviewing</span>
+            </button>
+            <button type="button" class="pslide-vbig v-no${p.decision === "no" ? " on" : ""}" aria-pressed="${p.decision === "no"}" data-pres-vote="no" data-id="${d.id}">
+              <strong>No</strong><span>Moves to Passed</span>
+            </button>
+          </div>
+          <div class="pslide-stage"><span>Pipeline status</span><b>${esc(d.status || "Reviewing")}</b></div>
+          ${p.decision ? `<div style="font-size:11.5px; color:var(--muted); margin-top:-6px;">Click the active button again to clear the vote.</div>` : ""}
+          <div class="pres-notes-box">
+            <div class="pres-notes-head">
+              <label for="psNote-${d.id}">Notes (shared with Pipeline)</label>
+              <span class="pres-saved" id="psSaved-${d.id}">Saved</span>
+            </div>
+            <textarea id="psNote-${d.id}" class="pslide-notes-ta" data-pres-note="${d.id}" placeholder="Add client feedback, questions for the broker, or next steps…">${esc(d.notes || "")}</textarea>
+          </div>
+        </div>
+
+        <div class="pslide-rail-card snap">
+          <h2>Business snapshot</h2>
+          <dl class="pslide-dl">
+            <div class="pslide-dl-row"><dt>Year founded</dt><dd>${esc(p.year_founded || "Not listed")}</dd></div>
+            <div class="pslide-dl-row"><dt>Employees</dt><dd>${esc(p.employees || "Not listed")}</dd></div>
+            <div class="pslide-dl-row"><dt>Real estate</dt><dd>${esc(p.real_estate || "Not listed")}</dd></div>
+            <div class="pslide-dl-row"><dt>Reason for selling</dt><dd>${esc(p.reason_for_selling || "Not listed")}</dd></div>
+          </dl>
+        </div>
+
+        <div class="pslide-kbd">Use Left / Right arrows to switch deals, Esc to close.</div>
+      </aside>
+    `;
+  }
+
+  async function savePresBrief(id) {
+    const cur = cloud.byId.get(id);
+    if (!cur) return;
+    const btn = $("psEditSaveBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+    try {
+      const cim = $("pe_cim").value.trim();
+      if (cim && !safeHref(cim)) { showToast("CIM link must start with http:// or https://", true); return; }
+      const linkVal = $("pe_link").value.trim();
+      if (linkVal && !safeHref(linkVal)) { showToast("Listing URL must start with http:// or https://", true); return; }
+
+      const parseOptMoney = elId => {
+        const raw = $(elId).value.trim();
+        if (!raw) return null;
+        const parsed = parseMoneyInt(raw);
+        if (parsed == null) throw new Error(`Enter a valid amount for ${elId.replace("pe_", "")} (like 1.4m or 450k)`);
+        return parsed;
+      };
+
+      const nextPres = {
+        ...presObj(cur),
+        cim_url: cim,
+        year_founded: $("pe_year").value.trim(),
+        employees: $("pe_emp").value.trim(),
+        real_estate: $("pe_re").value.trim(),
+        reason_for_selling: $("pe_rsn").value.trim(),
+        description: $("pe_desc").value.trim(),
+        highlights: $("pe_high").value.trim(),
+        risks: $("pe_risk").value.trim(),
+      };
+
+      const slideTa = $(`psNote-${id}`);
+      const patch = {
+        title: $("pe_title").value.trim() || cur.title,
+        location: $("pe_loc").value.trim() || null,
+        source_site: $("pe_src").value.trim() || null,
+        price: parseOptMoney("pe_price"),
+        revenue: parseOptMoney("pe_rev"),
+        sde: parseOptMoney("pe_sde"),
+        ebitda: parseOptMoney("pe_ebitda"),
+        presentation: nextPres,
+      };
+      if (linkVal) {
+        patch.link = canonLink(linkVal);
+        patch.listing_key = listingKeyFromUrl(linkVal);
+      }
+      if (slideTa) {
+        patch.notes = slideTa.value.trim() || null;
+        clearTimeout(presState.noteTimers.get(id));
+        presState.noteTimers.delete(id);
+        presState.pendingNotes.delete(id);
+      }
+
+      await presPatchInquiry(id, patch, nextPres);
+      presState.editMode = false;
+      renderPres(true);
+      renderPresSlide();
+      showToast("Saved changes");
+    } catch (err) {
+      showToast(err.message || "Could not save brief", true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Save changes"; }
+    }
+  }
+
+  function clearPresAdd() {
+    for (const id of ["pra_link", "pra_title", "pra_price", "pra_sde", "pra_revenue", "pra_location", "pra_cim", "pra_notes", "pra_desc"]) $(id).value = "";
+    $("pra_note").textContent = ""; $("pra_note").className = "pipe-add-note";
+  }
+
+  async function savePresAdd() {
+    const clientId = $("pra_client").value;
+    if (!clientId) { $("pra_note").textContent = "Pick a client first."; $("pra_note").className = "pipe-add-note err"; return; }
+    const rawLink = $("pra_link").value.trim();
+    const title = $("pra_title").value.trim();
+    if (!rawLink && !title) { $("pra_note").textContent = "Add a listing link or business title."; $("pra_note").className = "pipe-add-note err"; return; }
+    const cim = $("pra_cim").value.trim();
+    if (cim && !safeHref(cim)) { $("pra_note").textContent = "CIM link must start with http:// or https://"; $("pra_note").className = "pipe-add-note err"; return; }
+
+    const link = rawLink ? canonLink(rawLink) : `offmarket://${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const lk = rawLink ? listingKeyFromUrl(rawLink) : null;
+    const presData = { decision: "", decision_at: "", description: $("pra_desc").value.trim(), highlights: "", risks: "", cim_url: cim, year_founded: "", employees: "", real_estate: "", reason_for_selling: "" };
+    const payload = {
+      client_id: clientId,
+      link,
+      listing_key: lk,
+      title: title || link,
+      status: "Reviewing",
+      inquiry_date: todayIso(),
+      price: parseMoneyInt($("pra_price").value),
+      sde: parseMoneyInt($("pra_sde").value),
+      revenue: parseMoneyInt($("pra_revenue").value),
+      location: $("pra_location").value.trim() || null,
+      notes: $("pra_notes").value.trim() || null,
+      source_site: rawLink ? sourceSiteFromUrl(rawLink) : "off-market",
+    };
+    if (cloud.hasPresCol) payload.presentation = presData;
+
+    $("pra_save").disabled = true;
+    try {
+      const res = await sb("inquiries", { method: "POST", body: payload, prefer: "return=representation" });
+      const row = Array.isArray(res) ? res[0] : res;
+      if (row) {
+        presLocalCache[String(row.id)] = presData; savePresLocal();
+        row.presentation = presData;
+        syncCloudRow(row);
+      }
+      clearPresAdd();
+      $("presAddPanel").hidden = true;
+      rebuildDecisions(); updateTriageButtons();
+      renderPres(false);
+      showToast("Added to Presentation");
+    } catch (err) {
+      $("pra_note").textContent = err.message || "Could not add deal.";
+      $("pra_note").className = "pipe-add-note err";
+    } finally {
+      $("pra_save").disabled = false;
+    }
+  }
+
+  async function printPresRecap() {
+    if (!presState.items.length) { showToast("No deals to print in this view"); return; }
+    await presFlushAllNotes();
+    const { counts } = presFilteredData();
+    const clientLbl = $("presClient").value || "All clients";
+    const filterMap = { all: "All presented", pending: "For review", yes: "Yes", maybe: "Maybe", no: "No" };
+    const dateStr = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+
+    $("presPrintSheet").innerHTML = `
+      <div class="pp-head">
+        <div>
+          <h1>Deal Presentation Recap — ${esc(clientLbl)}</h1>
+          <div class="pp-meta">Filter: ${esc(filterMap[presState.filter] || "All")} &nbsp;|&nbsp; ${presState.items.length} deal${presState.items.length === 1 ? "" : "s"}</div>
+        </div>
+        <div class="pp-meta">${esc(dateStr)}</div>
+      </div>
+      <div class="pp-sum">
+        <span><strong>For review:</strong> ${counts.pending}</span>
+        <span><strong>Yes:</strong> ${counts.yes}</span>
+        <span><strong>Maybe:</strong> ${counts.maybe}</span>
+        <span><strong>No:</strong> ${counts.no}</span>
+      </div>
+      ${presState.items.map(d => {
+        const p = presObj(d), bm = presBadgeMeta(d), m = presMetricsFor(d), descObj = presDescriptionFor(d);
+        const highlights = presParseBullets(p.highlights), risks = presParseBullets(p.risks);
+        const facts = [
+          p.year_founded && `Founded: ${p.year_founded}`,
+          p.employees && `Employees: ${p.employees}`,
+          p.real_estate && `Real estate: ${p.real_estate}`,
+          p.reason_for_selling && `Reason for selling: ${p.reason_for_selling}`,
+        ].filter(Boolean);
+        const listHref = safeHref(openableLink(d)), cimHref = safeHref(p.cim_url);
+        return `<section class="pp-deal ${bm.cls}">
+          <div class="pp-top">
+            <div>
+              <h2 class="pp-title">${esc(d.title || d.link || "Untitled deal")}</h2>
+              <div class="pp-sub">${[d.client, d.location, d.source_site && `Source: ${d.source_site}`].filter(Boolean).map(esc).join(" | ")}</div>
+            </div>
+            <span class="pp-badge ${bm.cls}">${esc(bm.label)}</span>
+          </div>
+          <table class="pp-tbl">
+            <thead><tr><th>Asking</th><th>Revenue</th><th>SDE</th><th>EBITDA</th><th>Multiple</th><th>DSCR</th><th>Max offer</th><th>Cash after debt</th></tr></thead>
+            <tbody><tr>
+              <td><strong>${m.price > 0 ? "$" + Math.round(m.price).toLocaleString() : "TBD"}</strong></td>
+              <td>${m.revenue > 0 ? "$" + Math.round(m.revenue).toLocaleString() : "TBD"}</td>
+              <td>${m.sde > 0 ? "$" + Math.round(m.sde).toLocaleString() : "TBD"}</td>
+              <td>${m.ebitda > 0 ? "$" + Math.round(m.ebitda).toLocaleString() : "TBD"}</td>
+              <td>${m.mult != null ? m.mult.toFixed(2) + "×" : "TBD"}</td>
+              <td>${m.dscr != null ? m.dscr.toFixed(2) + "×" : "TBD"}</td>
+              <td><strong>${m.maxOffer > 0 ? "$" + Math.round(m.maxOffer).toLocaleString() : "TBD"}</strong></td>
+              <td>${fmtSignedDollars(m.after)}</td>
+            </tr></tbody>
+          </table>
+          ${facts.length ? `<div class="pp-sub" style="margin-bottom:5px;">${facts.map(esc).join(" &nbsp;|&nbsp; ")}</div>` : ""}
+          ${descObj.text ? `<div class="pp-lbl">Business description</div><div class="pp-prose">${presProseHtml(descObj.text)}</div>` : ""}
+          ${(highlights.length || risks.length) ? `<div class="pp-cols">
+            <div><div class="pp-lbl">Highlights</div>${highlights.length ? `<ul>${highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : `<div class="pp-sub">None listed</div>`}</div>
+            <div><div class="pp-lbl">Risks and watchouts</div>${risks.length ? `<ul>${risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : `<div class="pp-sub">None listed</div>`}</div>
+          </div>` : ""}
+          <div class="pp-notes"><strong>Notes:</strong> ${d.notes && d.notes.trim() ? esc(d.notes.trim()) : '<span style="color:#5C6F65;">No notes recorded.</span>'}</div>
+          <div class="pp-links">
+            ${listHref ? `<div>Listing: ${esc(listHref)}</div>` : ""}
+            ${cimHref ? `<div>CIM / Folder: ${esc(cimHref)}</div>` : ""}
+          </div>
+        </section>`;
+      }).join("")}
+    `;
+    window.print();
+  }
+
+  // Tab 4: Presentation event wiring
+  $("presSignInBtn").addEventListener("click", () => { $("sgErr").textContent = ""; $("signDlg").showModal(); $("sgEmail").focus(); });
+  $("presStartSlideBtn").addEventListener("click", () => openPresSlide(0, false));
+  $("presPrintBtn").addEventListener("click", printPresRecap);
+  $("presAddToggle").addEventListener("click", () => {
+    const p = $("presAddPanel");
+    p.hidden = !p.hidden;
+    if (!p.hidden) { buildPresSelects(); $("pra_link").focus(); }
+  });
+  $("presAddClose").addEventListener("click", () => { $("presAddPanel").hidden = true; });
+  $("pra_clear").addEventListener("click", clearPresAdd);
+  $("pra_save").addEventListener("click", savePresAdd);
+  $("presCopySqlBtn").addEventListener("click", () => {
+    const sql = "ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS presentation jsonb DEFAULT '{}'::jsonb;";
+    navigator.clipboard?.writeText(sql).then(() => showToast("SQL copied")).catch(() => showToast(sql));
+  });
+  $("presClient").addEventListener("change", () => renderPres(false));
+  let presSearchTimer;
+  $("presQ").addEventListener("input", () => { clearTimeout(presSearchTimer); presSearchTimer = setTimeout(() => renderPres(false), 120); });
+  $("presPills").addEventListener("click", e => {
+    const b = e.target.closest("[data-dec]"); if (!b) return;
+    presState.filter = b.dataset.dec;
+    $("presPills").querySelectorAll(".pres-pill").forEach(el => el.classList.toggle("on", el === b));
+    renderPres(false);
+  });
+  $("presGrid").addEventListener("click", e => {
+    if (e.target.closest("#presResetFilterBtn")) { presState.filter = "all"; $("presPills").querySelectorAll(".pres-pill").forEach(el => el.classList.toggle("on", el.dataset.dec === "all")); renderPres(false); return; }
+    if (e.target.closest("#presGoPipeBtn")) { setView("pipe"); return; }
+    if (e.target.closest("#presEmptyAddBtn")) { $("presAddPanel").hidden = false; buildPresSelects(); $("pra_link").focus(); return; }
+    const vbtn = e.target.closest("[data-pres-vote]");
+    if (vbtn) { presVote(+vbtn.dataset.id, vbtn.dataset.presVote); return; }
+    const ed = e.target.closest("[data-open-edit]");
+    if (ed) { openPresSlide(+ed.dataset.openEdit, true); return; }
+    const sl = e.target.closest("[data-open-slide]");
+    if (sl) { openPresSlide(+sl.dataset.openSlide, false); return; }
+  });
+  $("presGrid").addEventListener("input", e => {
+    const ta = e.target.closest("[data-pres-note]");
+    if (ta) presQueueNote(+ta.dataset.presNote, ta.value);
+  });
+  $("presGrid").addEventListener("focusout", e => {
+    const ta = e.target.closest("[data-pres-note]");
+    if (ta) presFlushNote(+ta.dataset.presNote, ta.value);
+  });
+
+  $("pslideClose").addEventListener("click", closePresSlide);
+  $("pslidePrev").addEventListener("click", () => stepPresSlide(-1));
+  $("pslideNext").addEventListener("click", () => stepPresSlide(1));
+  $("pslideEditToggle").addEventListener("click", () => { presState.editMode = !presState.editMode; renderPresSlide(); });
+  $("pslideProg").addEventListener("click", e => {
+    const seg = e.target.closest("[data-jump-slide]");
+    if (seg) jumpPresSlide(+seg.dataset.jumpSlide);
+  });
+  $("pslideBody").addEventListener("click", e => {
+    const vbtn = e.target.closest("[data-pres-vote]");
+    if (vbtn) { presVote(+vbtn.dataset.id, vbtn.dataset.presVote); return; }
+    if (e.target.closest("#psEditCancelTop") || e.target.closest("#psEditCancelBtn")) { presState.editMode = false; renderPresSlide(); return; }
+    if (e.target.closest("#psAddDescBtn")) { presState.editMode = true; renderPresSlide(); return; }
+    if (e.target.closest("#psPullTeaserBtn")) {
+      const d = presState.items[presState.slideIdx];
+      const live = d?.listing_key ? byPath.get(d.listing_key) : null;
+      if (live?.teaser) { $("pe_desc").value = String(live.teaser).trim(); showToast("Pulled listing teaser"); }
+      return;
+    }
+    const sv = e.target.closest("[data-save-brief]");
+    if (sv) { savePresBrief(+sv.dataset.saveBrief); return; }
+  });
+  $("pslideBody").addEventListener("input", e => {
+    const ta = e.target.closest("[data-pres-note]");
+    if (ta) presQueueNote(+ta.dataset.presNote, ta.value);
+  });
+  $("pslideBody").addEventListener("focusout", e => {
+    const ta = e.target.closest("[data-pres-note]");
+    if (ta) presFlushNote(+ta.dataset.presNote, ta.value);
+  });
+
+  // Keyboard power navigation (1/2/3/4 tabs, /, J/K, A/S, X, O, Esc)
   document.addEventListener("keydown", e => {
     if ($("boxDlg").open || $("signDlg").open) return;
+    if (presState.slideOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (presState.editMode) { presState.editMode = false; renderPresSlide(); }
+        else closePresSlide();
+        return;
+      }
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || presState.editMode) return;
+      if (e.key === "ArrowLeft") { e.preventDefault(); stepPresSlide(-1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); stepPresSlide(1); }
+      return;
+    }
     if (e.key === "Escape") { closeDrawer(); return; }
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "1" || e.key === "2" || e.key === "3") {
+    if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
       e.preventDefault();
-      setView(e.key === "2" ? "bb" : e.key === "3" ? "pipe" : "deals");
+      setView(e.key === "2" ? "bb" : e.key === "3" ? "pipe" : e.key === "4" ? "pres" : "deals");
       return;
     }
     if (view === "pipe") {
       if (e.key === "/" && cloud.ready) { e.preventDefault(); $("pq").focus(); }
+      return;
+    }
+    if (view === "pres") {
+      if (e.key === "/" && cloud.ready) { e.preventDefault(); $("presQ").focus(); }
       return;
     }
     if (view === "bb") return;
