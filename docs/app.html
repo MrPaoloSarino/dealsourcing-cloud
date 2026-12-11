@@ -2879,7 +2879,8 @@
     const remotePres = (r && typeof r.presentation === "object" && r.presentation !== null) ? r.presentation : null;
     const localPres = presLocalCache[String(r?.id)] || null;
     const mergedPres = remotePres && Object.keys(remotePres).length ? remotePres : (localPres || remotePres || {});
-    return { ...r, client: clientNameFor(r.client_id), presentation: mergedPres };
+    const derivedKey = r.listing_key || listingKeyFromUrl(r.link) || null;
+    return { ...r, listing_key: derivedKey, canon_link: canonLink(r.link), client: clientNameFor(r.client_id), presentation: mergedPres };
   }
 
   function rebuildCloudInqMap() {
@@ -5145,7 +5146,7 @@
   }
 
   window.DealSourcingAPI = {
-    version: "1.1.0",
+    version: "1.2.0",
 
     /** Wait until listings (and cloud session, if signed in) finish loading. */
     async ready(timeoutMs = 15000) {
@@ -5213,15 +5214,31 @@
       const srcFilter = source ? String(source).toLowerCase() : null;
       const stFilter = state ? (toCode(state) || String(state).toUpperCase()) : null;
 
+      // Build canonical-URL lookup from all cloud inquiries (catches legacy rows with listing_key: null
+      // or URL variants differing by www. / trailing slash / tracking params).
+      const canonByClient = new Map(); // clientName -> Map<canonUrl, "accepted"|"axed">
+      for (const inq of cloud.allInq) {
+        const cName = inq.client || clientNameFor(inq.client_id);
+        const cl = inq.canon_link || canonLink(inq.link);
+        if (!cName || !cl) continue;
+        if (!canonByClient.has(cName)) canonByClient.set(cName, new Map());
+        const st = AXED_STATUSES.has(inq.status) ? "axed" : "accepted";
+        const m = canonByClient.get(cName);
+        if (!m.has(cl) || st === "accepted") m.set(cl, st);
+      }
+      const clientCanon = clientName ? canonByClient.get(clientName) : null;
+
       const out = [];
       for (const r of rows) {
         if (activeStageOnly && r.status && r.status !== "for_sale") continue;
         if (srcFilter && r.src !== srcFilter) continue;
         if (stFilter && r.state !== stFilter) continue;
 
+        const rCanon = canonLink(r.url);
         const dec = clientDecs[r.key];
-        if (excludeInquired && dec && dec.s === "accepted") continue;
-        if (excludeAxed && dec && dec.s === "axed") continue;
+        const decState = (dec && dec.s) || (clientCanon && clientCanon.get(rCanon)) || null;
+        if (excludeInquired && decState === "accepted") continue;
+        if (excludeAxed && decState === "axed") continue;
 
         let match = null;
         if (box) {
@@ -5231,11 +5248,16 @@
           if (minConfidence && (match.conf || 0) < minConfidence) continue;
         }
 
-        const otherClients = [];
+        const otherSet = new Set();
         for (const [cName, m] of Object.entries(decisions)) {
           if (clientName && cName.toLowerCase() === clientName.toLowerCase()) continue;
-          if (m[r.key] && m[r.key].s === "accepted") otherClients.push(cName);
+          if (m[r.key] && m[r.key].s === "accepted") otherSet.add(cName);
         }
+        for (const [cName, m] of canonByClient.entries()) {
+          if (clientName && cName.toLowerCase() === clientName.toLowerCase()) continue;
+          if (m.get(rCanon) === "accepted") otherSet.add(cName);
+        }
+        const otherClients = [...otherSet].sort();
 
         out.push({
           key: r.key,
