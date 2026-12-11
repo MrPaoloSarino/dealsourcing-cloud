@@ -3822,6 +3822,14 @@
         if (!r.state && r.location) {
           const sm = /,\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?(?:\s*,\s*US(?:A)?)?\s*$/.exec(r.location.trim());
           if (sm && CODES.has(sm[1]) && !(sm[1] === "CA" && CANADA_LOC.test(r.location))) r.state = sm[1];
+          if (!r.state) {
+            const parts = r.location.split(",").map(p => p.trim()).filter(Boolean);
+            for (let i = parts.length - 1; i >= 0 && !r.state; i--) {
+              const head = parts[i].split(/\s*[-–—]\s*/)[0].trim();
+              const code = toCode(parts[i]) || toCode(head);
+              if (code && !(code === "CA" && CANADA_LOC.test(r.location))) r.state = code;
+            }
+          }
         }
         // Treat placeholder broker prices ($1-$999, e.g. "Contact for Pricing") as unlisted
         if (r.price != null && r.price > 0 && r.price < 1000) r.price = null;
@@ -5119,8 +5127,25 @@
   $("filtersBox").addEventListener("toggle", () => { if (!narrow.matches && !$("filtersBox").open) $("filtersBox").open = true; });
 
   /* ---------------- Agent / Extension Auto-Connect Bridge ---------------- */
+  function resolveWriteClient(explicitClient) {
+    if (lockName) {
+      if (explicitClient && explicitClient.toLowerCase() !== lockName.toLowerCase()) {
+        throw new Error(`This Chrome profile is locked to "${lockName}". Refusing to write under "${explicitClient}".`);
+      }
+      return lockName;
+    }
+    if (explicitClient) return explicitClient;
+    const activeClients = [...cloud.clients.values()].map(c => c.name);
+    if (activeClients.length === 1) return activeClients[0];
+    throw new Error(
+      activeClients.length
+        ? `client is required on multi-client accounts (or lock this profile). Available: ${activeClients.join(", ")}`
+        : "client is required (or lock this Chrome profile to a client)."
+    );
+  }
+
   window.DealSourcingAPI = {
-    version: "1.0.0",
+    version: "1.1.0",
 
     /** Wait until listings (and cloud session, if signed in) finish loading. */
     async ready(timeoutMs = 15000) {
@@ -5140,7 +5165,7 @@
         cloudReady: !!cloud.ready,
         email: (cloud.session && cloud.session.email) || "",
         lockedClient: lockName || null,
-        activeClient: lockName || (activeObj ? activeObj.name : null),
+        activeClient: lockName || (activeObj ? activeObj.name : (clients.length === 1 ? clients[0] : null)),
         clients,
         buyBoxes: boxes.map(b => b.name),
         listingsLoaded: rows.length,
@@ -5166,10 +5191,12 @@
       excludeInquired = true,
       excludeAxed = true,
       activeStageOnly = true,
+      sortBy = "confidence", // "confidence" (newest tie-breaker) | "newest"
       limit = 25,
     } = {}) {
       const activeObj = activeBox ? boxes.find(b => b.id === activeBox) : null;
-      const targetClient = lockName || client || (activeObj ? activeObj.name : null);
+      const singleClient = cloud.clients.size === 1 ? [...cloud.clients.values()][0].name : null;
+      const targetClient = lockName || client || (activeObj ? activeObj.name : singleClient) || null;
       if (lockName && client && client.toLowerCase() !== lockName.toLowerCase()) {
         throw new Error(`This Chrome profile is locked to "${lockName}". Switch profiles to source for "${client}".`);
       }
@@ -5184,7 +5211,7 @@
       const clientName = box ? box.name : targetClient;
       const clientDecs = clientName ? (decisions[clientName] || {}) : {};
       const srcFilter = source ? String(source).toLowerCase() : null;
-      const stFilter = state ? String(state).toUpperCase() : null;
+      const stFilter = state ? (toCode(state) || String(state).toUpperCase()) : null;
 
       const out = [];
       for (const r of rows) {
@@ -5237,8 +5264,16 @@
         });
       }
 
-      if (box) {
-        out.sort((a, b) => ((b.match && b.match.confidence) || -1) - ((a.match && a.match.confidence) || -1));
+      if (sortBy === "newest") {
+        out.sort((a, b) =>
+          String(b.first_seen || "").localeCompare(String(a.first_seen || "")) ||
+          (((b.match && b.match.confidence) || -1) - ((a.match && a.match.confidence) || -1))
+        );
+      } else if (box) {
+        out.sort((a, b) =>
+          (((b.match && b.match.confidence) || -1) - ((a.match && a.match.confidence) || -1)) ||
+          String(b.first_seen || "").localeCompare(String(a.first_seen || ""))
+        );
       }
       return {
         client: clientName,
@@ -5268,11 +5303,7 @@
       notes = null,
       sourceSite = null,
     }) {
-      const targetClient = lockName || client;
-      if (!targetClient) throw new Error("client is required (or lock this Chrome profile to a client).");
-      if (lockName && client && client.toLowerCase() !== lockName.toLowerCase()) {
-        throw new Error(`This Chrome profile is locked to "${lockName}". Refusing to save under "${client}".`);
-      }
+      const targetClient = resolveWriteClient(client);
       const res = await sb("rpc/api_save_inquiry", {
         method: "POST",
         body: {
@@ -5296,6 +5327,30 @@
         render();
       }
       return res;
+    },
+
+    /**
+     * Mark a dead/404/sold/disqualified listing as Axed so it never reappears in getQueue().
+     * Accepts either axeDeal(url, reason) or axeDeal({ client, link, title, reason }).
+     */
+    async axeDeal(linkOrOpts, reason = "404 / listing unavailable") {
+      const opts = typeof linkOrOpts === "string"
+        ? { link: linkOrOpts, reason }
+        : (linkOrOpts || {});
+      const link = opts.link || opts.url;
+      if (!link) throw new Error("link is required");
+      return this.saveInquiry({
+        client: opts.client || null,
+        link,
+        title: opts.title || null,
+        status: "Axed",
+        location: opts.location || null,
+        price: opts.price ?? null,
+        sde: opts.sde ?? null,
+        revenue: opts.revenue ?? null,
+        ebitda: opts.ebitda ?? null,
+        notes: opts.reason || opts.notes || "404 / listing unavailable",
+      });
     },
 
     /** Paginated pipeline search via Supabase RPC. */

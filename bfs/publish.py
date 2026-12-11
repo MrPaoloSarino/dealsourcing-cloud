@@ -48,9 +48,12 @@ CODES = set(STATES.values())
 def state_of(location: str) -> str:
     parts = [p.strip() for p in (location or "").split(",") if p.strip()]
     for p in reversed(parts):
-        code = STATES.get(p.lower()) or (p.upper() if p.upper() in CODES and len(p) == 2 else None)
-        if code:
-            return code
+        # Handle regional suffixes like "California - South", "Florida - Central", "New York - Upstate"
+        head = p.split(" - ", 1)[0].split(" \u2013 ", 1)[0].split(" \u2014 ", 1)[0].strip()
+        for cand in (p, head):
+            code = STATES.get(cand.lower()) or (cand.upper() if cand.upper() in CODES and len(cand) == 2 else None)
+            if code:
+                return code
     return ""
 
 
