@@ -1767,7 +1767,8 @@
           <p class="hint">Deducted from seller SDE/cash flow.</p></div>
         <div class="field"><label for="bxMult">Highest multiple</label><input type="text" id="bxMult" placeholder="Any"></div>
       </div>
-      <div class="field"><label class="check"><input type="checkbox" id="bxTbd"> Include listings with missing figures</label></div>
+      <div class="field"><label class="check"><input type="checkbox" id="bxTbd"> Include listings with missing figures</label>
+        <p class="hint">When a max asking price is set, blank listings and deals whose revenue or profit imply a price above your cap are filtered out.</p></div>
       <div class="field"><label class="check"><input type="checkbox" id="bxFood" checked> Skip restaurants, food and law firms</label></div>
       <p class="err" id="bxErr" role="alert"></p>
     </div>
@@ -1806,8 +1807,9 @@
   const SORT_DEFAULT = { title: "asc", price: "asc", revenue: "desc", cash_flow: "desc", mult: "asc", first_seen: "desc" };
 
   const money = n => n == null || !isFinite(n) ? null
-    : (n < 0 ? "-$" : "$") + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(Math.abs(n) >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M"
-    : Math.round(Math.abs(n) / 1e3).toLocaleString() + "K");
+    : (n < 0 ? "-$" : "$") + (Math.abs(n) >= 999500 ? (Math.abs(n) / 1e6).toFixed(Math.abs(n) >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M"
+    : Math.abs(n) >= 1000 ? Math.round(Math.abs(n) / 1e3).toLocaleString() + "K"
+    : Math.round(Math.abs(n)).toLocaleString());
   const moneyFull = n => n == null || !isFinite(n) ? "—"
     : (n < 0 ? "-$" : "$") + Math.round(Math.abs(n)).toLocaleString();
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1820,7 +1822,7 @@
   const ago = iso => {
     if (!iso) return "—";
     const d = daysAgo(iso);
-    return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 30 ? d + "d ago" : new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 30 ? d + "d ago" : new Date(iso + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
   };
 
   /* ---------- localStorage stores (filters, buy-boxes, personal triage) ---------- */
@@ -1907,6 +1909,89 @@
   const REMOTE = ["RELOCATABLE", "ONLINE", "REMOTE"];
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const FOOD_LEGAL = new RegExp("\\b(?:RESTAURANTS?|FOOD|CAFES?|BAKER(?:Y|IES)|DELIS?|PIZZAS?|PIZZERIAS?|GRILLS?|PUBS?|BAR\\s*&|EATER(?:Y|IES)|DINERS?|CATER(?:ER|ING)|COFFEE\\s+(?:SHOP|BAR)|LIQUOR|TAVERNS?|BISTROS?|BREWER(?:Y|IES)|LAW\\s+FIRMS?|LAWYERS?|ATTORNEYS?|LAW\\s+PRACTICES?)\\b");
+  const PREREVENUE = /\b(?:pre[-\s]?revenue|pre[-\s]?launch|pre[-\s]?seed|concept\s+stage|ready[-\s]?to[-\s]?market|not\s+yet\s+(?:operational|profitable|launched|generating)|no\s+revenue|zero\s+revenue|development\s+stage|early[-\s]stage|business\s+plan\s+included)\b/i;
+  const PE_SCALE = /\b(?:add[-\s]?on(?:\s+or\s+platform)?|platform\s+or\s+add[-\s]?on|enterprise\s+saas|national\s+platform|institutional\s+scale)\b/i;
+  const HIGH_MULT_IND = /\b(?:saas|software|app|media|tech(?:nology)?|healthcare|medical|med\s*spa)\b/i;
+  const CANADA_LOC = /(?:,\s*(?:BC|AB|ON|QC|MB|SK|NS|NB|NL|PE|YT|NT|NU)\s*,\s*CA\b|(?:\b(?:ONTARIO|ALBERTA|BRITISH\s+COLUMBIA|QUEBEC|MANITOBA|SASKATCHEWAN|NOVA\s+SCOTIA|NEW\s+BRUNSWICK|VANCOUVER|TORONTO|CALGARY|EDMONTON|MONTREAL)\b)|,\s*CANADA\b)/i;
+
+  const _MONEY_SRC = "\\$\\s?\\d[\\d.,]*\\s?(?:k|m|mm|b|bn|million|mil|billion|thousand)?\\+?";
+  const _PROFIT_KW = "(?:adj\\.?\\s*ebitda|ebitda|sde|cash[\\s\\-]*flow|net\\s*income|net\\s*profit|net\\s*earnings|owner'?s?\\s*benefit|discretionary\\s*earnings)";
+  const _REV_KW = "(?:gross\\s*rev(?:enue)?s?|annualized\\s*rev(?:enue)?s?|ltm\\s*rev(?:enue)?s?|ttm\\s*rev(?:enue)?s?|rev(?:enue)?s?|gross\\s*sales|annual\\s*sales|sales)";
+  const _PRICE_KW = "(?:asking\\s*price|list(?:ing)?\\s*price|purchase\\s*price|priced\\s*at|asking)";
+  const _RE_MONEY = new RegExp(_MONEY_SRC, "i");
+  const _RE_PROFIT_A = new RegExp(_MONEY_SRC + "[^\\$\\d+&]{0,12}\\b" + _PROFIT_KW + "\\b", "i");
+  const _RE_PROFIT_B = new RegExp("\\b" + _PROFIT_KW + "\\b[^\\$\\d+&]{0,12}" + _MONEY_SRC, "i");
+  const _RE_REV_A = new RegExp(_MONEY_SRC + "[^\\$\\d+&]{0,12}\\b" + _REV_KW + "\\b", "i");
+  const _RE_REV_B = new RegExp("\\b" + _REV_KW + "\\b[^\\$\\d+&]{0,12}" + _MONEY_SRC, "i");
+  const _RE_PRICE_B = new RegExp("\\b" + _PRICE_KW + "\\b[^\\$\\d+&]{0,10}" + _MONEY_SRC, "i");
+  const _RE_MONTHLY = /(?:\/\s*mo(?:nth)?\b|per\s*month\b|\bmonthly\b)/i;
+
+  function parseTextMoney(str, monthly) {
+    const u = String(str || "").toUpperCase();
+    const m = u.replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+    if (!m) return null;
+    let val = parseFloat(m[0]);
+    if (!isFinite(val) || val <= 0) return null;
+    if (/BILLION|\bBN\b|\bB\b|\dB/.test(u)) val *= 1e9;
+    else if (/MILLION|\bMIL\b|\bM\b|\dM|MM/.test(u)) val *= 1e6;
+    else if (/THOUSAND|\bK\b|\dK/.test(u)) val *= 1e3;
+    if (monthly) val *= 12;
+    return val >= 5000 && val <= 5e8 ? Math.round(val) : null;
+  }
+
+  function extractTextFinancials(title, teaser) {
+    const out = { ebitda: null, cf: null, rev: null, price: null };
+    for (const txt of [title, teaser]) {
+      if (!txt) continue;
+      if (out.ebitda == null && out.cf == null) {
+        for (const rx of [_RE_PROFIT_A, _RE_PROFIT_B]) {
+          const m = rx.exec(txt);
+          if (!m) continue;
+          const mon = _RE_MONEY.exec(m[0]);
+          if (!mon) continue;
+          const win = txt.slice(Math.max(0, m.index - 15), Math.min(txt.length, m.index + m[0].length + 15));
+          const val = parseTextMoney(mon[0], _RE_MONTHLY.test(win));
+          if (val) {
+            if (/ebitda/i.test(m[0])) out.ebitda = val;
+            else out.cf = val;
+            break;
+          }
+        }
+      }
+      if (out.rev == null) {
+        for (const rx of [_RE_REV_A, _RE_REV_B]) {
+          const m = rx.exec(txt);
+          if (!m) continue;
+          const mon = _RE_MONEY.exec(m[0]);
+          if (!mon) continue;
+          const win = txt.slice(Math.max(0, m.index - 15), Math.min(txt.length, m.index + m[0].length + 15));
+          const val = parseTextMoney(mon[0], _RE_MONTHLY.test(win));
+          if (val) { out.rev = val; break; }
+        }
+      }
+      if (out.price == null) {
+        const m = _RE_PRICE_B.exec(txt);
+        if (m) {
+          const mon = _RE_MONEY.exec(m[0]);
+          if (mon) {
+            const val = parseTextMoney(mon[0], false);
+            if (val) out.price = val;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function impliedPriceRange(r, ebitda, cf, rev) {
+    if (ebitda > 0) return { lo: ebitda * 2.5, hi: ebitda * 4.5 };
+    if (cf > 0) return { lo: cf * 1.5, hi: cf * 3.0 };
+    if (rev > 0) {
+      const floor = HIGH_MULT_IND.test(r.title + " " + r.category) ? 0.50 : 0.35;
+      return { lo: rev * floor, hi: rev * (floor + 0.45) };
+    }
+    return null;
+  }
 
   function kwRe(k) {
     const K = k.trim().toUpperCase();
@@ -1939,7 +2024,7 @@
   function evaluate(r, c) {
     const text = (r.title + " " + r.category + " " + r.teaser).toUpperCase();
     const loc = (r.location || "").toUpperCase();
-    if (c.skipFoodLegal && FOOD_LEGAL.test(r.title.toUpperCase())) return null;
+    if (c.skipFoodLegal && FOOD_LEGAL.test((r.title + " " + r.category).toUpperCase())) return null;
     if (c.exRes.some(re => re.test(text))) return null;
     let geo = !c.hasGeo || (r.state && c.stateSet.has(r.state));
     if (!geo && c.remote && REMOTE.some(m => loc.includes(m) || text.includes(m))) geo = true;
@@ -1953,22 +2038,40 @@
     }
     const minE = c.minEbitda || 0, maxP = c.maxPrice || Infinity, free = c.freeCash || 0;
     const maxMult = c.maxMultiple || Infinity;
-    const price = r.price || 0;
+    const est = r.est || {};
+    const price = r.price || est.price || 0;
+    const rev = r.revenue || est.rev || 0;
+    let ebitda = r.ebitda || est.ebitda || 0;
+    let cf = r.cash_flow || est.cf || 0;
+    if (rev && ebitda >= rev) ebitda = 0;
+    if (rev && cf >= rev) cf = 0;
+    const fromText = (!r.ebitda && !!ebitda) || (!r.cash_flow && !!cf) || (!r.price && !!price);
     let profit = 0, mgr = 0;
-    if (r.ebitda) profit = r.ebitda;
-    else if (r.cash_flow) { profit = r.cash_flow; mgr = c.managerSalary ?? 100000; }
+    if (ebitda) profit = ebitda;
+    else if (cf) { profit = cf; mgr = c.managerSalary ?? 100000; }
     if (!profit) {
       if (!c.allowTbd) return null;
-      if (r.revenue && minE && r.revenue < minE) return null;
+      if (PREREVENUE.test(text)) return null;
+      if (rev && minE && rev < minE) return null;
       if (price && (price < minE * 2 || price > maxP)) return null;
-      return { decision: "Figures missing", cls: "tbd", kw };
+      const imp = !price ? impliedPriceRange(r, 0, 0, rev) : null;
+      if (!price && isFinite(maxP)) {
+        if (r.peScale && maxP <= 1500000) return null;
+        if (!imp || imp.lo > maxP) return null;
+      }
+      return { decision: "Figures missing", cls: "tbd", kw, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
     }
     const def = profit - mgr;
     if (def < minE) return null;
     const maxSupport = Math.min(maxP, def / (MIN_DSCR * DS_FACTOR), (def - free) / DS_FACTOR, isFinite(maxMult) ? def * maxMult : Infinity);
     if (!price) {
       if (maxSupport <= 0) return null;
-      return { decision: "Price not listed", cls: "tbd", kw, maxSupport };
+      const imp = impliedPriceRange(r, ebitda, cf, rev);
+      if (isFinite(maxP)) {
+        if (r.peScale && maxP <= 1500000) return null;
+        if (imp && imp.lo > maxP) return null;
+      }
+      return { decision: "Price not listed", cls: "tbd", kw, maxSupport, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
     }
     const ds = price * DS_FACTOR;
     if (price > maxP) return null;
@@ -1979,7 +2082,7 @@
     const conf = triSurvival(1 - (req + mgr) / profit);
     if (conf < 40) return null;
     const decision = conf >= 85 ? "Fast-track" : conf >= 70 ? "Pursue" : "Conditional";
-    return { decision, cls: conf >= 85 ? "fast" : conf >= 70 ? "pursue" : "cond", kw, conf, maxSupport: isFinite(maxSupport) ? maxSupport : price, dscr: def / ds, after: def - ds };
+    return { decision, cls: conf >= 85 ? "fast" : conf >= 70 ? "pursue" : "cond", kw, conf, maxSupport: isFinite(maxSupport) ? maxSupport : price, dscr: def / ds, after: def - ds, fromText };
   }
 
   const boxStore = {
@@ -2178,11 +2281,12 @@
       if (f.state && r.state !== f.state) return false;
       if (!stageOk(r, f.dstat)) return false;
       if (q && !r.hay.includes(q)) return false;
-      if (pmin != null && !(r.price >= pmin)) return false;
+      if (pmin != null && !(r.price != null && r.price >= pmin)) return false;
       if (pmax != null && !(r.price != null && r.price <= pmax)) return false;
-      if (cfmin != null && !(r.cash_flow >= cfmin)) return false;
-      if (cfmax != null && !(r.cash_flow != null && r.cash_flow <= cfmax)) return false;
-      if (f.hascf && !r.cash_flow) return false;
+      const cfVal = r.cash_flow ?? r.ebitda;
+      if (cfmin != null && !(cfVal != null && cfVal >= cfmin)) return false;
+      if (cfmax != null && !(cfVal != null && cfVal <= cfmax)) return false;
+      if (f.hascf && !cfVal) return false;
       if (mmax != null && !(r.mult != null && r.mult <= mmax)) return false;
       if (f.since === "new" && !r.isNew) return false;
       if (sinceDays != null && daysAgo(r.first_seen) > sinceDays) return false;
@@ -2302,10 +2406,21 @@
     const body = filtered.slice(0, shown).map(r => {
       const m = res && res.get(r.key);
       const dec = m ? `<span class="dec ${m.cls}" title="${m.conf != null ? `Stress-test confidence ${m.conf.toFixed(0)}%` : "Check listing for missing figures"}">${m.decision}</span>` : "";
-      const why = m ? [m.kw && `Matched “${esc(m.kw)}”`, m.maxSupport && isFinite(m.maxSupport) && `supports ${money(m.maxSupport)}`, m.after != null && `${money(Math.max(0, m.after))} after debt`].filter(Boolean).join(" · ") : "";
-      const cfCell = r.cfSuspect
+      const why = m ? [
+        m.kw && `Matched “${esc(m.kw)}”`,
+        m.maxSupport && isFinite(m.maxSupport) && `supports ${money(m.maxSupport)}`,
+        m.after != null && `${money(Math.max(0, m.after))} after debt`,
+        m.estRange && `est. ask ${money(m.estRange[0])}–${money(m.estRange[1])}`,
+        m.fromText && "figures from text",
+      ].filter(Boolean).join(" · ") : "";
+      const cfDisp = r.cash_flow ?? r.ebitda;
+      const cfCell = (r.cfSuspect && !r.ebitda)
         ? `<td data-k="Cash Flow"><span class="suspect" title="Looks like a seller typo (≥ revenue or equals asking price). Excluded from multiples.">${money(r.cfRaw)} ?</span></td>`
-        : cell(r.cash_flow, "Cash Flow", r.cash_flow ? "cf-strong" : "");
+        : (r.ebSuspect && !r.cash_flow)
+        ? `<td data-k="Cash Flow"><span class="suspect" title="Reported EBITDA looks like a seller typo (≥ revenue or >2× asking price). Excluded from multiples.">${money(r.ebRaw)} ?</span></td>`
+        : (!r.cash_flow && r.ebitda)
+        ? `<td data-k="Cash Flow" class="cf-strong" title="Reported EBITDA">${money(r.ebitda)}</td>`
+        : cell(cfDisp, "Cash Flow", cfDisp ? "cf-strong" : "");
       const client = currentClient();
       const dobj = decisionMap(client)[r.key] || null;
       const dcur = dobj?.s || "";
@@ -3562,8 +3677,8 @@
   function exportPipeCsv() {
     const list = pipeFiltered();
     const head = ["Date", "Title", "Client", "Status", "Asking Price", "SDE / Cash Flow", "Revenue", "EBITDA", "Location", "Source", "Days Waiting", "Notes", "Link"];
-    const q = v => v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
-    const lines = [head.join(",")].concat(list.map(d => [
+    const q = v => v == null ? "" : /[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
+    const lines = [head.map(q).join(",")].concat(list.map(d => [
       d.inquiry_date || "", d.title || "", d.client || "", d.status || "",
       d.price ?? "", d.sde ?? "", d.revenue ?? "", d.ebitda ?? "",
       d.location || "", d.source_site || "", staleDays(d) || "",
@@ -3651,8 +3766,8 @@
     const ab = boxes.find(b => b.id === activeBox), bm = ab ? results.get(ab.id) : null;
     const head = ["Title", "Source", "Deal stage", "Industry", "Type", "Location", "State", "Asking price", "Revenue", "Cash flow", "Cash flow looks wrong", "EBITDA", "Multiple", "First seen", "Last seen", "Link", `Decision (${currentClient() || "no client"})`, "Decided on", "Other clients' decisions", "Note"]
       .concat(ab ? ["Buy-box", "Decision", "Max supportable price", "Cash left after debt", "Matched keyword"] : []);
-    const q = v => v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
-    const lines = [head.join(",")].concat(filtered.map(r => [
+    const q = v => v == null ? "" : /[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
+    const lines = [head.map(q).join(",")].concat(filtered.map(r => [
       r.title, SRC[r.src].label, STAGE_LABEL[r.dstat] || r.dstat, r.category, r.kind ? "M&A Vault" : "Listing", r.location, r.state, r.price, r.revenue, r.cfRaw, r.cfSuspect ? "yes" : "", r.ebitda,
       r.mult != null ? r.mult.toFixed(2) : "", r.first_seen, r.last_seen, r.url,
       ...(d => [d ? decLabel(d) : "", d?.d || ""])(decisionMap()[r.key]),
@@ -3691,6 +3806,9 @@
     }
     const blobs = await Promise.all(SOURCES.map(x => getJson(x.file)));
     rows = []; metas = {};
+    const savedKeys = new Set(Object.keys(triage.notes || {}));
+    for (const m of Object.values(decisions || {})) if (m && typeof m === "object") for (const k of Object.keys(m)) savedKeys.add(k);
+    const seenSig = new Set();
     SOURCES.forEach((src, si) => {
       const blob = blobs[si];
       if (!blob) return;
@@ -3700,9 +3818,19 @@
         const r = { ord: i, src: src.key };
         for (const k in idx) r[k] = a[idx[k]];
         r.title = r.title || ""; r.location = r.location || ""; r.teaser = r.teaser || ""; r.category = r.category || "";
+        if (r.state === "CA" && CANADA_LOC.test(r.location)) r.state = "";
+        if (!r.state && r.location) {
+          const sm = /,\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?(?:\s*,\s*US(?:A)?)?\s*$/.exec(r.location.trim());
+          if (sm && CODES.has(sm[1]) && !(sm[1] === "CA" && CANADA_LOC.test(r.location))) r.state = sm[1];
+        }
+        // Treat placeholder broker prices ($1-$999, e.g. "Contact for Pricing") as unlisted
+        if (r.price != null && r.price > 0 && r.price < 1000) r.price = null;
         // Baton deals are keyed by their ID alone: older inquiry links have no name part (…/businesses-for-sale/<id>).
         r.key = src.key + ":" + (src.key === "baton" ? r.path.split("/").pop()
           : src.key === "sunbelt" ? ((/-(\d{4,6})\/?$/.exec(r.path) || [])[1] || r.path) : r.path);
+        const sig = `${src.key}|${r.title.trim().toLowerCase()}|${r.price ?? ""}|${r.location.trim().toLowerCase()}`;
+        if (r.title.trim() && seenSig.has(sig) && !savedKeys.has(r.key)) return;
+        seenSig.add(sig);
         r.url = (meta.base || src.base) + r.path;
         // Deal stage: Baton publishes it (status); older Baton rows only have it in the teaser.
         r.dstat = r.status || (src.key !== "baton" ? "for_sale"
@@ -3719,7 +3847,19 @@
         );
         r.cfRaw = cf;
         if (r.cfSuspect) r.cash_flow = null;
-        r.mult = r.price && r.cash_flow ? r.price / r.cash_flow : null;
+        const eb = r.ebitda;
+        r.ebSuspect = !!eb && (
+          (r.revenue && eb >= r.revenue) ||
+          (r.price && eb === r.price) ||
+          (r.price && eb > r.price * 2) ||
+          eb > 50e6
+        );
+        r.ebRaw = eb;
+        if (r.ebSuspect) r.ebitda = null;
+        r.est = (!r.price || (!r.ebitda && !r.cash_flow) || !r.revenue) ? extractTextFinancials(r.title, r.teaser) : {};
+        r.peScale = PE_SCALE.test(r.title + " " + r.teaser);
+        const effProfit = r.cash_flow || r.ebitda;
+        r.mult = r.price && effProfit ? r.price / effProfit : null;
         r.isNew = meta.baseline_date ? r.first_seen > meta.baseline_date : false;
         rows.push(r);
       });
@@ -4977,6 +5117,202 @@
   narrow.addEventListener("change", syncPanel);
   setView(view);
   $("filtersBox").addEventListener("toggle", () => { if (!narrow.matches && !$("filtersBox").open) $("filtersBox").open = true; });
+
+  /* ---------------- Agent / Extension Auto-Connect Bridge ---------------- */
+  window.DealSourcingAPI = {
+    version: "1.0.0",
+
+    /** Wait until listings (and cloud session, if signed in) finish loading. */
+    async ready(timeoutMs = 15000) {
+      const start = Date.now();
+      while ((!rows.length || (cloud.session && !cloud.ready && cloud.loading)) && Date.now() - start < timeoutMs) {
+        await new Promise(r => setTimeout(r, 150));
+      }
+      return this.whoAmI();
+    },
+
+    /** Inspect the active Chrome profile's signed-in account, lock state, and clients. */
+    whoAmI() {
+      const clients = [...cloud.clients.values()].map(c => c.name).sort();
+      const activeObj = activeBox ? boxes.find(b => b.id === activeBox) : null;
+      return {
+        signedIn: !!cloud.session,
+        cloudReady: !!cloud.ready,
+        email: (cloud.session && cloud.session.email) || "",
+        lockedClient: lockName || null,
+        activeClient: lockName || (activeObj ? activeObj.name : null),
+        clients,
+        buyBoxes: boxes.map(b => b.name),
+        listingsLoaded: rows.length,
+        inquiriesLoaded: cloud.allInq.length,
+      };
+    },
+
+    /** Fetch active (or all) clients & buy-boxes directly from Supabase RPC. */
+    async getClients({ activeOnly = true } = {}) {
+      return sb("rpc/api_get_clients", { method: "POST", body: { p_active_only: activeOnly } });
+    },
+
+    /**
+     * Return SBA-scored, un-inquired deals from the 5 loaded sources for a client buy-box.
+     * Automatically inherits the active Chrome profile's Supabase account and Profile Lock.
+     */
+    getQueue({
+      client = null,
+      source = null,
+      state = null,
+      minConfidence = 0,
+      includeTbd = false,
+      excludeInquired = true,
+      excludeAxed = true,
+      activeStageOnly = true,
+      limit = 25,
+    } = {}) {
+      const activeObj = activeBox ? boxes.find(b => b.id === activeBox) : null;
+      const targetClient = lockName || client || (activeObj ? activeObj.name : null);
+      if (lockName && client && client.toLowerCase() !== lockName.toLowerCase()) {
+        throw new Error(`This Chrome profile is locked to "${lockName}". Switch profiles to source for "${client}".`);
+      }
+      const box = targetClient
+        ? boxes.find(b => b.name.toLowerCase() === targetClient.toLowerCase())
+        : null;
+      if (targetClient && !box) {
+        throw new Error(`No buy-box found for "${targetClient}". Available: ${boxes.map(b => b.name).join(", ")}`);
+      }
+      const precomputed = box ? results.get(box.id) : null;
+      const compiled = box && !precomputed ? compileBox(box) : null;
+      const clientName = box ? box.name : targetClient;
+      const clientDecs = clientName ? (decisions[clientName] || {}) : {};
+      const srcFilter = source ? String(source).toLowerCase() : null;
+      const stFilter = state ? String(state).toUpperCase() : null;
+
+      const out = [];
+      for (const r of rows) {
+        if (activeStageOnly && r.status && r.status !== "for_sale") continue;
+        if (srcFilter && r.src !== srcFilter) continue;
+        if (stFilter && r.state !== stFilter) continue;
+
+        const dec = clientDecs[r.key];
+        if (excludeInquired && dec && dec.s === "accepted") continue;
+        if (excludeAxed && dec && dec.s === "axed") continue;
+
+        let match = null;
+        if (box) {
+          match = precomputed ? precomputed.get(r.key) : evaluate(r, compiled);
+          if (!match) continue;
+          if (!includeTbd && match.cls === "tbd") continue;
+          if (minConfidence && (match.conf || 0) < minConfidence) continue;
+        }
+
+        const otherClients = [];
+        for (const [cName, m] of Object.entries(decisions)) {
+          if (clientName && cName.toLowerCase() === clientName.toLowerCase()) continue;
+          if (m[r.key] && m[r.key].s === "accepted") otherClients.push(cName);
+        }
+
+        out.push({
+          key: r.key,
+          source: r.src,
+          url: r.url,
+          title: r.title,
+          location: r.location,
+          state: r.state,
+          category: r.category,
+          price: r.price,
+          revenue: r.revenue,
+          cash_flow: r.cash_flow,
+          ebitda: r.ebitda,
+          first_seen: r.first_seen,
+          status: r.status || "for_sale",
+          teaser: r.teaser,
+          other_clients_inquired: otherClients,
+          match: match ? {
+            decision: match.decision,
+            confidence: match.conf ?? null,
+            keyword: match.kw || "",
+            max_supportable_price: match.maxSupport ? Math.round(match.maxSupport) : null,
+            dscr: match.dscr ? +match.dscr.toFixed(2) : null,
+            after_debt_cash: match.after ? Math.round(match.after) : null,
+          } : null,
+        });
+      }
+
+      if (box) {
+        out.sort((a, b) => ((b.match && b.match.confidence) || -1) - ((a.match && a.match.confidence) || -1));
+      }
+      return {
+        client: clientName,
+        locked: !!lockName,
+        total_matching: out.length,
+        items: out.slice(0, Math.max(1, Math.min(limit || 25, 200))),
+      };
+    },
+
+    /** Check whether a URL was already inquired across any client in this account. */
+    async checkDeal(url) {
+      return sb("rpc/api_check_deal", { method: "POST", body: { p_url: url } });
+    },
+
+    /** Save/upsert an inquiry via Supabase RPC and refresh the live UI immediately. */
+    async saveInquiry({
+      client = null,
+      link,
+      title = null,
+      status = "Inquired",
+      inquiryDate = null,
+      price = null,
+      sde = null,
+      revenue = null,
+      ebitda = null,
+      location = null,
+      notes = null,
+      sourceSite = null,
+    }) {
+      const targetClient = lockName || client;
+      if (!targetClient) throw new Error("client is required (or lock this Chrome profile to a client).");
+      if (lockName && client && client.toLowerCase() !== lockName.toLowerCase()) {
+        throw new Error(`This Chrome profile is locked to "${lockName}". Refusing to save under "${client}".`);
+      }
+      const res = await sb("rpc/api_save_inquiry", {
+        method: "POST",
+        body: {
+          p_client_name: targetClient,
+          p_link: link,
+          p_title: title,
+          p_status: status,
+          p_inquiry_date: inquiryDate,
+          p_price: price,
+          p_sde: sde,
+          p_revenue: revenue,
+          p_ebitda: ebitda,
+          p_location: location,
+          p_notes: notes,
+          p_source_site: sourceSite,
+        },
+      });
+      if (res && res.inquiry) {
+        syncCloudRow(res.inquiry);
+        rebuildDecisions();
+        render();
+      }
+      return res;
+    },
+
+    /** Paginated pipeline search via Supabase RPC. */
+    async listInquiries({ client = null, status = null, search = null, limit = 100, offset = 0 } = {}) {
+      const targetClient = lockName || client;
+      return sb("rpc/api_list_inquiries", {
+        method: "POST",
+        body: {
+          p_client_name: targetClient,
+          p_status: status,
+          p_search: search,
+          p_limit: limit,
+          p_offset: offset,
+        },
+      });
+    },
+  };
 
   load();
 })();
