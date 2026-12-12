@@ -7,37 +7,126 @@
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0B3D2E">
+<script>
+try {
+  const t = localStorage.getItem("dealscreen-theme");
+  if (t === "sovereign" || t === "blue" || t === "midnight") document.documentElement.dataset.theme = t;
+} catch {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --pe: #0B3D2E;          /* Federal Reserve racing green */
+  :root, .theme-sample[data-theme="sovereign"] {
+    --mast: #0B3D2E;        /* Federal Reserve racing green masthead */
+    --mast-text: #F4F7F5;
+    --mast-sub: #A9CAB9;
+    --pe: #0B3D2E;
     --pe-2: #135641;
     --pe-3: #082B20;
     --pe-soft: #E2EFE8;
     --pe-tint: #F2F7F4;
+    --on-accent: #FFFFFF;
     --gold: #A87A14;        /* Treasury gold */
     --gold-bright: #E4C162; /* Masthead gold CTA */
     --gold-soft: #F8EED6;
+    --gold-ink: #75520A;
     --rust: #9E372F;        /* Risk crimson/rust */
     --rust-soft: #F9E8E6;
 
     --paper: #F5F6F2;       /* Crisp ivory stock */
     --panel: #FFFFFF;
     --wash: #F7F9F7;
+    --box-bg: #FCFDFC;
+    --hover: #F5F9F6;
+    --selected: #E9F3EE;
     --ink: #111B16;
     --ink-2: #31423A;
     --muted: #5C6F65;
-    --faint: #93A39B;
+    --faint: #8D9E95;
     --line: #D8E0DB;
     --line-2: #E8EEEA;
+    --line-hover: #B4C4BB;
+    --focus: #0B3D2E;
+    --ring: rgba(11, 61, 46, .14);
+    color-scheme: light;
 
     --serif: "Newsreader", Georgia, "Times New Roman", serif;
     --body: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --r-s: 5px;
     --r-m: 8px;
     --bar-h: 56px;
+  }
+
+  :root[data-theme="blue"], .theme-sample[data-theme="blue"] {
+    --mast: #12264C;
+    --mast-text: #F4F7FB;
+    --mast-sub: #BDD6FD;
+    --pe: #1D4ED8;
+    --pe-2: #1E40AF;
+    --pe-3: #0F1D3D;
+    --pe-soft: #E5EFFF;
+    --pe-tint: #F1F6FF;
+    --on-accent: #FFFFFF;
+    --gold: #9A6700;
+    --gold-bright: #92C5FF;
+    --gold-soft: #FEF3C7;
+    --gold-ink: #784F05;
+    --rust: #B91C1C;
+    --rust-soft: #FEE2E2;
+
+    --paper: #F5F7FA;
+    --panel: #FFFFFF;
+    --wash: #F8FAFC;
+    --box-bg: #FAFBFD;
+    --hover: #F1F5FB;
+    --selected: #E7F0FF;
+    --ink: #111827;
+    --ink-2: #334155;
+    --muted: #52637C;
+    --faint: #8596B0;
+    --line: #D7E0EC;
+    --line-2: #E6ECF4;
+    --line-hover: #AEBFD6;
+    --focus: #0F172A;
+    --ring: rgba(29, 78, 216, .16);
+    color-scheme: light;
+  }
+
+  :root[data-theme="midnight"], .theme-sample[data-theme="midnight"] {
+    --mast: #07231A;
+    --mast-text: #EEF6F1;
+    --mast-sub: #9CC0B0;
+    --pe: #86DBB4;
+    --pe-2: #A6E8C9;
+    --pe-3: #062118;
+    --pe-soft: #1E4236;
+    --pe-tint: #17312A;
+    --on-accent: #06241B;
+    --gold: #F2CD7B;
+    --gold-bright: #E4C162;
+    --gold-soft: #3D3118;
+    --gold-ink: #F4D891;
+    --rust: #FF9E94;
+    --rust-soft: #432423;
+
+    --paper: #0B1916;
+    --panel: #122520;
+    --wash: #18302A;
+    --box-bg: #152B25;
+    --hover: #1A352D;
+    --selected: #204438;
+    --ink: #EEF6F1;
+    --ink-2: #CBE0D7;
+    --muted: #9CB6AC;
+    --faint: #6D8B80;
+    --line: #2B453D;
+    --line-2: #213831;
+    --line-hover: #44685D;
+    --focus: #E4C162;
+    --ring: rgba(134, 219, 180, .2);
+    color-scheme: dark;
   }
 
   * { box-sizing: border-box; }
@@ -50,17 +139,18 @@
     -webkit-font-smoothing: antialiased;
   }
   a { color: inherit; }
-  :focus-visible { outline: 2px solid var(--pe); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .masthead :focus-visible { outline-color: var(--gold-bright); }
   [hidden] { display: none !important; }
 
-  /* ---------- Federal Reserve Green Masthead ---------- */
+  /* ---------- Masthead ---------- */
   .masthead {
     position: sticky; top: 0; z-index: 30;
     min-height: var(--bar-h);
     display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
     padding: 8px 24px;
-    background: var(--pe);
-    color: #F4F7F5;
+    background: var(--mast);
+    color: var(--mast-text);
     border-bottom: 2px solid var(--gold-bright);
   }
   .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -73,11 +163,10 @@
     white-space: nowrap;
   }
   .brand .sub {
-    font-size: 10.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    color: #A9CAB9;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--mast-sub);
     white-space: nowrap;
   }
   .mast-right {
@@ -87,7 +176,7 @@
   .status {
     margin: 0;
     display: flex; align-items: center; gap: 12px;
-    font-size: 12.5px; color: #C2DBD0; white-space: nowrap;
+    font-size: 12.5px; color: var(--mast-sub); white-space: nowrap;
   }
   .status .fresh { display: inline-flex; align-items: center; gap: 6px; }
   .status .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .2); }
@@ -106,15 +195,19 @@
     transition: background-color .12s, border-color .12s, color .12s;
     white-space: nowrap;
   }
-  button:hover { background: var(--wash); border-color: #BFCAC3; }
-  button.primary { background: var(--pe); border-color: var(--pe); color: #FFFFFF; font-weight: 600; }
-  button.primary:hover { background: var(--pe-2); border-color: var(--pe-2); }
+  button:hover:not(:disabled) { background: var(--hover); border-color: var(--line-hover); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--pe); border-color: var(--pe); color: var(--on-accent); font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--pe-2); border-color: var(--pe-2); }
   button.mast-ghost {
     height: 30px; padding: 0 10px; font-size: 12px;
+    display: inline-flex; align-items: center; gap: 5px;
     background: rgba(255,255,255,.08);
     border-color: rgba(255,255,255,.22);
     color: #EFF5F2;
   }
+  button.mast-ghost.icon-only { padding: 0 8px; }
+  button.mast-ghost svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   button.mast-ghost.on {
     display: inline-flex; align-items: center; gap: 7px; padding: 0 10px 0 5px;
     border-color: var(--gold-bright); color: #FFF8E7;
@@ -131,17 +224,54 @@
   .acct-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ADE80; flex-shrink: 0; }
   .dlg-brand { display: flex; align-items: center; gap: 10px; }
   .dlg-brand img { width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; }
-  button.mast-ghost:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.38); }
+  button.mast-ghost:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.38); color: #FFFFFF; }
   button.mast-gold {
     height: 30px; padding: 0 12px; font-size: 12px; font-weight: 700;
     background: var(--gold-bright); border-color: var(--gold-bright); color: var(--pe-3);
   }
-  button.mast-gold:hover { background: #EED07B; border-color: #EED07B; }
+  button.mast-gold:hover { filter: brightness(1.06); background: var(--gold-bright); border-color: var(--gold-bright); }
   .linkish {
     height: auto; border: 0; background: none; padding: 0;
     color: var(--pe); font-weight: 600; font-size: 12px;
   }
   .linkish:hover { background: none; text-decoration: underline; text-underline-offset: 2px; }
+
+  /* ---------- Theme Popover ---------- */
+  #themeMenu {
+    position: fixed; inset: calc(var(--bar-h) + 6px) 24px auto auto; margin: 0;
+    width: min(320px, calc(100vw - 24px));
+    background: var(--panel); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .28);
+  }
+  .theme-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .theme-head h3 { font: 700 17px/1.1 var(--serif); margin: 0; color: var(--ink); }
+  .theme-close { width: 28px; height: 28px; padding: 0; font-size: 17px; line-height: 1; display: inline-grid; place-items: center; }
+  .theme-choices { display: grid; gap: 6px; }
+  .theme-choice {
+    height: auto; width: 100%; padding: 9px 10px; text-align: left;
+    display: flex; align-items: center; gap: 11px;
+    border-radius: 7px; border: 1px solid transparent; background: transparent;
+  }
+  .theme-choice:hover { background: var(--hover); border-color: var(--line); }
+  .theme-choice[aria-pressed="true"] { background: var(--pe-soft); border-color: var(--pe); }
+  .theme-choice strong { display: block; font-size: 13px; color: var(--ink); }
+  .theme-choice small { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+  .theme-choice .chk { margin-left: auto; color: var(--pe); font-weight: 700; font-size: 14px; visibility: hidden; }
+  .theme-choice[aria-pressed="true"] .chk { visibility: visible; }
+  .theme-sample {
+    width: 56px; height: 38px; flex: none; border-radius: 5px; position: relative; overflow: hidden;
+    background: var(--paper); box-shadow: 0 0 0 1px var(--line);
+  }
+  .theme-sample::before {
+    content: ""; display: block; height: 9px;
+    background: var(--mast); border-bottom: 2px solid var(--gold-bright);
+  }
+  .theme-sample::after {
+    content: ""; position: absolute; top: 15px; left: 5px; width: 26px; height: 3px;
+    background: var(--ink);
+    box-shadow: 31px 0 var(--pe), 0 7px var(--line), 0 13px var(--line), 31px 7px var(--line), 31px 13px var(--line);
+  }
 
   input[type=text], input[type=search], input[type=date], input[type=email], input[type=password], select, textarea {
     font: inherit; font-size: 12.5px;
@@ -151,10 +281,10 @@
     transition: border-color .12s, box-shadow .12s;
   }
   textarea { height: auto; padding: 8px 10px; width: 100%; }
-  input:hover, select:hover, textarea:hover { border-color: #BCC8C1; }
+  input:hover, select:hover, textarea:hover { border-color: var(--line-hover); }
   input:focus, select:focus, textarea:focus {
     outline: none; border-color: var(--pe);
-    box-shadow: 0 0 0 3px rgba(11, 61, 46, .12);
+    box-shadow: 0 0 0 3px var(--ring);
   }
   input::placeholder, textarea::placeholder { color: var(--faint); }
 
@@ -178,27 +308,27 @@
     background: var(--wash); color: var(--ink-2);
     font-size: 12.5px; font-weight: 500;
   }
-  .box:hover { background: var(--pe-tint); border-color: #B9CCC1; color: var(--ink); }
+  .box:hover { background: var(--pe-tint); border-color: var(--line-hover); color: var(--ink); }
   .box[aria-pressed="true"] {
-    background: var(--pe); border-color: var(--pe); color: #FFFFFF; font-weight: 600;
+    background: var(--pe); border-color: var(--pe); color: var(--on-accent); font-weight: 600;
   }
   .box .ct { font-size: 11.5px; opacity: .78; }
   .box .nw {
     font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 3px;
-    background: var(--gold-soft); color: #7C580C;
+    background: var(--gold-soft); color: var(--gold-ink);
   }
   .box[aria-pressed="true"] .nw { background: var(--gold-bright); color: var(--pe-3); }
   .box-add {
     height: 30px; padding: 0 10px; font-size: 12px; font-weight: 600;
-    border-style: dashed; border-color: #B4C4BB; color: var(--pe); background: transparent;
+    border-style: dashed; border-color: var(--line-hover); color: var(--pe); background: transparent;
   }
   .box-add:hover { background: var(--pe-tint); border-style: solid; }
   .box-lock {
     height: 30px; padding: 0 10px; font-size: 12px; font-weight: 600;
-    border-color: #B4C4BB; color: var(--ink-2); background: transparent;
+    border-color: var(--line-hover); color: var(--ink-2); background: transparent;
   }
   .box-lock:hover { background: var(--pe-tint); }
-  .box-lock.on { background: var(--gold-soft, #F6EBCF); border-color: var(--gold, #A87A1E); color: #6B4E0E; }
+  .box-lock.on { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
 
   /* ---------- View tabs (1 Deal Sourcing / 2 Client Buy Box) ---------- */
   .view-tabs {
@@ -217,7 +347,7 @@
     width: 19px; height: 19px; border-radius: 4px; display: inline-grid; place-items: center;
     font-size: 11px; font-weight: 700; background: var(--line-2); color: var(--ink-2);
   }
-  .view-tab[aria-selected="true"] .num { background: var(--pe); color: #FFFFFF; }
+  .view-tab[aria-selected="true"] .num { background: var(--pe); color: var(--on-accent); }
   .view-tab .ct { font-size: 11.5px; font-weight: 500; color: var(--faint); }
 
   /* ---------- Client Buy Box view (cards) ---------- */
@@ -238,7 +368,7 @@
   .bb-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .bb-badge { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 3px; background: var(--line-2); color: var(--ink-2); }
   .bb-badge.cloud { background: var(--pe-soft); color: var(--pe); }
-  .bb-badge.lock { background: var(--gold-soft); color: #6B4E0E; }
+  .bb-badge.lock { background: var(--gold-soft); color: var(--gold-ink); }
   .bb-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
   .bb-stat { padding: 9px 10px; text-align: center; }
   .bb-stat + .bb-stat { border-left: 1px solid var(--line-2); }
@@ -256,13 +386,13 @@
   .bb-crit dt { color: var(--muted); font-weight: 500; }
   .bb-crit dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
   .bb-crit .none { color: var(--faint); }
-  .kw { display: inline-block; margin: 0 3px 3px 0; padding: 1px 7px; border-radius: 10px; font-size: 11.5px; background: var(--pe-tint); border: 1px solid #CFE0D6; color: var(--pe-3); }
-  .kw.ex { background: var(--rust-soft); border-color: #EBC9C4; color: var(--rust); }
+  .kw { display: inline-block; margin: 0 3px 3px 0; padding: 1px 7px; border-radius: 10px; font-size: 11.5px; background: var(--pe-tint); border: 1px solid var(--line); color: var(--pe); }
+  .kw.ex { background: var(--rust-soft); border-color: var(--rust); color: var(--rust); }
   .bb-rule { margin: 4px 16px 12px; padding: 8px 10px; border-radius: var(--r-s); background: var(--wash); border: 1px solid var(--line-2); font-size: 12px; color: var(--ink-2); }
   .bb-foot { margin-top: auto; padding: 10px 16px 14px; display: flex; gap: 8px; border-top: 1px solid var(--line-2); }
   .bb-foot .primary { flex: 1; }
   .bb-new {
-    min-height: 200px; border: 1px dashed #B4C4BB; border-radius: var(--r-m); background: transparent;
+    min-height: 200px; border: 1px dashed var(--line-hover); border-radius: var(--r-m); background: transparent;
     color: var(--pe); font: 600 14px var(--body); height: auto;
   }
   .bb-new:hover { background: var(--pe-tint); border-style: solid; }
@@ -328,8 +458,8 @@
     display: inline-flex; align-items: center; gap: 5px;
     background: var(--wash); border-color: var(--line); color: var(--ink-2);
   }
-  .pipe-pill[aria-pressed="true"] { background: var(--gold-soft); border-color: #DFC485; color: #75520A; }
-  .pipe-pill.axed[aria-pressed="true"] { background: var(--pe-soft); border-color: #B8D2C5; color: var(--pe); }
+  .pipe-pill[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
+  .pipe-pill.axed[aria-pressed="true"] { background: var(--pe-soft); border-color: var(--pe); color: var(--pe); }
 
   .pipe-table { width: 100%; border-collapse: separate; border-spacing: 0; }
   .pipe-table thead th {
@@ -341,7 +471,7 @@
   }
   .pipe-table thead th.num { text-align: right; }
   .pipe-table tbody tr { cursor: default; }
-  .pipe-table tbody tr:hover td { background: #F8FBF9; }
+  .pipe-table tbody tr:hover td { background: var(--hover); }
   .pipe-table tbody tr.is-stale td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
   .pipe-table tbody td {
     padding: 7px 7px; border-bottom: 1px solid var(--line-2);
@@ -356,7 +486,7 @@
     padding: 4px 6px; height: 28px; font-size: 12.5px; color: var(--ink); width: 100%;
   }
   .p-cell:hover { border-color: var(--line); background: var(--panel); }
-  .p-cell:focus { border-color: var(--pe); background: var(--panel); box-shadow: 0 0 0 2px rgba(11,61,46,.12); outline: none; }
+  .p-cell:focus { border-color: var(--pe); background: var(--panel); box-shadow: 0 0 0 2px var(--ring); outline: none; }
   .p-cell.p-title { font-weight: 600; font-size: 13px; }
   .p-cell.p-money { text-align: right; width: 96px; font-variant-numeric: tabular-nums; }
   .p-cell.p-date { width: 124px; font-size: 12px; }
@@ -373,10 +503,10 @@
     all: unset; cursor: pointer; font-size: 11px; font-weight: 600;
     color: var(--pe); background: var(--pe-soft); padding: 0 6px; border-radius: 3px; line-height: 17px;
   }
-  .p-jump:hover { background: #CFE3D8; }
+  .p-jump:hover { background: var(--pe-tint); }
   .p-stale {
     display: inline-block; margin: 3px 0 0 6px; font-size: 10px; font-weight: 700;
-    padding: 1px 6px; border-radius: 3px; background: var(--gold-soft); color: #7C580C;
+    padding: 1px 6px; border-radius: 3px; background: var(--gold-soft); color: var(--gold-ink);
   }
   .p-status {
     font-weight: 700; font-size: 11.5px; border: 0; border-radius: 99px;
@@ -386,12 +516,16 @@
   .p-status.st-Inquired { background: #E3EBFA; color: #1E40AF; }
   .p-status.st-NDA { background: #DCF2FB; color: #0369A1; }
   .p-status.st-Info { background: #D7F4F6; color: #0E7490; }
-  .p-status.st-Reviewing { background: var(--gold-soft); color: #7C580C; }
+  .p-status.st-Reviewing { background: var(--gold-soft); color: var(--gold-ink); }
   .p-status.st-LOI { background: #EFE2FA; color: #6B21A8; }
   .p-status.st-Under { background: var(--pe-soft); color: var(--pe); }
-  .p-status.st-Closed { background: var(--pe); color: #FFFFFF; }
+  .p-status.st-Closed { background: var(--pe); color: var(--on-accent); }
   .p-status.st-Passed { background: var(--line-2); color: var(--muted); }
   .p-status.st-Axed { background: var(--rust-soft); color: var(--rust); }
+  :root[data-theme="midnight"] .p-status.st-Inquired { background: #1E3256; color: #93C5FD; }
+  :root[data-theme="midnight"] .p-status.st-NDA { background: #173749; color: #7DD3FC; }
+  :root[data-theme="midnight"] .p-status.st-Info { background: #153A3E; color: #67E8F9; }
+  :root[data-theme="midnight"] .p-status.st-LOI { background: #37224C; color: #D8B4FE; }
   .p-del {
     all: unset; cursor: pointer; width: 24px; height: 24px; border-radius: 4px;
     display: inline-grid; place-items: center; color: var(--faint); font-size: 13px;
@@ -400,13 +534,20 @@
 
   .toast {
     position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(8px);
-    background: var(--pe-3); color: #FFFFFF; border: 1px solid rgba(228,193,98,.4);
+    background: var(--mast); color: #FFFFFF; border: 1px solid rgba(228,193,98,.45);
     padding: 8px 16px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
-    box-shadow: 0 10px 28px rgba(8,43,32,.28); opacity: 0; pointer-events: none;
-    transition: opacity .16s, transform .16s; z-index: 80;
+    display: inline-flex; align-items: center; gap: 12px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.32); opacity: 0; pointer-events: none;
+    transition: opacity .16s, transform .16s; z-index: 95; max-width: 92vw;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .toast.warn { background: #7C2D12; border-color: #FCA5A5; }
+  .toast-undo {
+    pointer-events: auto; height: 24px; padding: 0 10px; border-radius: 99px;
+    background: rgba(255,255,255,.14); border: 1px solid var(--gold-bright);
+    color: var(--gold-bright); font-size: 11.5px; font-weight: 700;
+  }
+  .toast-undo:hover { background: var(--gold-bright); color: var(--pe-3); border-color: var(--gold-bright); }
 
   .triage-group {
     margin-left: auto;
@@ -418,10 +559,10 @@
     background: var(--panel); border-color: var(--line); color: var(--ink-2);
   }
   .triage-btn[aria-pressed="true"] {
-    background: var(--gold-soft); border-color: #DFC485; color: #75520A;
+    background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink);
   }
   .triage-btn.passed-btn[aria-pressed="true"] {
-    background: var(--pe-soft); border-color: #B8D2C5; color: var(--pe);
+    background: var(--pe-soft); border-color: var(--pe); color: var(--pe);
   }
 
   /* ---------- Slim Filter Toolbar ---------- */
@@ -457,7 +598,7 @@
     width: 56px; height: 100%; border: 0; border-radius: 0; padding: 0 6px; font-size: 12px;
   }
   .f-pair input + input { border-left: 1px solid var(--line-2); }
-  .f-pair input:focus { box-shadow: none; background: #F4FBF7; }
+  .f-pair input:focus { box-shadow: none; background: var(--pe-tint); }
 
   .seg {
     display: inline-grid; grid-template-columns: repeat(3, auto);
@@ -502,6 +643,23 @@
   .sortbox label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .sortbox select { min-width: 185px; }
 
+  /* Layout switcher (Split / Table / Focus) */
+  .layout-toggle {
+    display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+    height: 32px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-s);
+  }
+  .layout-toggle button {
+    height: 26px; padding: 0 9px; border: 0; border-radius: 3px;
+    background: transparent; color: var(--muted); font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .layout-toggle button svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .layout-toggle button:hover { color: var(--ink); background: transparent; border: 0; }
+  .layout-toggle button[aria-pressed="true"] {
+    background: var(--panel); color: var(--pe);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
+  }
+
   .context { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
   #activebox, #chips { display: contents; }
   .chip {
@@ -515,7 +673,7 @@
     display: grid; place-items: center; color: var(--muted); font-size: 13px; line-height: 1;
   }
   .chip button:hover { background: var(--paper); color: var(--ink); }
-  .chip.box-chip { background: var(--pe-soft); border-color: #C0D9CC; color: var(--pe); }
+  .chip.box-chip { background: var(--pe-soft); border-color: var(--pe); color: var(--pe); }
   .chip.box-chip .act {
     all: unset; cursor: pointer; font-size: 11.5px; font-weight: 700;
     text-decoration: underline; text-underline-offset: 2px; padding: 0 4px;
@@ -524,12 +682,50 @@
   /* ---------- Split Origination Desk (Ledger + Sticky IC One-Pager) ---------- */
   .split {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 405px;
+    grid-template-columns: minmax(0, 1fr) 415px;
     gap: 18px;
     align-items: start;
   }
   .split.no-ic { grid-template-columns: minmax(0, 1fr); }
-  .split.no-ic .ic-pane { display: none; }
+  .split.no-ic .ic-pane:not(.drawer-open) { display: none; }
+  .split.no-ic .ic-pane.drawer-open {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 50;
+    width: min(440px, 94vw); max-height: 100vh;
+    border-radius: 0; border-top: 0; border-left: 2px solid var(--pe);
+    box-shadow: -12px 0 36px rgba(0, 0, 0, .26);
+  }
+  .split.no-ic .ic-pane.drawer-open .ic-close { display: inline-block; }
+  .split.no-ic .ic-backdrop.open {
+    display: block; position: fixed; inset: 0; z-index: 45;
+    background: rgba(0, 0, 0, .38);
+  }
+
+  /* Focus Mode (full-width 2-column triage workstation) */
+  .split.focus-mode { grid-template-columns: minmax(0, 1fr); }
+  .split.focus-mode > section { display: none; }
+  .split.focus-mode .ic-pane {
+    position: static; max-height: none; width: 100%;
+    border-top: 3px solid var(--pe);
+  }
+  .focus-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 10px 20px; background: var(--pe-tint); border-bottom: 1px solid var(--line-2);
+  }
+  .focus-grid {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: start;
+  }
+  .focus-col { padding: 18px 22px; display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+  .focus-col + .focus-col { border-left: 1px solid var(--line-2); background: var(--box-bg); }
+  .split.focus-mode .ic-foot { justify-content: flex-end; gap: 10px; }
+  .split.focus-mode .ic-foot button { min-width: 140px; height: 36px; }
+  .split.focus-mode .ic-foot .btn-open { flex: 0 1 200px; height: 36px; }
+  @media (max-width: 960px) {
+    .focus-grid { grid-template-columns: 1fr; }
+    .focus-col + .focus-col { border-left: 0; border-top: 1px solid var(--line-2); }
+    .split.focus-mode .ic-foot { justify-content: stretch; }
+    .split.focus-mode .ic-foot button, .split.focus-mode .ic-foot .btn-open { flex: 1; min-width: 0; }
+  }
 
   /* Ledger Table */
   .tablewrap {
@@ -564,8 +760,8 @@
   }
   tbody tr:last-child td { border-bottom: 0; }
   tbody tr { cursor: pointer; transition: background-color .1s; }
-  tbody tr:hover td { background: #F5F9F6; }
-  tbody tr.selected td { background: #E9F3EE; }
+  tbody tr:hover td { background: var(--hover); }
+  tbody tr.selected td { background: var(--selected); }
   tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--pe); }
   tbody tr.is-passed td { opacity: .52; }
 
@@ -575,11 +771,11 @@
     all: unset; cursor: pointer; box-sizing: border-box;
     width: 24px; height: 24px; border-radius: 5px; display: inline-grid; place-items: center;
     font-size: 13px; font-weight: 700; line-height: 1;
-    color: #A9B6AF; border: 1px solid var(--line); background: var(--panel);
+    color: var(--faint); border: 1px solid var(--line); background: var(--panel);
   }
-  .dbtn:hover { border-color: #B4C4BB; color: var(--ink-2); }
-  .dbtn:focus-visible { outline: 2px solid var(--pe); outline-offset: 1px; }
-  .dbtn.acc.on { background: var(--pe); border-color: var(--pe); color: #fff; }
+  .dbtn:hover { border-color: var(--line-hover); color: var(--ink-2); }
+  .dbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .dbtn.acc.on { background: var(--pe); border-color: var(--pe); color: var(--on-accent); }
   .dbtn.axe.on { background: var(--rust); border-color: var(--rust); color: #fff; }
   .dbtn[disabled] { opacity: .4; cursor: not-allowed; }
   .tag.acc { background: var(--pe-soft); color: var(--pe); }
@@ -587,13 +783,19 @@
   .others { font-size: 11px; color: var(--muted); }
   .decide-for { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
   .decide-for select { height: 30px; font-size: 12.5px; padding: 0 8px; min-width: 150px; width: auto; }
-  .ic-decisions { margin: 0 18px 12px; flex-shrink: 0; border: 1px solid var(--line); border-radius: var(--r-s); padding: 10px 12px; font-size: 12.5px; }
-  .ic-decisions .lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; display: block; }
+  .ic-decisions { margin: 0 18px 10px; flex-shrink: 0; border: 1px solid var(--line); border-radius: var(--r-s); padding: 9px 12px; font-size: 12px; background: var(--box-bg); }
+  .ic-decisions .lbl { font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; display: block; }
   .ic-decisions ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   .ic-decisions li { display: flex; justify-content: space-between; gap: 10px; }
   .ic-decisions .none { color: var(--muted); }
-  .ic-foot #icStarBtn.on { background: var(--pe); border-color: var(--pe); color: #fff; }
+  .ic-foot #icStarBtn.on { background: var(--pe); border-color: var(--pe); color: var(--on-accent); }
   .ic-foot #icPassBtn.on { background: var(--rust); border-color: var(--rust); color: #fff; }
+  .ic-foot #icPassBtn { color: var(--rust); border-color: var(--line); }
+  .ic-foot #icPassBtn:hover:not(:disabled):not(.on) { background: var(--rust-soft); border-color: var(--rust); }
+  .ic-foot kbd {
+    font: 600 10px var(--body); padding: 0 4px; margin-left: 4px; line-height: 15px;
+    border-radius: 3px; border: 1px solid currentColor; opacity: .72;
+  }
   .star-btn {
     all: unset; cursor: pointer; font-size: 15px; line-height: 1;
     color: #C7D1CB; padding: 2px; border-radius: 4px; display: inline-block;
@@ -622,17 +824,17 @@
     padding: 1px 5px; line-height: 15px; border-radius: 3px;
   }
   .tag.vault { background: var(--pe-soft); color: var(--pe); }
-  .tag.new { background: var(--pe); color: #FFFFFF; }
-  .tag.stage-loi { background: var(--gold-soft); color: #7C580C; }
+  .tag.new { background: var(--pe); color: var(--on-accent); }
+  .tag.stage-loi { background: var(--gold-soft); color: var(--gold-ink); }
   .tag.stage-exploring { background: var(--line-2); color: var(--muted); }
   .tag.stage-under_contract, .tag.stage-sold, .tag.stage-paused { background: var(--rust-soft); color: var(--rust); }
   .dec {
     flex: none; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
     padding: 1px 6px; line-height: 17px; border-radius: 3px; margin-top: 1px;
   }
-  .dec.fast { background: var(--pe); color: #FFFFFF; }
+  .dec.fast { background: var(--pe); color: var(--on-accent); }
   .dec.pursue { background: var(--pe-soft); color: var(--pe); }
-  .dec.cond { background: var(--gold-soft); color: #825C0D; }
+  .dec.cond { background: var(--gold-soft); color: var(--gold-ink); }
   .dec.tbd { background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
 
   .nil { color: var(--faint); }
@@ -646,17 +848,17 @@
   .mult span.good { color: var(--pe); }
   .mult span.mid { color: var(--gold); }
   .mult span.high { color: var(--rust); }
-  .gauge { height: 5px; background: #E6ECE8; border-radius: 3px; position: relative; overflow: hidden; }
+  .gauge { height: 5px; background: var(--line-2); border-radius: 3px; position: relative; overflow: hidden; }
   .gauge i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--pe); }
   .gauge i.mid { background: var(--gold); }
   .gauge i.high { background: var(--rust); }
-  .gauge::after { content: ""; position: absolute; left: 37.5%; top: 0; bottom: 0; width: 1px; background: #fff; }
+  .gauge::after { content: ""; position: absolute; left: 37.5%; top: 0; bottom: 0; width: 1px; background: var(--panel); }
 
   /* ---------- Sticky Investment Committee (IC) One-Pager ---------- */
   .ic-pane {
     position: sticky;
-    top: calc(var(--bar-h) + 14px);
-    max-height: calc(100vh - var(--bar-h) - 28px);
+    top: calc(var(--bar-h) + 12px);
+    max-height: calc(100vh - var(--bar-h) - 24px);
     overflow: hidden;
     background: var(--panel);
     border: 1px solid var(--line);
@@ -666,28 +868,53 @@
   }
   .ic-head {
     flex-shrink: 0;
-    padding: 14px 18px 12px;
+    padding: 12px 16px 10px;
     border-bottom: 1px solid var(--line-2);
     background: var(--pe-tint);
   }
   .ic-eyebrow {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em;
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
     color: var(--pe);
+  }
+  .ic-nav-steps { display: inline-flex; align-items: center; gap: 4px; text-transform: none; letter-spacing: 0; }
+  .ic-step-pos { font-size: 11px; font-weight: 600; color: var(--muted); padding: 0 4px; }
+  .ic-step {
+    width: 24px; height: 24px; padding: 0; font-size: 12px; line-height: 1;
+    display: inline-grid; place-items: center; border-radius: 4px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--ink);
   }
   .ic-close { all: unset; display: none; cursor: pointer; font-size: 18px; line-height: 1; color: var(--muted); padding: 0 4px; }
   .ic-title {
-    margin: 6px 0 0;
-    font: 700 17px/1.28 var(--serif);
+    margin: 5px 0 0;
+    font: 700 17px/1.25 var(--serif);
     color: var(--ink);
   }
-  .ic-sub { margin-top: 5px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; }
+  .ic-sub { margin-top: 4px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 3px 8px; }
+  .ic-kstrip {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line-2);
+  }
+  .ic-kstrip div + div { border-left: 1px solid var(--line); padding-left: 10px; }
+  .ic-kstrip span { display: block; font-size: 10.5px; color: var(--muted); }
+  .ic-kstrip strong { display: block; font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 1px; }
+  .ic-tabs {
+    flex-shrink: 0; display: flex; gap: 18px; padding: 0 16px;
+    border-bottom: 1px solid var(--line-2); background: var(--panel);
+  }
+  .ic-tabs button {
+    height: 36px; padding: 0; border: 0; border-radius: 0; background: none;
+    color: var(--muted); font-size: 12.5px; font-weight: 600;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .ic-tabs button:hover { color: var(--ink); background: none; border-bottom-color: var(--line-hover); }
+  .ic-tabs button[aria-selected="true"] { color: var(--pe); border-bottom-color: var(--pe); }
   .ic-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 14px 18px;
-    display: flex; flex-direction: column; gap: 13px;
+    padding: 13px 16px;
+    display: flex; flex-direction: column; gap: 11px;
   }
   .ic-teaser { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
 
@@ -695,17 +922,17 @@
     padding: 9px 12px; border-radius: var(--r-s); font-size: 12px;
     border: 1px solid var(--line); background: var(--wash);
   }
-  .ic-banner.fast { background: var(--pe-soft); border-color: #B7D2C4; color: var(--pe); }
-  .ic-banner.pursue { background: var(--pe-tint); border-color: #C7DCD1; color: var(--pe); }
-  .ic-banner.cond { background: var(--gold-soft); border-color: #E5CD96; color: #7C580C; }
-  .ic-banner.warn { background: var(--rust-soft); border-color: #E7C2BE; color: var(--rust); }
+  .ic-banner.fast { background: var(--pe-soft); border-color: var(--pe); color: var(--pe); }
+  .ic-banner.pursue { background: var(--pe-tint); border-color: var(--line); color: var(--pe); }
+  .ic-banner.cond { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
+  .ic-banner.warn { background: var(--rust-soft); border-color: var(--rust); color: var(--rust); }
 
   /* What-If Offer Card */
   .ic-box {
     border: 1px solid var(--line);
     border-radius: var(--r-s);
-    padding: 12px 13px;
-    background: #FCFDFC;
+    padding: 11px 13px;
+    background: var(--box-bg);
   }
   .ic-box-h {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -755,12 +982,12 @@
 
   .ic-foot {
     flex-shrink: 0;
-    padding: 11px 18px;
+    padding: 10px 16px;
     border-top: 1px solid var(--line-2);
     background: var(--wash);
-    display: flex; gap: 8px;
+    display: flex; gap: 8px; align-items: center;
   }
-  .ic-foot .btn-open { flex: 1; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; height: 34px; border-radius: var(--r-s); background: var(--pe); color: #fff; font-weight: 600; font-size: 12.5px; }
+  .ic-foot .btn-open { flex: 1; padding: 0 12px; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; height: 34px; border-radius: var(--r-s); background: var(--pe); color: var(--on-accent); font-weight: 600; font-size: 12.5px; }
   .ic-foot .btn-open:hover { background: var(--pe-2); }
 
   .ic-empty { padding: 48px 20px; text-align: center; color: var(--muted); font-size: 13px; }
@@ -776,19 +1003,29 @@
   .kbd-hints { display: flex; gap: 10px; }
   .kbd-hints kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-size: 10.5px; background: var(--panel); color: var(--muted); }
 
-  /* ---------- Buy-Box Dialog ---------- */
+  /* ---------- Dialogs & Shortcuts Modal ---------- */
   dialog {
-    border: 1px solid var(--line); border-radius: 10px; padding: 0;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0;
     width: min(580px, 94vw); color: var(--ink);
-    box-shadow: 0 24px 60px rgba(8, 43, 32, .25);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .34);
   }
-  dialog::backdrop { background: rgba(8, 43, 32, .45); }
+  dialog::backdrop { background: rgba(0, 0, 0, .48); }
   .dlg-head {
-    background: var(--pe); color: #FFFFFF;
+    background: var(--mast); color: #FFFFFF;
     padding: 16px 24px; border-bottom: 2px solid var(--gold-bright);
   }
   .dlg-head h2 { font: 700 19px/1.2 var(--serif); margin: 0; }
-  .dlg-head p { margin: 3px 0 0; font-size: 12px; color: #B4D1C2; }
+  .dlg-head p { margin: 3px 0 0; font-size: 12px; color: var(--mast-sub); }
+  .keys-list { padding: 14px 24px 18px; display: grid; gap: 2px; }
+  .keys-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; color: var(--ink-2);
+  }
+  .keys-row:last-child { border-bottom: 0; }
+  .keys-row kbd {
+    font: 600 11.5px var(--body); color: var(--ink); background: var(--wash);
+    border: 1px solid var(--line); border-radius: 4px; padding: 2px 7px;
+  }
   dialog form { padding: 0; max-height: 88vh; overflow-y: auto; }
   .dlg-body { padding: 18px 24px 8px; }
   .field { margin-bottom: 13px; }
@@ -822,9 +1059,14 @@
     .ic-close { display: inline-block; }
     .ic-backdrop.open {
       display: block; position: fixed; inset: 0; z-index: 45;
-      background: rgba(8, 43, 32, .38);
+      background: rgba(0, 0, 0, .42);
     }
-    #toggleIcBtn { display: none; }
+    .split.focus-mode .ic-pane {
+      position: static; transform: none; width: 100%; max-height: none;
+      border-left: 1px solid var(--line); border-top: 3px solid var(--pe);
+      border-radius: var(--r-m); box-shadow: none;
+    }
+    .layout-toggle button[data-layout="split"] { display: none; }
   }
 
   @media (max-width: 820px) {
@@ -857,7 +1099,7 @@
     }
     #dealsView tbody td { border: 0; padding: 1px 0; text-align: left; font-size: 12.5px; }
     #dealsView td.star-col { position: absolute; right: 12px; top: 10px; width: auto; padding: 0; }
-    #dealsView td.biz { grid-column: 1 / -1; min-width: 0; padding-right: 26px; margin-bottom: 5px; }
+    #dealsView td.biz { grid-column: 1 / -1; min-width: 0; padding-right: 62px; margin-bottom: 5px; }
     #dealsView td[data-k]::before { content: attr(data-k) "  "; color: var(--muted); font-size: 11px; }
     dialog .grid2 { grid-template-columns: 1fr; }
 
@@ -887,8 +1129,9 @@
     .brand .name { font-size: 17px; }
     .mast-right { margin-left: 0; width: 100%; gap: 6px 10px; justify-content: space-between; }
     .mast-right .status { font-size: 12px; }
-    .mast-actions { gap: 6px; }
+    .mast-actions { gap: 6px; flex-wrap: wrap; }
     .mast-actions button { height: 28px; padding: 0 9px; font-size: 11.5px; }
+    #keysBtn { display: none; }
 
     /* phones: buy-box tabs get their own full row; triage buttons go below instead of on top of them */
     .mandate-bar { gap: 8px; }
@@ -900,8 +1143,9 @@
     .triage-group .triage-btn { flex: 1; justify-content: center; }
 
     /* phones: highlight the whole selected card evenly (cells are laid out on a grid) */
-    #dealsView tbody tr.selected { background: #E9F3EE; box-shadow: inset 3px 0 0 var(--pe); }
+    #dealsView tbody tr.selected { background: var(--selected); box-shadow: inset 3px 0 0 var(--pe); }
     #dealsView tbody tr.selected td, #dealsView tbody tr.selected td:first-child { background: transparent; box-shadow: none; }
+    .ic-foot kbd { display: none; }
   }
 
   /* ---------- Tab 4: Client Presentation (Deal Screen Green & Ivory) ---------- */
@@ -939,11 +1183,11 @@
     background: transparent; color: var(--ink-2); font: 600 12px var(--body);
     display: inline-flex; align-items: center; gap: 6px;
   }
-  .pres-pill:hover { background: #FFFFFF; color: var(--ink); }
-  .pres-pill.on { background: #FFFFFF; border-color: var(--line); color: var(--ink); box-shadow: 0 1px 2px rgba(17,27,22,.05); }
-  .pres-pill.is-yes.on { background: var(--pe-soft); border-color: #B4D3C3; color: var(--pe); }
-  .pres-pill.is-maybe.on { background: var(--gold-soft); border-color: #DFC583; color: #6B4E0E; }
-  .pres-pill.is-no.on { background: var(--rust-soft); border-color: #E4BBB6; color: var(--rust); }
+  .pres-pill:hover { background: var(--panel); color: var(--ink); }
+  .pres-pill.on { background: var(--panel); border-color: var(--line); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .pres-pill.is-yes.on { background: var(--pe-soft); border-color: var(--pe); color: var(--pe); }
+  .pres-pill.is-maybe.on { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
+  .pres-pill.is-no.on { background: var(--rust-soft); border-color: var(--rust); color: var(--rust); }
   .pres-pill .ct { font-size: 11px; font-weight: 600; opacity: .78; }
 
   .pres-grid {
@@ -972,9 +1216,9 @@
     font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 99px;
     border: 1px solid var(--line); background: var(--wash); color: var(--ink-2); white-space: nowrap;
   }
-  .pres-badge.is-yes { background: var(--pe-soft); border-color: #B4D3C3; color: var(--pe); }
-  .pres-badge.is-maybe { background: var(--gold-soft); border-color: #DFC583; color: #6B4E0E; }
-  .pres-badge.is-no { background: var(--rust-soft); border-color: #E4BBB6; color: var(--rust); }
+  .pres-badge.is-yes { background: var(--pe-soft); border-color: var(--pe); color: var(--pe); }
+  .pres-badge.is-maybe { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
+  .pres-badge.is-no { background: var(--rust-soft); border-color: var(--rust); color: var(--rust); }
 
   .pres-title-btn {
     border: 0; background: none; padding: 0; margin: 0; text-align: left; height: auto;
@@ -1024,7 +1268,7 @@
   .pres-saved.show { opacity: 1; }
   .pres-notes-ta {
     width: 100%; min-height: 52px; padding: 7px 9px; resize: vertical;
-    background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s);
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s);
     font: 13px/1.45 var(--body);
   }
   .pres-notes-ta:focus { outline: none; border-color: var(--pe); }
@@ -1036,12 +1280,12 @@
   .pres-votes { display: inline-flex; gap: 5px; }
   .pres-vbtn {
     height: 31px; padding: 0 13px; border-radius: var(--r-s);
-    border: 1px solid var(--line); background: #FFFFFF; color: var(--ink-2);
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink-2);
     font: 600 12.5px var(--body);
   }
   .pres-vbtn.v-yes:hover { border-color: var(--pe); background: var(--pe-tint); color: var(--pe); }
-  .pres-vbtn.v-yes.on { background: var(--pe); border-color: var(--pe); color: #FFFFFF; }
-  .pres-vbtn.v-maybe:hover { border-color: var(--gold); background: var(--gold-soft); color: #6B4E0E; }
+  .pres-vbtn.v-yes.on { background: var(--pe); border-color: var(--pe); color: var(--on-accent); }
+  .pres-vbtn.v-maybe:hover { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-ink); }
   .pres-vbtn.v-maybe.on { background: var(--gold-bright); border-color: var(--gold); color: #2B1F03; }
   .pres-vbtn.v-no:hover { border-color: var(--rust); background: var(--rust-soft); color: var(--rust); }
   .pres-vbtn.v-no.on { background: var(--rust); border-color: var(--rust); color: #FFFFFF; }
@@ -1065,7 +1309,7 @@
   .pslide-overlay.open { display: flex; }
   .pslide-bar {
     display: grid; grid-template-columns: 1fr minmax(120px, 340px) 1fr; align-items: center; gap: 14px;
-    padding: 10px 24px; background: var(--pe); color: #F4F7F5; border-bottom: 2px solid var(--gold-bright);
+    padding: 10px 24px; background: var(--mast); color: var(--mast-text); border-bottom: 2px solid var(--gold-bright);
     flex-shrink: 0;
   }
   .pslide-bar-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -1173,7 +1417,7 @@
   .pslide-stage b { color: var(--ink); }
   .pslide-notes-ta {
     width: 100%; min-height: 120px; padding: 9px 11px; resize: vertical;
-    background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s);
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s);
     font: 13.5px/1.5 var(--body);
   }
   .pslide-notes-ta:focus { outline: none; border-color: var(--pe); }
@@ -1199,7 +1443,7 @@
   .pslide-ef.full { grid-column: 1 / -1; }
   .pslide-ef label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
   .pslide-ef input, .pslide-ef textarea {
-    width: 100%; background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s);
+    width: 100%; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s);
     font: 13px/1.5 var(--body); padding: 7px 10px;
   }
   .pslide-ef input { height: 34px; padding: 0 10px; }
@@ -1244,12 +1488,12 @@
 </head>
 <body>
 
-<!-- 1. FEDERAL RESERVE GREEN MASTHEAD -->
+<!-- 1. MASTHEAD -->
 <header class="masthead">
   <div class="brand">
     <img class="brand-logo" src="favicon.png" alt="DS" width="26" height="26">
     <div class="brand-text">
-      <span class="name">DEAL SCREEN</span>
+      <span class="name">Deal Screen</span>
       <span class="sub">Private Equity Origination Desk</span>
     </div>
   </div>
@@ -1259,11 +1503,25 @@
       <button type="button" class="mast-ghost" id="cloudBtn" title="Sign in to save Accept / Axe to your private cloud database">Sign in</button>
       <button type="button" class="mast-ghost" id="boxImport" title="Import desktop buybox.json or backup JSON">Import Buy-Boxes</button>
       <button type="button" class="mast-ghost" id="boxBackup" title="Back up buy-boxes, Accept/Axe decisions and notes">Back up</button>
+      <button type="button" class="mast-ghost" id="themePicker" popovertarget="themeMenu" title="Change color theme" aria-label="Change color theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20c2.1 0 3-1.8 2-3.6-1.2-2.3.2-3.9 2.4-3.9h1.7c2.6 0 4-1.9 3.8-4.4C21.5 5.6 17 2 12 2Z"/><circle cx="7.5" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="6.8" r="1.2" fill="currentColor" stroke="none"/><circle cx="16.5" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="7.2" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+        <span>Theme</span>
+      </button>
+      <button type="button" class="mast-ghost icon-only" id="keysBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 15.5h8"/></svg>
+      </button>
       <button type="button" class="mast-gold" id="export">Export CSV</button>
       <input type="file" id="boxFile" accept=".json,application/json" hidden>
     </div>
   </div>
 </header>
+<section id="themeMenu" popover aria-labelledby="themeTitle">
+  <div class="theme-head">
+    <h3 id="themeTitle">Theme</h3>
+    <button type="button" popovertarget="themeMenu" popovertargetaction="hide" class="theme-close" aria-label="Close theme menu">×</button>
+  </div>
+  <div id="themeChoices" class="theme-choices" role="group" aria-label="Choose theme"></div>
+</section>
 
 <!-- VIEW TABS: 1 = deal sourcing, 2 = client buy boxes, 3 = cloud pipeline, 4 = presentation -->
 <nav class="view-tabs" role="tablist" aria-label="Screen">
@@ -1360,7 +1618,17 @@
           <option value="title:desc">Name, Z to A</option>
         </select>
       </div>
-      <button type="button" id="toggleIcBtn" title="Toggle Investment Committee Tearsheet panel">Hide IC Panel</button>
+      <div class="layout-toggle" id="layoutToggle" role="group" aria-label="Workspace layout">
+        <button type="button" data-layout="split" aria-pressed="true" title="Ledger + Sticky IC Tearsheet (V)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M14 4v16"/></svg>Split
+        </button>
+        <button type="button" data-layout="table" aria-pressed="false" title="Full-width ledger (V)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M3 14h18"/></svg>Table
+        </button>
+        <button type="button" data-layout="focus" aria-pressed="false" title="One-deal-at-a-time triage workstation (V)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M4 16v4h4m8 0h4v-4"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>Focus
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1377,12 +1645,14 @@
       <div class="foot">
         <span>Figures are seller-entered on source marketplaces and unverified. Notes stay in this browser. Signed in, Accept / Axe saves to your private cloud database; signed out, it stays in this browser.</span>
         <span class="kbd-hints">
-          <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd>/<kbd>4</kbd> tabs</span>
+          <span><kbd>1</kbd>–<kbd>4</kbd> tabs</span>
           <span><kbd>/</kbd> search</span>
           <span><kbd>J</kbd>/<kbd>K</kbd> navigate</span>
           <span><kbd>A</kbd> accept</span>
           <span><kbd>X</kbd> axe</span>
-          <span><kbd>O</kbd> open</span>
+          <span><kbd>Z</kbd> undo</span>
+          <span><kbd>V</kbd> layout</span>
+          <span><kbd>?</kbd> keys</span>
         </span>
       </div>
     </section>
@@ -1780,6 +2050,28 @@
   </form>
 </dialog>
 
+<dialog id="keysDlg" aria-labelledby="keysDlgTitle">
+  <div class="dlg-head">
+    <h2 id="keysDlgTitle">Keyboard shortcuts</h2>
+    <p>Fast triage controls across Deal Sourcing, Buy Boxes, Pipeline, and Presentation.</p>
+  </div>
+  <div class="keys-list">
+    <div class="keys-row"><span>Switch workspace tabs (Sourcing, Buy Box, Pipeline, Presentation)</span><kbd>1 – 4</kbd></div>
+    <div class="keys-row"><span>Focus search box</span><kbd>/</kbd></div>
+    <div class="keys-row"><span>Next / previous deal</span><kbd>J / K</kbd></div>
+    <div class="keys-row"><span>Accept deal (or undo accept)</span><kbd>A</kbd></div>
+    <div class="keys-row"><span>Axe deal (or undo axe)</span><kbd>X</kbd></div>
+    <div class="keys-row"><span>Undo last Accept / Axe decision</span><kbd>Z</kbd></div>
+    <div class="keys-row"><span>Cycle layout (Split / Table / Focus)</span><kbd>V</kbd></div>
+    <div class="keys-row"><span>Inspect selected row in Table mode</span><kbd>Enter</kbd></div>
+    <div class="keys-row"><span>Open source listing in new tab</span><kbd>O</kbd></div>
+    <div class="keys-row"><span>Show this shortcuts guide</span><kbd>?</kbd></div>
+  </div>
+  <div class="actions">
+    <button type="button" class="primary" id="keysClose">Close</button>
+  </div>
+</dialog>
+
 <script>
 (() => {
   // Each source publishes its own data file in docs/data/.
@@ -1802,7 +2094,72 @@
   let mgrOverride = null;         // null = use activeBox or $100k default
   let starOnly = false;
   let hidePassed = true;
-  let icVisible = true;
+  let layoutMode = (() => {
+    try { const m = localStorage.getItem("dealscreen-layout"); return ["split", "table", "focus"].includes(m) ? m : "split"; }
+    catch { return "split"; }
+  })();
+  let icTab = "overview";
+  let lastUndo = null;
+
+  const THEMES = [
+    ["sovereign", "Sovereign", "Racing green and treasury gold"],
+    ["blue", "DS Blue", "Navy masthead with cobalt accents"],
+    ["midnight", "Midnight", "Dark forest green and gold"],
+  ];
+  function setTheme(id, remember = false) {
+    const theme = THEMES.find(t => t[0] === id) || THEMES[0];
+    const root = document.documentElement;
+    root.dataset.theme = theme[0];
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = getComputedStyle(root).getPropertyValue("--mast").trim() || "#0B3D2E";
+    const picker = $("themePicker");
+    if (picker) picker.title = `Theme: ${theme[1]}`;
+    const choices = $("themeChoices");
+    if (choices) {
+      choices.innerHTML = THEMES.map(([key, name, desc]) =>
+        `<button type="button" class="theme-choice" data-palette="${key}" aria-pressed="${theme[0] === key}">
+          <span class="theme-sample" data-theme="${key}" aria-hidden="true"></span>
+          <span><strong>${name}</strong><small>${desc}</small></span>
+          <span class="chk" aria-hidden="true">✓</span>
+        </button>`
+      ).join("");
+    }
+    if (remember) {
+      try { localStorage.setItem("dealscreen-theme", theme[0]); } catch {}
+      try { $("themeMenu")?.hidePopover(); } catch {}
+      picker?.focus({ preventScroll: true });
+    }
+  }
+
+  function setLayoutMode(next, persist = true) {
+    if (!["split", "table", "focus"].includes(next)) next = "split";
+    layoutMode = next;
+    if (persist) { try { localStorage.setItem("dealscreen-layout", layoutMode); } catch {} }
+    const wrap = $("splitWrap");
+    if (wrap) {
+      wrap.classList.toggle("no-ic", layoutMode === "table");
+      wrap.classList.toggle("focus-mode", layoutMode === "focus");
+    }
+    if (layoutMode !== "table") closeDrawer();
+    $("layoutToggle")?.querySelectorAll("button[data-layout]").forEach(b => {
+      b.setAttribute("aria-pressed", String(b.dataset.layout === layoutMode));
+    });
+    if (layoutMode !== "table" && !selectedKey && filtered.length) selectedKey = filtered[0].key;
+    renderIC();
+  }
+
+  function stepDeal(delta) {
+    if (!filtered.length) return;
+    const idx = filtered.findIndex(r => r.key === selectedKey);
+    const maxIdx = layoutMode === "focus" ? filtered.length - 1 : Math.min(shown, filtered.length) - 1;
+    const nextIdx = Math.max(0, Math.min(maxIdx, (idx < 0 ? 0 : idx) + delta));
+    if (nextIdx >= shown && layoutMode === "focus") shown = Math.min(filtered.length, nextIdx + PAGE);
+    selectedKey = filtered[nextIdx].key;
+    document.querySelectorAll("tbody tr.selected").forEach(el => el.classList.remove("selected"));
+    const rowEl = document.querySelector(`tbody tr[data-key="${CSS.escape(selectedKey)}"]`);
+    if (rowEl) { rowEl.classList.add("selected"); rowEl.scrollIntoView({ block: "nearest" }); }
+    renderIC();
+  }
 
   const SORT_DEFAULT = { title: "asc", price: "asc", revenue: "desc", cash_flow: "desc", mult: "asc", first_seen: "desc" };
 
@@ -2503,10 +2860,16 @@
   function renderIC(openDrawer = false) {
     const pane = $("icPane");
     const r = byPath.get(selectedKey);
+    const isFocus = layoutMode === "focus";
     if (!r) {
       pane.innerHTML = `<div class="ic-empty">Select any listing to inspect its 80/10/10 SBA capital stack, equity check, and Year-1 Cash-on-Cash ROI.</div>`;
       return;
     }
+
+    const idx = filtered.findIndex(x => x.key === r.key);
+    const totalCount = filtered.length;
+    const hasPrev = idx > 0;
+    const hasNext = idx >= 0 && idx < (isFocus ? totalCount - 1 : Math.min(shown, totalCount) - 1);
 
     const ab = boxes.find(b => b.id === activeBox);
     const bm = ab ? results.get(ab.id)?.get(r.key) : null;
@@ -2515,6 +2878,7 @@
     const allDec = Object.entries(decisions).filter(([, mm]) => mm && mm[r.key]).map(([c, mm]) => ({ client: c, ...mm[r.key] }));
     const curCloudInq = (cloud.ready && client) ? (cloud.inq.get(client)?.get(r.key) || null) : null;
     const note = (curCloudInq && curCloudInq.notes != null) ? curCloudInq.notes : (triage.notes[r.key] || "");
+    const hasNote = !!note.trim();
 
     const basePrice = r.price || (bm?.maxSupport && isFinite(bm.maxSupport) ? Math.round(bm.maxSupport / 25000) * 25000 : 1000000);
     const offer = offerOverrides.has(r.key) ? offerOverrides.get(r.key) : basePrice;
@@ -2528,8 +2892,8 @@
     if (bm) {
       const bCls = bm.cls === "tbd" ? "" : bm.cls;
       bannerHtml = `<div class="ic-banner ${bCls}">
-        <strong>${esc(ab.name)} · ${esc(bm.decision)}${bm.conf != null ? ` (${bm.conf.toFixed(0)}% conf)` : ""}</strong><br>
-        <span>${[bm.kw && `Matched “${esc(bm.kw)}”`, bm.maxSupport && isFinite(bm.maxSupport) && `Max SBA price ${money(bm.maxSupport)}`, bm.after != null && `${money(Math.max(0, bm.after))} free cash`].filter(Boolean).join(" · ")}</span>
+        <strong>${esc(ab.name)} — ${esc(bm.decision)}${bm.conf != null ? ` (${bm.conf.toFixed(0)}% conf)` : ""}</strong><br>
+        <span>${[bm.kw && `Matched “${esc(bm.kw)}”`, bm.maxSupport && isFinite(bm.maxSupport) && `Max SBA price ${money(bm.maxSupport)}`, bm.after != null && `${money(Math.max(0, bm.after))} free cash`].filter(Boolean).join(" | ")}</span>
       </div>`;
     } else if (r.cfSuspect) {
       bannerHtml = `<div class="ic-banner warn"><strong>Data-Quality Flag (?):</strong> Seller entered cash flow (${money(r.cfRaw)}) looks impossible relative to revenue/asking price. Request P&amp;L &amp; tax returns before underwriting.</div>`;
@@ -2575,60 +2939,132 @@
         </div>
         <div class="stack-rows" id="icStackRows">${renderStackHtml(m)}</div>
       </div>
-    ` : "";
+    ` : `<div class="ic-banner">SBA 80/10/10 underwriting requires reported cash flow or EBITDA.</div>`;
 
-    pane.innerHTML = `
-      <div class="ic-head">
-        <div class="ic-eyebrow">
-          <span>IC Tearsheet · ${esc(SRC[r.src].label)}</span>
-          <button type="button" class="ic-close" id="icCloseBtn" aria-label="Close tearsheet">×</button>
+    const financialsBoxHtml = `
+      <div class="ic-box" style="padding:10px 13px;">
+        <div class="stack-rows">
+          <div class="srow"><span>Asking Price</span><strong>${moneyFull(r.price)}</strong></div>
+          <div class="srow"><span>Gross Revenue</span><strong>${moneyFull(r.revenue)}</strong></div>
+          <div class="srow"><span>${r.ebitda ? "Reported EBITDA" : "Reported Cash Flow / SDE"}</span><strong>${r.cfSuspect ? `${moneyFull(r.cfRaw)} (flagged ?)` : moneyFull(r.ebitda || r.cash_flow)}</strong></div>
+          ${r.mult != null ? `<div class="srow"><span>Asking Multiple</span><strong>${r.mult.toFixed(2)}×</strong></div>` : ""}
         </div>
-        <h2 class="ic-title">${esc(r.title)}</h2>
-        <div class="ic-sub">
-          <span>${esc(r.location || "Location not listed")}</span>
-          ${r.category ? `<span>· ${esc(r.category)}</span>` : ""}
-          <span>· Seen ${ago(r.first_seen)}</span>
-        </div>
-      </div>
+      </div>`;
 
-      <div class="ic-body">
-        ${bannerHtml}
-        ${r.teaser ? `<p class="ic-teaser">${esc(r.teaser)}</p>` : ""}
+    const notesHtml = `
+      <div>
+        <label class="ic-note-lbl" for="icNoteInput">
+          <span>${curCloudInq ? "Analyst Note (synced to cloud)" : (cloud.ready ? "Analyst Note (syncs once accepted)" : "Analyst Note (local only)")}</span>
+          <span id="icNoteSaved" style="font-weight:500; text-transform:none; letter-spacing:0; color:var(--pe);"></span>
+        </label>
+        <textarea id="icNoteInput" class="ic-note" placeholder="Broker contact, CIM status, next step…">${esc(note)}</textarea>
+      </div>`;
 
-        <div class="ic-box" style="padding:10px 13px;">
-          <div class="stack-rows">
-            <div class="srow"><span>Asking Price</span><strong>${moneyFull(r.price)}</strong></div>
-            <div class="srow"><span>Gross Revenue</span><strong>${moneyFull(r.revenue)}</strong></div>
-            <div class="srow"><span>${r.ebitda ? "Reported EBITDA" : "Reported Cash Flow / SDE"}</span><strong>${r.cfSuspect ? `${moneyFull(r.cfRaw)} (flagged ?)` : moneyFull(r.ebitda || r.cash_flow)}</strong></div>
-            ${r.mult != null ? `<div class="srow"><span>Asking Multiple</span><strong>${r.mult.toFixed(2)}×</strong></div>` : ""}
-          </div>
-        </div>
-
-        ${modelHtml}
-
-        <div>
-          <label class="ic-note-lbl" for="icNoteInput">
-            <span>${curCloudInq ? "Analyst Note · synced to cloud" : (cloud.ready ? "Analyst Note (syncs once accepted)" : "Analyst Note (local only)")}</span>
-            <span id="icNoteSaved" style="font-weight:500; text-transform:none; letter-spacing:0; color:var(--pe);"></span>
-          </label>
-          <textarea id="icNoteInput" class="ic-note" placeholder="Broker contact, CIM status, next step…">${esc(note)}</textarea>
-        </div>
-      </div>
-
-      <div class="ic-decisions" aria-live="polite">
+    const decisionsHtml = `
+      <div class="ic-decisions" style="${isFocus ? "margin:0;" : ""}" aria-live="polite">
         <span class="lbl">Decisions on this deal${cloud.ready ? "" : " (this browser)"}</span>
         ${allDec.length ? `<ul>${allDec.map(x => `<li><span>${esc(x.client)}</span><span><span class="tag ${x.s === "accepted" ? "acc" : "axed"}">${esc(decLabel(x))}</span> ${esc(shortDate(x.d))}</span></li>`).join("")}</ul>` : `<span class="none">Not accepted or axed for any client yet.</span>`}
-      </div>
+      </div>`;
 
+    const navStepsHtml = `
+      <div class="ic-nav-steps">
+        <button type="button" class="ic-step" id="icPrevBtn" title="Previous deal (K)" aria-label="Previous deal"${hasPrev ? "" : " disabled"}>‹</button>
+        <span class="ic-step-pos">${idx >= 0 ? `${idx + 1} / ${totalCount.toLocaleString()}` : "—"}</span>
+        <button type="button" class="ic-step" id="icNextBtn" title="Next deal (J)" aria-label="Next deal"${hasNext ? "" : " disabled"}>›</button>
+      </div>`;
+
+    const footHtml = `
       <div class="ic-foot">
-        <button type="button" id="icStarBtn" class="${dcur?.s === "accepted" ? "on" : ""}"${client ? "" : " disabled"} title="${client ? `Accept (sourced / inquired) for ${esc(client)} (A)` : "Add or pick a client first"}">${dcur?.s === "accepted" ? "↺ Undo accept" : `✓ Accept${client ? ` for ${esc(firstName(client))}` : ""}`}</button>
-        <button type="button" id="icPassBtn" class="${dcur?.s === "axed" ? "on" : ""}"${client ? "" : " disabled"} title="${client ? `Axe for ${esc(client)} (X)` : "Add or pick a client first"}">${dcur?.s === "axed" ? "↺ Undo axe" : `✕ Axe${client ? ` for ${esc(firstName(client))}` : ""}`}</button>
+        <button type="button" id="icStarBtn" class="${dcur?.s === "accepted" ? "on" : ""}"${client ? "" : " disabled"} title="${client ? `Accept (sourced / inquired) for ${esc(client)} (A)` : "Add or pick a client first"}">${dcur?.s === "accepted" ? "↺ Undo accept" : "✓ Accept"}<kbd>A</kbd></button>
+        <button type="button" id="icPassBtn" class="${dcur?.s === "axed" ? "on" : ""}"${client ? "" : " disabled"} title="${client ? `Axe for ${esc(client)} (X)` : "Add or pick a client first"}">${dcur?.s === "axed" ? "↺ Undo axe" : "✕ Axe"}<kbd>X</kbd></button>
         <a class="btn-open" href="${esc(r.url)}" target="_blank" rel="noopener">Open Listing ↗</a>
-      </div>
-    `;
+      </div>`;
+
+    if (isFocus) {
+      pane.innerHTML = `
+        <div class="focus-bar">
+          <div class="ic-eyebrow"><span>Focus Triage — ${esc(SRC[r.src].label)}</span></div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${navStepsHtml}
+            <button type="button" id="focusExitBtn" style="height:26px; padding:0 10px; font-size:12px;">Back to Split</button>
+          </div>
+        </div>
+        <div class="focus-grid">
+          <div class="focus-col">
+            <div>
+              <h2 class="ic-title" style="font-size:22px; margin-top:0;">${esc(r.title)}</h2>
+              <div class="ic-sub">
+                <span>${esc(r.location || "Location not listed")}</span>
+                ${r.category ? `<span>| ${esc(r.category)}</span>` : ""}
+                <span>| Seen ${ago(r.first_seen)}</span>
+              </div>
+            </div>
+            ${bannerHtml}
+            ${financialsBoxHtml}
+            ${r.teaser ? `<p class="ic-teaser">${esc(r.teaser)}</p>` : ""}
+            ${notesHtml}
+          </div>
+          <div class="focus-col">
+            ${modelHtml}
+            ${decisionsHtml}
+          </div>
+        </div>
+        ${footHtml}
+      `;
+    } else {
+      const tabContent = icTab === "model"
+        ? modelHtml
+        : icTab === "notes"
+          ? `${notesHtml}${decisionsHtml}`
+          : `${bannerHtml}
+             ${r.teaser ? `<p class="ic-teaser">${esc(r.teaser)}</p>` : ""}
+             ${canModel ? `<div class="kpi3" id="icKpi3">${renderKpi3Html(m)}</div>` : ""}
+             ${financialsBoxHtml}
+             ${decisionsHtml}`;
+
+      pane.innerHTML = `
+        <div class="ic-head">
+          <div class="ic-eyebrow">
+            <span>IC Tearsheet — ${esc(SRC[r.src].label)}</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${navStepsHtml}
+              <button type="button" class="ic-close" id="icCloseBtn" aria-label="Close tearsheet">×</button>
+            </div>
+          </div>
+          <h2 class="ic-title">${esc(r.title)}</h2>
+          <div class="ic-sub">
+            <span>${esc(r.location || "Location not listed")}</span>
+            ${r.category ? `<span>| ${esc(r.category)}</span>` : ""}
+            <span>| Seen ${ago(r.first_seen)}</span>
+          </div>
+          <div class="ic-kstrip">
+            <div><span>Asking</span><strong>${money(r.price) || "—"}</strong></div>
+            <div><span>${r.ebitda ? "EBITDA" : "Cash flow"}</span><strong>${r.cfSuspect ? "?" : (money(r.ebitda || r.cash_flow) || "—")}</strong></div>
+            <div><span>Multiple</span><strong>${r.mult != null ? r.mult.toFixed(2) + "×" : "—"}</strong></div>
+          </div>
+        </div>
+        <div class="ic-tabs" role="tablist" aria-label="Tearsheet sections">
+          <button type="button" role="tab" data-ic-tab="overview" aria-selected="${icTab === "overview"}">Overview</button>
+          <button type="button" role="tab" data-ic-tab="model" aria-selected="${icTab === "model"}">SBA Model</button>
+          <button type="button" role="tab" data-ic-tab="notes" aria-selected="${icTab === "notes"}">Notes${hasNote ? " •" : ""}</button>
+        </div>
+        <div class="ic-body" id="icBodyScroll">${tabContent}</div>
+        ${footHtml}
+      `;
+    }
 
     // Wire IC events
     $("icCloseBtn")?.addEventListener("click", closeDrawer);
+    $("icPrevBtn")?.addEventListener("click", () => stepDeal(-1));
+    $("icNextBtn")?.addEventListener("click", () => stepDeal(1));
+    $("focusExitBtn")?.addEventListener("click", () => setLayoutMode("split"));
+    pane.querySelectorAll("[data-ic-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        icTab = btn.dataset.icTab;
+        renderIC();
+        if (icTab === "notes") $("icNoteInput")?.focus();
+      });
+    });
     $("icStarBtn")?.addEventListener("click", () => decide(r.key, "accepted"));
     $("icPassBtn")?.addEventListener("click", () => decide(r.key, "axed"));
 
@@ -2638,8 +3074,8 @@
       const updated = computeIcMetrics(r, val);
       $("icOfferVal").textContent = moneyFull(val);
       $("icOfferDiff").textContent = r.price ? (val === r.price ? "(Asking)" : `(${val > r.price ? "+" : ""}${Math.round((val / r.price - 1) * 100)}%)`) : "(Modeled)";
-      $("icKpi3").innerHTML = renderKpi3Html(updated);
-      $("icStackRows").innerHTML = renderStackHtml(updated);
+      if ($("icKpi3")) $("icKpi3").innerHTML = renderKpi3Html(updated);
+      if ($("icStackRows")) $("icStackRows").innerHTML = renderStackHtml(updated);
     });
     $("icSlider")?.addEventListener("change", () => renderIC());
 
@@ -2682,7 +3118,7 @@
       }
     });
 
-    if (openDrawer && window.innerWidth <= 1120) {
+    if (openDrawer && (window.innerWidth <= 1120 || layoutMode === "table")) {
       pane.classList.add("drawer-open");
       $("icBackdrop").classList.add("open");
     }
@@ -2720,13 +3156,14 @@
 
   // Accept / Axe the listing for the current client; pressing the same one again undoes it.
   let deciding = false;
-  async function decide(key, status) {
-    const client = currentClient();
+  async function decide(key, status, opts = {}) {
+    const client = opts.forceClient || currentClient();
     if (lockName && !lockedBox()) { alertMsg(`This profile is locked to ${lockName}, but their buy-box isn't here yet. Sign in or import buy-boxes first.`); return; }
     if (!client) { alertMsg("Add a client first: + New Buy-Box, or Import Buy-Boxes."); return; }
     if (deciding) return;
+    const prevStatus = decisionMap(client)[key]?.s || null;
     // Cross-inquiry guard: accepting a deal another client already has needs a deliberate yes.
-    if (status === "accepted" && decisionMap(client)[key]?.s !== "accepted") {
+    if (!opts.isUndo && status === "accepted" && prevStatus !== "accepted") {
       const taken = othersFor(key, client).filter(o => o.s === "accepted");
       if (taken.length && !confirm(`Cross-inquiry check\n\nAlready ${taken.map(o => `${decLabel(o).toLowerCase()} for ${o.client}${o.d ? " (" + o.d + ")" : ""}`).join("; ")}.\n\nAccept it for ${client} too?`)) return;
     }
@@ -2744,10 +3181,14 @@
       if (cloud.ready) { decStore.set(localDecisions); rebuildDecisions(); } else decStore.set(decisions);
     }
     const m = decisions[client] || {};
+    const newStatus = m[key]?.s || null;
     updateTriageButtons();
-    const nowAxed = m[key]?.s === "axed";
-    const leaves = (hidePassed && nowAxed && !starOnly) || (starOnly && m[key]?.s !== "accepted");
-    if (leaves) {
+    const nowAxed = newStatus === "axed";
+    const leaves = (hidePassed && nowAxed && !starOnly) || (starOnly && newStatus !== "accepted");
+    if (opts.isUndo) {
+      selectedKey = key;
+      apply();
+    } else if (leaves) {
       const next = filtered[idx + 1] || filtered[idx - 1];
       selectedKey = next && next.key !== key ? next.key : "";
       apply();
@@ -2755,6 +3196,25 @@
       render();
       renderIC();
     }
+    if (!opts.isUndo) {
+      const title = byPath.get(key)?.title || "Listing";
+      const shortTitle = title.length > 42 ? title.slice(0, 41) + "…" : title;
+      lastUndo = { key, client, prevStatus, newStatus };
+      const verb = newStatus === "accepted" ? "Accepted" : newStatus === "axed" ? "Axed" : "Cleared decision for";
+      showToast(`${verb} ${shortTitle}`, { undo: true });
+    }
+  }
+
+  async function undoLastDecision() {
+    if (!lastUndo || deciding) return;
+    const u = lastUndo;
+    lastUndo = null;
+    if (u.prevStatus === null && u.newStatus) {
+      await decide(u.key, u.newStatus, { isUndo: true, forceClient: u.client });
+    } else if (u.prevStatus) {
+      await decide(u.key, u.prevStatus, { isUndo: true, forceClient: u.client });
+    }
+    showToast("Decision undone");
   }
 
   /* ---------- Cloud: private Supabase database (sign-in, clients, inquiries) ----------
@@ -2778,13 +3238,18 @@
   cloud.undo = lsGet("dealscreen-cloud-undo", {});
 
   let toastT;
-  function showToast(msg, warn = false) {
+  function showToast(msg, opts = false) {
     const el = $("toast"); if (!el) return;
-    el.textContent = msg;
+    const warn = typeof opts === "boolean" ? opts : !!opts?.warn;
+    const undo = typeof opts === "object" && !!opts?.undo;
+    el.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button type="button" class="toast-undo" id="toastUndoBtn">Undo (Z)</button>` : ""}`;
     el.className = "toast show" + (warn ? " warn" : "");
     clearTimeout(toastT);
-    toastT = setTimeout(() => { el.className = "toast"; }, warn ? 3600 : 2200);
+    toastT = setTimeout(() => { el.className = "toast"; }, undo ? 5200 : (warn ? 3600 : 2200));
   }
+  $("toast")?.addEventListener("click", e => {
+    if (e.target.closest("#toastUndoBtn")) undoLastDecision();
+  });
 
   /* Link & money helpers (mirrored from capture_extension/background.js) */
   const TRACKING_RE = /^(utm_\w+|gclid|fbclid|msclkid|mc_[ce]id|ref|referrer|source|src|campaign|session|sid|s_kwcid|igshid|yclid|_ga|_gl|hsa_\w+|affiliate|aff_?id|partner|track(?:ing)?_?\w*|inquirysuccess)$/i;
@@ -3951,11 +4416,18 @@
     updateTriageButtons(); apply();
   });
   $("hidePassedBtn").addEventListener("click", () => { hidePassed = !hidePassed; updateTriageButtons(); apply(); });
-  $("toggleIcBtn").addEventListener("click", () => {
-    icVisible = !icVisible;
-    $("splitWrap").classList.toggle("no-ic", !icVisible);
-    $("toggleIcBtn").textContent = icVisible ? "Hide IC Panel" : "Show IC Panel";
+  $("layoutToggle")?.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-layout]");
+    if (btn) setLayoutMode(btn.dataset.layout);
   });
+  $("themeChoices")?.addEventListener("click", e => {
+    const choice = e.target.closest("[data-palette]");
+    if (choice) setTheme(choice.dataset.palette, true);
+  });
+  $("keysBtn")?.addEventListener("click", () => $("keysDlg")?.showModal());
+  $("keysClose")?.addEventListener("click", () => $("keysDlg")?.close());
+  setTheme(document.documentElement.dataset.theme || "sovereign");
+  setLayoutMode(layoutMode, false);
 
   $("boxImport").addEventListener("click", () => $("boxFile").click());
   $("boxFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ""; });
@@ -3996,7 +4468,7 @@
       selectedKey = tr.dataset.key;
       document.querySelectorAll("tbody tr.selected").forEach(el => el.classList.remove("selected"));
       tr.classList.add("selected");
-      renderIC(true);
+      renderIC(window.innerWidth <= 1120);
     }
   });
   $("out").addEventListener("dblclick", e => {
@@ -5059,9 +5531,14 @@
     if (ta) presFlushNote(+ta.dataset.presNote, ta.value);
   });
 
-  // Keyboard power navigation (1/2/3/4 tabs, /, J/K, A/S, X, O, Esc)
+  // Keyboard power navigation (1/2/3/4 tabs, /, J/K, A/S, X, Z, V, Enter, O, ?, Esc)
   document.addEventListener("keydown", e => {
     if ($("boxDlg").open || $("signDlg").open) return;
+    if ($("keysDlg")?.open) {
+      if (e.key === "Escape") $("keysDlg").close();
+      return;
+    }
+    if ($("themeMenu")?.matches?.(":popover-open")) return;
     if (presState.slideOpen) {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -5077,6 +5554,11 @@
     if (e.key === "Escape") { closeDrawer(); return; }
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "?") {
+      e.preventDefault();
+      $("keysDlg")?.showModal();
+      return;
+    }
     if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
       e.preventDefault();
       setView(e.key === "2" ? "bb" : e.key === "3" ? "pipe" : e.key === "4" ? "pres" : "deals");
@@ -5091,6 +5573,18 @@
       return;
     }
     if (view === "bb") return;
+    const k = e.key.toLowerCase();
+    if (k === "z") {
+      e.preventDefault();
+      undoLastDecision();
+      return;
+    }
+    if (k === "v") {
+      e.preventDefault();
+      const order = window.innerWidth <= 1120 ? ["table", "focus"] : ["split", "table", "focus"];
+      setLayoutMode(order[(order.indexOf(layoutMode) + 1) % order.length]);
+      return;
+    }
     if (e.key === "/") {
       e.preventDefault();
       if (narrow.matches) $("filtersBox").open = true;
@@ -5098,18 +5592,12 @@
       return;
     }
     if (!filtered.length) return;
-    const k = e.key.toLowerCase();
     if (k === "j" || k === "arrowdown" || k === "k" || k === "arrowup") {
       e.preventDefault();
-      const idx = filtered.findIndex(r => r.key === selectedKey);
-      const nextIdx = (k === "j" || k === "arrowdown")
-        ? Math.min(Math.min(shown, filtered.length) - 1, idx + 1)
-        : Math.max(0, idx - 1);
-      selectedKey = filtered[nextIdx].key;
-      document.querySelectorAll("tbody tr.selected").forEach(el => el.classList.remove("selected"));
-      const rowEl = document.querySelector(`tbody tr[data-key="${CSS.escape(selectedKey)}"]`);
-      if (rowEl) { rowEl.classList.add("selected"); rowEl.scrollIntoView({ block: "nearest" }); }
-      renderIC();
+      stepDeal((k === "j" || k === "arrowdown") ? 1 : -1);
+    } else if (k === "enter" && layoutMode === "table" && selectedKey && !e.target.closest("a, button")) {
+      e.preventDefault();
+      renderIC(true);
     } else if ((k === "a" || k === "s") && selectedKey) {
       e.preventDefault(); decide(selectedKey, "accepted");
     } else if (k === "x" && selectedKey) {
