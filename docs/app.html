@@ -4605,7 +4605,7 @@ try {
     try {
       const patchBody = { [field]: val };
       // Re-opening a Passed/No deal back to Reviewing clears the old No vote
-      if (field === "status" && val === "Reviewing" && cur.status === "Passed" && cur.presentation?.decision === "no") {
+      if (field === "status" && val === "Reviewing" && (cur.status === "Passed" || cur.status === "Axed") && cur.presentation?.decision === "no") {
         const nextPres = { ...(cur.presentation || {}), decision: "", decision_at: "" };
         presLocalCache[String(cur.id)] = nextPres; savePresLocal();
         if (cloud.hasPresCol) patchBody.presentation = nextPres;
@@ -5515,7 +5515,7 @@ try {
           <div class="pres-votes" role="group" aria-label="Decision for ${esc(d.title || "deal")}">
             <button type="button" class="pres-vbtn v-yes${p.decision === "yes" ? " on" : ""}" aria-pressed="${p.decision === "yes"}" data-pres-vote="yes" data-id="${d.id}" title="Moves Pipeline status to LOI">Yes</button>
             <button type="button" class="pres-vbtn v-maybe${p.decision === "maybe" ? " on" : ""}" aria-pressed="${p.decision === "maybe"}" data-pres-vote="maybe" data-id="${d.id}" title="Keeps Pipeline status in Reviewing">Maybe</button>
-            <button type="button" class="pres-vbtn v-no${p.decision === "no" ? " on" : ""}" aria-pressed="${p.decision === "no"}" data-pres-vote="no" data-id="${d.id}" title="Moves Pipeline status to Passed">No</button>
+            <button type="button" class="pres-vbtn v-no${p.decision === "no" ? " on" : ""}" aria-pressed="${p.decision === "no"}" data-pres-vote="no" data-id="${d.id}" title="Moves Pipeline status to Axed">No</button>
           </div>
           <div class="pres-card-acts">
             <button type="button" data-open-edit="${idx}">Edit brief</button>
@@ -5624,7 +5624,7 @@ try {
 
     let targetStage = "Reviewing";
     if (nextDec === "yes") targetStage = PRES_ADVANCED_STAGES.has(curStage) ? curStage : "LOI";
-    else if (nextDec === "no") targetStage = "Passed";
+    else if (nextDec === "no") targetStage = "Axed";
     else targetStage = "Reviewing";
 
     if (PRES_ADVANCED_STAGES.has(curStage) && targetStage !== curStage) {
@@ -5647,7 +5647,7 @@ try {
       if (presState.slideOpen) renderPresSlide();
       if (nextDec === "yes") showToast(`Marked Interested — moved to ${targetStage}`);
       else if (nextDec === "maybe") showToast("Marked Maybe — kept in Reviewing");
-      else if (nextDec === "no") showToast("Marked Pass — moved to Passed");
+      else if (nextDec === "no") showToast("Marked Axed — moved to Axed");
       else showToast("Vote cleared — back in Reviewing");
     } catch (err) {
       showToast("Could not save vote: " + err.message, true);
@@ -5873,7 +5873,7 @@ try {
               <strong>Maybe</strong><span>Keep reviewing</span>
             </button>
             <button type="button" class="pslide-vbig v-no${p.decision === "no" ? " on" : ""}" aria-pressed="${p.decision === "no"}" data-pres-vote="no" data-id="${d.id}">
-              <strong>No</strong><span>Moves to Passed</span>
+              <strong>No</strong><span>Moves to Axed</span>
             </button>
           </div>
           <div class="pslide-stage"><span>Pipeline status</span><b>${esc(d.status || "Reviewing")}</b></div>
@@ -6344,17 +6344,17 @@ try {
     const target = String(clientName || "").toLowerCase();
     return cloud.allInq.filter(d => {
       if (target && String(d.client || "").toLowerCase() !== target) return false;
-      if (d.status === "Axed") return false;
       return true;
     });
   }
 
   function cdBuckets(deals) {
+    const isAxed = d => d.status === "Axed" || d.status === "Passed" || presObj(d).decision === "no";
     return {
       review: deals.filter(d => d.status === "Reviewing"),
       yes: deals.filter(d => presObj(d).decision === "yes" || d.status === "LOI" || d.status === "Under contract"),
-      active: deals.filter(d => d.status !== "Passed" && presObj(d).decision !== "no"),
-      passed: deals.filter(d => d.status === "Passed" || presObj(d).decision === "no"),
+      active: deals.filter(d => !isAxed(d)),
+      axed: deals.filter(isAxed),
     };
   }
 
@@ -6442,10 +6442,10 @@ try {
     const dec = presObj(d).decision;
     if (dec === "yes") return `<span class="cd-pill is-yes">Interested</span>`;
     if (dec === "maybe") return `<span class="cd-pill is-maybe">Maybe</span>`;
-    if (dec === "no") return `<span class="cd-pill is-no">Passed</span>`;
+    if (dec === "no") return `<span class="cd-pill is-no">Axed</span>`;
     if (d.status === "Reviewing") return `<span class="cd-pill is-review">Reviewing</span>`;
     if (d.status === "LOI" || d.status === "Under contract") return `<span class="cd-pill is-yes">${esc(d.status)}</span>`;
-    if (d.status === "Passed") return `<span class="cd-pill is-no">Passed</span>`;
+    if (d.status === "Axed" || d.status === "Passed") return `<span class="cd-pill is-no">Axed</span>`;
     return `<span class="cd-pill">${esc(d.status || "Active")}</span>`;
   }
 
@@ -6525,7 +6525,7 @@ try {
             <span>Feedback &amp; questions (synced with advisor)</span>
             <span id="cdSaved-${d.id}" style="font-weight:600;text-transform:none;letter-spacing:0;color:var(--pe)"></span>
           </label>
-          <textarea id="cdNote-${d.id}" class="ic-note" style="min-height:130px" data-cd-note="${d.id}" placeholder="Add a question for the broker call or reason to pass…">${esc(d.notes || "")}</textarea>
+          <textarea id="cdNote-${d.id}" class="ic-note" style="min-height:130px" data-cd-note="${d.id}" placeholder="Add a question for the broker call or reason to axe…">${esc(d.notes || "")}</textarea>
         </div>
         <div class="ic-box">
           <div class="stack-rows">
@@ -6590,7 +6590,7 @@ try {
         <div class="cd-votes" role="group" aria-label="Vote on this deal">
           <button type="button" class="cd-vbtn v-yes" data-cd-vote="yes" data-id="${d.id}" aria-pressed="${p.decision === "yes"}">Yes, Interested</button>
           <button type="button" class="cd-vbtn v-maybe" data-cd-vote="maybe" data-id="${d.id}" aria-pressed="${p.decision === "maybe"}">Maybe</button>
-          <button type="button" class="cd-vbtn v-no" data-cd-vote="no" data-id="${d.id}" aria-pressed="${p.decision === "no"}">Pass</button>
+          <button type="button" class="cd-vbtn v-no" data-cd-vote="no" data-id="${d.id}" aria-pressed="${p.decision === "no"}">Axe</button>
         </div>
         ${cimHref
           ? `<a href="${esc(cimHref)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:600;color:var(--pe);text-decoration:none">CIM ↗</a>`
@@ -6658,7 +6658,7 @@ try {
     if (!cloud.ready) {
       host.innerHTML = `<div class="cd-gate">
         <h1>${cloud.loading ? "Syncing your Deal Desk…" : "Sign in to open Client Desk"}</h1>
-        <p>${cloud.loading ? "Loading your curated deals, SBA models, and presentation briefs." : "Sign in with your account to review curated opportunities, test target offers on the 80/10/10 SBA model, and record Interested, Maybe, or Pass votes."}</p>
+        <p>${cloud.loading ? "Loading your curated deals, SBA models, and presentation briefs." : "Sign in with your account to review curated opportunities, test target offers on the 80/10/10 SBA model, and record Interested, Maybe, or Axe votes."}</p>
         <div class="cd-gate-acts">
           <button type="button" class="primary" id="cdGateSignIn"${cloud.loading ? " disabled" : ""}>${cloud.loading ? "Syncing…" : "Sign in"}</button>
           <button type="button" data-wmode-set="source">Open Source Mode</button>
@@ -6701,7 +6701,7 @@ try {
             <button type="button" class="cd-tab" data-cd-bucket="review" aria-pressed="${cdBucket === "review"}">To Review <span class="ct">${bks.review.length}</span></button>
             <button type="button" class="cd-tab" data-cd-bucket="yes" aria-pressed="${cdBucket === "yes"}">Interested <span class="ct">${bks.yes.length}</span></button>
             <button type="button" class="cd-tab" data-cd-bucket="active" aria-pressed="${cdBucket === "active"}">All Active <span class="ct">${bks.active.length}</span></button>
-            <button type="button" class="cd-tab" data-cd-bucket="passed" aria-pressed="${cdBucket === "passed"}">Passed <span class="ct">${bks.passed.length}</span></button>
+            <button type="button" class="cd-tab" data-cd-bucket="axed" aria-pressed="${cdBucket === "axed"}">Axed <span class="ct">${bks.axed.length}</span></button>
           </div>
           <div class="cd-bar">
             <label class="cd-search">
