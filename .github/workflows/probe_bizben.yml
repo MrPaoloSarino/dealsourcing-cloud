@@ -1,0 +1,71 @@
+name: Probe BizBen (one-off)
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/probe_bizben.yml"]
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install curl_cffi
+      - name: Probe BizBen from GitHub Actions
+        run: |
+          python - <<'PY'
+          import json, re, sys
+          from curl_cffi import requests as http
+
+          BLOCK = ("just a moment", "cf-chl", "challenge-platform", "attention required", "access denied", "aws waf")
+          URLS = [
+              ("robots", "https://www.bizben.com/robots.txt"),
+              ("sitemap", "https://www.bizben.com/business-for-sale/sitemap-active.xml"),
+              ("ca_p1", "https://www.bizben.com/business-for-sale/california-state-ca"),
+              ("ca_p2", "https://www.bizben.com/business-for-sale/california-state-ca?page=2"),
+              ("tx_p1", "https://www.bizben.com/business-for-sale/texas-state-tx"),
+          ]
+
+          def extract_next_f(html):
+              out, pos, needle = [], 0, 'self.__next_f.push([1,"'
+              while True:
+                  i = html.find(needle, pos)
+                  if i == -1:
+                      break
+                  j = i + len(needle)
+                  try:
+                      s, end = json.JSONDecoder().raw_decode(html, j - 1)
+                      out.append(s)
+                      pos = end
+                  except Exception:
+                      pos = j + 1
+              return "".join(out)
+
+          s = http.Session()
+          ok = True
+          for name, url in URLS:
+              r = s.get(url, impersonate="chrome", timeout=20, allow_redirects=True)
+              txt = r.text or ""
+              low = txt.lower()
+              blocked = r.status_code != 200 or any(b in low for b in BLOCK)
+              extra = ""
+              if name == "sitemap":
+                  extra = f"locs={len(re.findall(r'<loc>', txt))}"
+              elif name in ("ca_p1", "ca_p2", "tx_p1"):
+                  nf = extract_next_f(txt)
+                  idx = nf.find('"categoryPageResult":{')
+                  if idx != -1:
+                      obj, _ = json.JSONDecoder().raw_decode(nf, nf.find("{", idx))
+                      extra = f"cards={len(obj.get('results', []))} itemCount={obj.get('itemCount')} pageCount={obj.get('pageCount')}"
+                  else:
+                      extra = "NO categoryPageResult"
+                      blocked = True
+              print(f"{name:10s} HTTP {r.status_code} {len(txt):7d}B blocked={blocked} {extra}", flush=True)
+              if blocked:
+                  ok = False
+          sys.exit(0 if ok else 1)
+          PY
