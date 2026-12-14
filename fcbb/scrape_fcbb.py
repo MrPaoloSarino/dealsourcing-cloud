@@ -51,6 +51,11 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 BLOCK_MARKERS = ("just a moment", "cf-chl", "attention required", "access denied", "captcha")
+# FCBB's own dummy/test listings (e.g. ".../land-las-vegas-nevada-test-sample-business-do-not-place-inquiry....-101-23358").
+# The "...." in that URL is refused by the site's firewall, which used to stop every run as "blocked".
+SKIP_URL_MARKERS = ("test-sample", "do-not-place-inquiry")
+# Stop the crawl only after this many refused pages in a row; a single refused page is skipped.
+MAX_BLOCKED_IN_ROW = 3
 FIELDS = ["source", "kind", "url", "title", "asking_price", "cash_flow", "ebitda", "revenue",
           "location", "category", "page", "card_text", "status"]
 
@@ -497,7 +502,11 @@ def main() -> int:
 
     locs = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", xml)
     live_urls = sorted(
-        {u for u in locs if u.startswith(PREFIX) and "/es/" not in u},
+        {
+            u for u in locs
+            if u.startswith(PREFIX) and "/es/" not in u
+            and not any(mk in u.lower() for mk in SKIP_URL_MARKERS)
+        },
         key=listing_sort_key,
         reverse=True,
     )
@@ -543,6 +552,8 @@ def main() -> int:
             rows[u] = c
 
     fetched = 0
+    blocked_in_row = 0
+    summary["blocked_pages_skipped"] = []
     for idx, u in enumerate(live_urls, 1):
         if u not in to_fetch:
             continue
@@ -560,9 +571,17 @@ def main() -> int:
             "new": 1 if (parsed and u not in cached) else 0,
         })
         if blocked:
-            summary["blocked"] = True
-            print(f"!! Blocked at #{fetched} ({u}) HTTP {st_code} — stopping.", flush=True)
-            break
+            blocked_in_row += 1
+            if blocked_in_row >= MAX_BLOCKED_IN_ROW:
+                summary["blocked"] = True
+                print(f"!! Blocked {blocked_in_row} pages in a row, last #{fetched} ({u}) HTTP {st_code} — stopping.", flush=True)
+                break
+            summary["blocked_pages_skipped"].append(u[len(PREFIX):])
+            if u in cached:
+                rows[u] = cached[u]
+            print(f"[{fetched:3d}/{len(to_fetch)}] HTTP {st_code} refused — skipping this page {u[len(PREFIX):][:60]}", flush=True)
+            continue
+        blocked_in_row = 0
         if parsed:
             rows[u] = parsed
             print(
@@ -612,6 +631,8 @@ def main() -> int:
         with open(step, "a", encoding="utf-8") as f:
             f.write("## FCBB sweep\n\n")
             f.write(f"- Blocked: **{summary['blocked']}**\n")
+            if summary.get("blocked_pages_skipped"):
+                f.write(f"- Single refused pages skipped: {len(summary['blocked_pages_skipped'])}\n")
             f.write(f"- Detail pages fetched this run: **{fetched}** (new: {len(new_urls)}, full: {is_full})\n")
             f.write(f"- Active listings published: **{summary['listings'] - sold_marked}** of {summary['site_total']} in sitemap "
                     f"(price: {summary['with_price']}, cash flow: {summary['with_cash_flow']}, state resolved: {summary['with_state_hint']})\n")
