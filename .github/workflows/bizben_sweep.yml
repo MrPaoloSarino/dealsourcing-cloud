@@ -1,0 +1,65 @@
+name: BizBen sweep
+
+on:
+  schedule:
+    - cron: "3 1-23/6 * * *"   # every 6 hours (Manila 9:03am, 3:03pm, 9:03pm, 3:03am): full nationwide crawl, ~8 min
+  workflow_dispatch:
+    inputs:
+      states:
+        description: "US states to crawl (quick test). 0 = all 51"
+        required: false
+        default: "0"
+      max_pages:
+        description: "Max pages per state (quick test). 0 = all"
+        required: false
+        default: "0"
+  push:
+    branches: [main]
+    paths: ["bizben/**", ".github/workflows/bizben_sweep.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bizben-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PUBLISH_ARGS: >-
+        out_bizben/listings.csv --data docs/data/bizben.json
+        --prefix https://www.bizben.com/business-for-sale/ --label BizBen
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Scrape BizBen (saves progress every 40 pages)
+        run: >
+          python bizben/scrape_bizben.py
+          --states "${{ github.event.inputs.states || '0' }}"
+          --max-pages "${{ github.event.inputs.max_pages || '0' }}"
+          --checkpoint-every 40
+          --checkpoint-cmd "bash scripts/save_data.sh 'BizBen data (crawl in progress)' $PUBLISH_ARGS"
+
+      - name: Save final data to the deal screen
+        if: always()
+        run: |
+          [ -f out_bizben/listings.csv ] || { echo "No results file (blocked or empty run); data unchanged"; exit 0; }
+          bash scripts/save_data.sh "Update BizBen data" $PUBLISH_ARGS
+
+      - name: Upload run files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bizben-results
+          path: out_bizben/
+          retention-days: 7
