@@ -1,7 +1,7 @@
 # DealSourcing Cloud — Master File
 
 Full context for any AI assistant or developer picking up this project. Read this first.
-Last updated: 2026-12-04 (after adding Tab 3 Cloud Pipeline & two-way cloud sync).
+Last updated: 2026-12-15 (client-side Hide axed, Drive links, edit-deal API).
 
 > **Privacy rule (hard):** this repository is **public**. Never commit client names, buy-box
 > criteria, inquiry/pipeline data, or any credentials. Client buy-boxes live only in the
@@ -376,4 +376,5 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
 | 2026-12-08 | Sunbelt re-probed from Actions (one-off workflow, deleted after): main site and office sites all open, no block. |
 | 2026-12-08 | **Sunbelt added** as fifth source: first full crawl 1,253 of the site's 1,356 listings (137 pages, ~17 min, 0 blocked); price 94%, cash flow 71%, revenue 82%, US state 85% (rest Canada or Confidential), industry 99%. Screen keys Sunbelt rows `sunbelt:<listing number>`. Not yet: Deal Capture extension keys and an SQL to link past Sunbelt inquiries. |
 | 2026-12-15 | **BizBen added** as sixth source: probed from GitHub Actions (HTTP 200 on sitemap & state pages, 0 blocked); plain-HTTP Next.js RSC JSON scraper walks all 51 US states (~162 pages, ~5,300 active listings, full crawl every 6 h), skips wanted/lease/CRE ads, maps `In Contract` to `under_contract`. Screen + Deal Capture extension key BizBen rows `bizben:<post id>` (and Sunbelt rows `sunbelt:<id>`). |
+| 2026-12-15 | **Client side + edit API:** Client Desk and Presentation get a "Hide axed" option (on by default, saved in `dealscreen-hide-axed-client`; the Axed tab / No filter still list them, and a "N axed deals hidden · Show them" line appears). Clickable Google Drive icon (folder icon for other links) wherever a deal has `presentation.cim_url`: Tab 1 rows + IC tearsheet (current client's deal first, else any client's), Pipeline rows, Presentation cards/slide/PDF, Client Desk rows + tearsheet. Fixed masthead client tabs and Client Desk tabs turning white on hover. New edit API: script API `ds_edit_deal` / `ds_list_deals` (SQL `14_edit_deal_api.sql` on the PC, `ds_api.py edit` / `deals`) and `window.DealSourcingAPI.editDeal` / `listDeals` (v1.3.0). See `docs/API.md` section 3b. |
 | 2026-12-04 | **Tab 3 Cloud Pipeline & two-way sync:** added full inquiry tracker inside `docs/app.html` (all 9 statuses, 4 KPI cards, inline editing, 7+ day follow-up flags, "+ Add a deal" with duplicate checks & live auto-fill, "IC Model →" jump to Tab 1, profile lock support, CSV/Excel export) plus two-way cloud sync for IC tearsheet notes and buy-box edits. Verified via headless Playwright against all 4 real datasets. |

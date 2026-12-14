@@ -112,6 +112,38 @@ For custom queries, filters, or updates, you can also call PostgREST directly:
 
 ---
 
+## 3b. Editing deals
+
+Two ways to change an existing deal (an inquiry) without opening the Pipeline tab. Both only edit:
+they never create or delete a deal, and only the fields you send change (`null` or `""` clears one;
+`status` can't be cleared).
+
+Fields: `title, status, inquiry_date, price, sde, revenue, ebitda, location, notes, source_site,
+append_notes` (adds a line under the notes), `drive_url` (Google Drive / CIM folder link; alias `cim_url`),
+`description, highlights, risks, year_founded, employees, real_estate, reason_for_selling` (the
+Presentation brief) and `decision` (`"yes"`, `"maybe"`, `"no"` or `null`). Money accepts `1200000`,
+`"1.2m"` or `"450k"`. When `drive_url` is set, the deal screen shows a clickable Drive icon on that deal
+(Tab 1 rows and tearsheet, Pipeline, Presentation and the Client Desk).
+
+**From a script (API key, no browser):** `POST /rest/v1/rpc/ds_edit_deal` and `ds_list_deals`, part of
+the key-based script API. Setup SQL and the Python client live in the private desktop repo
+(`backups/cloud_setup/14_edit_deal_api.sql`, `api_client/ds_api.py`, see `api_client/README.md` there).
+```json
+{ "p_api_key": "dsk_live_...", "p_client": "Client A", "p_id": 2412,
+  "p_changes": { "status": "Info received", "drive_url": "https://drive.google.com/drive/folders/..." },
+  "p_dry_run": true }
+```
+
+**From the open deal screen (signed in):** `window.DealSourcingAPI` (v1.3.0)
+```js
+const { items } = DealSourcingAPI.listDeals({ client: "Client A", status: "NDA sent", hasDrive: false });
+await DealSourcingAPI.editDeal({ id: items[0].id, drive_url: "https://drive.google.com/drive/folders/...", dryRun: true });
+await DealSourcingAPI.editDeal({ client: "Client A", link: "https://...", append_notes: "Broker call Fri" });
+```
+Both return `{ ok, action: "updated" | "unchanged" | "would_update", changed: [...], ... }`.
+
+---
+
 ## 4. Public Scraped Listing Feeds (No Auth Required)
 
 Each source publishes a compact JSON file (`{ meta, fields, rows }`):

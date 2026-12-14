@@ -1233,6 +1233,31 @@ try {
   .pres-links-line a { color: var(--pe); text-decoration: none; font-weight: 500; }
   .pres-links-line a:hover { text-decoration: underline; }
 
+  /* Google Drive / CIM folder link: shown only when a deal has a folder link */
+  .drive-link {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none;
+    height: 22px; min-width: 22px; padding: 0 3px; border-radius: var(--r-s);
+    color: var(--pe); text-decoration: none; font-size: 12px; font-weight: 600; line-height: 1; vertical-align: middle;
+    transition: background .12s;
+  }
+  .drive-link:hover { background: var(--pe-soft); text-decoration: none; }
+  .drive-link.has-text { padding: 0 7px 0 4px; }
+  .drive-link .drive-ic { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+  .drive-link.boxed { height: 34px; min-width: 34px; border: 1px solid var(--line); background: var(--panel); }
+  .drive-link.boxed:hover { background: var(--pe-tint); border-color: var(--pe); }
+  .drive-link.boxed .drive-ic { width: 17px; height: 17px; }
+  .cd-row-biz strong .drive-link { margin-left: 4px; height: 20px; min-width: 20px; }
+  .meta .drive-link { height: 18px; min-width: 18px; padding: 0 2px; }
+  .meta .drive-link .drive-ic { width: 14px; height: 14px; }
+  .cd-foot-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .cd-foot-links > a:not(.drive-link) { font-size: 12.5px; font-weight: 600; color: var(--pe); text-decoration: none; }
+  .cd-bar .cd-search { flex: 1 1 auto; min-width: 0; }
+  .cd-bar .check-pill, .pres-toolbar .check-pill { flex: none; white-space: nowrap; }
+  .cd-bar .check-pill { height: 36px; border-radius: 7px; }
+  .cd-axed-note { padding: 8px 20px; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--line-2); }
+  .cd-axed-note button { height: auto; padding: 0; border: 0; background: none; color: var(--pe); font-size: 11.5px; font-weight: 600; }
+  .cd-axed-note button:hover:not(:disabled) { background: none; text-decoration: underline; }
+
   .pres-nums {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
     padding: 9px 12px; background: var(--wash); border: 1px solid var(--line-2); border-radius: var(--r-s);
@@ -1831,7 +1856,8 @@ try {
     display: inline-flex; align-items: center; gap: 7px;
     border-bottom: 3px solid transparent; margin-bottom: -2px;
   }
-  .client-tab:hover { background: none; color: #FFFFFF; }
+  .client-tab:hover, .client-tab:hover:not(:disabled) { background: none; border-color: transparent; color: #FFFFFF; }
+  .client-tab[aria-selected="true"]:hover:not(:disabled) { border-bottom-color: var(--gold-bright); }
   .client-tab[aria-selected="true"] { color: #FFFFFF; border-bottom-color: var(--gold-bright); font-weight: 600; }
   .client-tab[aria-selected="true"] svg { color: var(--gold-bright); }
   .client-tab .c-ct {
@@ -1914,7 +1940,14 @@ try {
     display: inline-flex; align-items: center; gap: 7px;
     border-bottom: 3px solid transparent; margin-bottom: -1px;
   }
-  .cd-tab:hover { background: none; color: var(--ink); }
+  .cd-tab:hover, .cd-tab:hover:not(:disabled) { background: none; border-color: transparent; color: var(--ink); }
+  .cd-tab[aria-pressed="true"]:hover:not(:disabled) { border-bottom-color: var(--pe); }
+  .cd-tab { flex: none; }
+  @media (max-width: 820px) {
+    .cd-tabs { gap: 14px; padding: 0 14px; }
+    .cd-bar { padding: 10px 14px; }
+    .cd-axed-note { padding: 7px 14px; }
+  }
   .cd-tab[aria-pressed="true"] { color: var(--pe); border-bottom-color: var(--pe); }
   .cd-tab .ct { font-size: 11.5px; padding: 1px 7px; border-radius: 6px; background: var(--line-2); color: var(--ink-2); }
   .cd-tab[aria-pressed="true"] .ct { background: var(--pe-soft); color: var(--pe); }
@@ -2576,6 +2609,7 @@ try {
         <button type="button" class="pres-pill is-maybe" data-dec="maybe">Maybe <span class="ct" id="prCtMaybe">0</span></button>
         <button type="button" class="pres-pill is-no" data-dec="no">No <span class="ct" id="prCtNo">0</span></button>
       </div>
+      <label class="check-pill" title="Leave out deals voted No (open the No filter to see them)"><input type="checkbox" id="presHideAxed"> Hide axed</label>
 
       <div class="search-wrap">
         <input type="search" id="presQ" placeholder="Search title, location, description, or notes…" aria-label="Search presented deals">
@@ -3411,6 +3445,7 @@ try {
       const dcur = dobj?.s || "";
       const others = othersFor(r.key, client);
       const hasNote = !!(triage.notes[r.key] || "").trim();
+      const drv = driveForListing(r.key, client);
       const rowCls = [r.key === selectedKey ? "selected" : "", dcur === "axed" ? "is-passed" : ""].filter(Boolean).join(" ");
       const who = client ? ` for ${esc(client)}` : "";
       return `
@@ -3430,6 +3465,7 @@ try {
             ${dcur ? `<span class="tag ${dcur === "accepted" ? "acc" : "axed"}" title="${esc(client)}${dobj.d ? " · " + esc(dobj.d) : ""}">${esc(decLabel(dobj))}${dobj.d ? " " + esc(shortDate(dobj.d)) : ""}</span>` : ""}
             ${others.length ? `<span class="others" title="${esc(others.map(o => `${o.client}: ${o.s === "accepted" ? "Accepted" : "Axed"} ${shortDate(o.d)}`).join("\n"))}">Also: ${others.map(o => `${esc(firstName(o.client))} ${o.s === "accepted" ? "✓" : "✕"}`).join(", ")}</span>` : ""}
             ${hasNote ? '<span class="note-ind" title="Has personal note">● Note</span>' : ""}
+            ${drv ? driveLinkHtml(drv.url, { who: drv.client && drv.client !== client ? drv.client : "" }) : ""}
           </div>
           ${r.category ? `<div class="cat">${esc(r.category)}</div>` : ""}
           ${why ? `<div class="why">${why}</div>` : ""}
@@ -3505,6 +3541,7 @@ try {
     const dcur = decisionMap(client)[r.key] || null;
     const allDec = Object.entries(decisions).filter(([, mm]) => mm && mm[r.key]).map(([c, mm]) => ({ client: c, ...mm[r.key] }));
     const curCloudInq = (cloud.ready && client) ? (cloud.inq.get(client)?.get(r.key) || null) : null;
+    const icDrive = driveForListing(r.key, client);
     const note = (curCloudInq && curCloudInq.notes != null) ? curCloudInq.notes : (triage.notes[r.key] || "");
     const hasNote = !!note.trim();
 
@@ -3605,6 +3642,7 @@ try {
       <div class="ic-foot">
         <button type="button" id="icStarBtn" class="${dcur?.s === "accepted" ? "on" : ""}"${client ? "" : " disabled"} title="${client ? `Accept (sourced / inquired) for ${esc(client)} (A)` : "Add or pick a client first"}">${dcur?.s === "accepted" ? "↺ Undo accept" : "✓ Accept"}<kbd>A</kbd></button>
         <button type="button" id="icPassBtn" class="${dcur?.s === "axed" ? "on" : ""}"${client ? "" : " disabled"} title="${client ? `Axe for ${esc(client)} (X)` : "Add or pick a client first"}">${dcur?.s === "axed" ? "↺ Undo axe" : "✕ Axe"}<kbd>X</kbd></button>
+        ${icDrive ? driveLinkHtml(icDrive.url, { cls: "boxed", who: icDrive.client && icDrive.client !== client ? icDrive.client : "" }) : ""}
         <a class="btn-open" href="${esc(r.url)}" target="_blank" rel="noopener">Open Listing ↗</a>
       </div>`;
 
@@ -3855,7 +3893,7 @@ try {
   const AXED_STATUSES = new Set(["Axed", "Passed"]);
   const INQ_SELECT_BASE = "id,client_id,listing_key,link,title,inquiry_date,price,sde,revenue,ebitda,location,status,notes,source_site,updated_at";
   const INQ_SELECT_PRES = INQ_SELECT_BASE + ",presentation";
-  const cloud = { session: null, ready: false, loading: false, hasPresCol: true, clients: new Map(), allClients: new Map(), inq: new Map(), allInq: [], byId: new Map(), undo: {} };
+  const cloud = { session: null, ready: false, loading: false, hasPresCol: true, clients: new Map(), allClients: new Map(), inq: new Map(), driveByKey: new Map(), allInq: [], byId: new Map(), undo: {} };
   let presLocalCache = {};
   try { presLocalCache = JSON.parse(localStorage.getItem("dealscreen-pres-local") || "{}") || {}; } catch { presLocalCache = {}; }
   const savePresLocal = () => { try { localStorage.setItem("dealscreen-pres-local", JSON.stringify(presLocalCache)); } catch {} };
@@ -3980,10 +4018,15 @@ try {
 
   function rebuildCloudInqMap() {
     cloud.inq = new Map();
+    cloud.driveByKey = new Map();
     for (const r of cloud.allInq) {
       if (!r.listing_key) continue;
       const c = cloud.clients.get(r.client_id);
       if (c) putInq(c.name, r);
+      if (!cloud.driveByKey.has(r.listing_key)) {
+        const url = driveUrlOf(r);
+        if (url) cloud.driveByKey.set(r.listing_key, { url, client: r.client || "" });
+      }
     }
   }
 
@@ -4536,6 +4579,7 @@ try {
           <div class="p-sub">
             <span>${esc(d.source_site || (isWeb ? siteOfUrl(d.link) : "Off-market"))}</span>
             ${openUrl ? `<a href="${esc(openUrl)}" target="_blank" rel="noopener">open ↗</a>` : ""}
+            ${driveLinkHtml(driveUrlOf(d))}
             ${hasLive ? `<button type="button" class="p-jump" data-pjump="${esc(d.listing_key)}" title="Open in Tab 1 with IC tearsheet">IC Model →</button>` : ""}
           </div>
         </td>
@@ -5223,7 +5267,13 @@ try {
     editMode: false,
     noteTimers: new Map(),
     pendingNotes: new Map(),
+    // Client side: leave axed deals out of the lists (shared by Client Desk and Presentation). On by default.
+    hideAxed: lsGet("dealscreen-hide-axed-client", true) !== false,
   };
+  function setClientHideAxed(on) {
+    presState.hideAxed = !!on;
+    lsSet("dealscreen-hide-axed-client", presState.hideAxed);
+  }
 
   function presObj(d) {
     const p = (d && typeof d.presentation === "object" && d.presentation !== null) ? d.presentation : {};
@@ -5249,6 +5299,35 @@ try {
       const u = new URL(s);
       return (u.protocol === "http:" || u.protocol === "https:") ? u.href : "";
     } catch { return ""; }
+  }
+
+  /* Google Drive / CIM folder link (inquiries.presentation.cim_url). Shown only when a link exists. */
+  const DRIVE_ICON_PATH = "M8.5 4h7l6.5 11-3.5 5.5h-13L2 15z M8.5 4 15 15h7 M5.5 20.5 12 9.5 M2 15h13";
+  const FOLDER_ICON_PATH = "M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
+  function isDriveUrl(href) {
+    try { return /(^|\.)(drive|docs)\.google\.com$/i.test(new URL(href).hostname); } catch { return false; }
+  }
+  function driveUrlOf(d) {
+    const p = d && d.presentation;
+    return (p && typeof p === "object") ? safeHref(p.cim_url) : "";
+  }
+  /** opts.text: true = "Google Drive" / "CIM folder", a string = that text, empty = icon only. */
+  function driveLinkHtml(raw, opts = {}) {
+    const href = safeHref(raw);
+    if (!href) return "";
+    const drive = isDriveUrl(href);
+    const label = (drive ? "Open Google Drive folder" : "Open CIM / data room folder") + (opts.who ? ` (${opts.who})` : "");
+    const text = opts.text === true ? (drive ? "Google Drive" : "CIM folder") : (opts.text || "");
+    const cls = ["drive-link", text ? "has-text" : "", opts.cls || ""].filter(Boolean).join(" ");
+    return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(label)}" aria-label="${esc(label)}"><svg class="drive-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${drive ? DRIVE_ICON_PATH : FOLDER_ICON_PATH}"/></svg>${text ? `<span>${esc(text)}</span>` : ""}</a>`;
+  }
+  /** Drive link for a Tab 1 listing: the current client's inquiry first, then any client's. */
+  function driveForListing(key, client) {
+    if (!cloud.ready || !key) return null;
+    const own = client ? cloud.inq.get(client)?.get(key) : null;
+    const ownUrl = own ? driveUrlOf(own) : "";
+    if (ownUrl) return { url: ownUrl, client };
+    return cloud.driveByKey?.get(key) || null;
   }
 
   function presDescriptionFor(d) {
@@ -5380,11 +5459,12 @@ try {
       if (dec === "yes" || dec === "maybe" || dec === "no") counts[dec]++;
       else counts.pending++;
     }
+    if (presState.hideAxed) counts.all -= counts.no;
     const items = scoped.filter(d => {
       const dec = presObj(d).decision;
       if (presState.filter === "pending") return dec === "";
       if (presState.filter === "yes" || presState.filter === "maybe" || presState.filter === "no") return dec === presState.filter;
-      return true;
+      return !(presState.hideAxed && dec === "no");
     });
     items.sort((a, b) => {
       const da = PRES_DEC_ORDER[presObj(a).decision] ?? 4;
@@ -5415,6 +5495,7 @@ try {
     }
     $("presGate").hidden = true;
     $("presBody").hidden = false;
+    if ($("presHideAxed")) $("presHideAxed").checked = presState.hideAxed;
     $("presSchemaNote").hidden = cloud.hasPresCol;
     buildPresSelects();
 
@@ -5485,7 +5566,7 @@ try {
         <div class="pres-links-line">
           ${d.source_site ? `<span>Source: ${esc(d.source_site)}</span>` : ""}
           ${listHref ? `<a href="${esc(listHref)}" target="_blank" rel="noopener">Open listing</a>` : ""}
-          ${cimHref ? `<a href="${esc(cimHref)}" target="_blank" rel="noopener">Open CIM folder</a>` : ""}
+          ${driveLinkHtml(cimHref, { text: true })}
         </div>
 
         <div class="pres-nums">
@@ -5791,7 +5872,7 @@ try {
         <div class="pres-links-line" style="margin-top:0;">
           ${d.source_site ? `<span>Source: <strong style="color:var(--ink);">${esc(d.source_site)}</strong></span>` : ""}
           ${listHref ? `<a href="${esc(listHref)}" target="_blank" rel="noopener">Open listing</a>` : ""}
-          ${cimHref ? `<a href="${esc(cimHref)}" target="_blank" rel="noopener">Open CIM folder</a>` : ""}
+          ${driveLinkHtml(cimHref, { text: true })}
           ${d.inquiry_date ? `<span>Inquired ${esc(d.inquiry_date)}</span>` : ""}
         </div>
       </div>
@@ -6088,7 +6169,7 @@ try {
           <div class="pp-notes"><strong>Notes:</strong> ${d.notes && d.notes.trim() ? esc(d.notes.trim()) : '<span style="color:#5C6F65;">No notes recorded.</span>'}</div>
           <div class="pp-links">
             ${listHref ? `<div>Listing: ${esc(listHref)}</div>` : ""}
-            ${cimHref ? `<div>CIM / Folder: ${esc(cimHref)}</div>` : ""}
+            ${cimHref ? `<div>${isDriveUrl(cimHref) ? "Google Drive folder" : "CIM / Folder"}: <a href="${esc(cimHref)}">${esc(cimHref)}</a></div>` : ""}
           </div>
         </section>`;
       }).join("")}
@@ -6352,13 +6433,15 @@ try {
     });
   }
 
+  const cdIsAxed = d => d.status === "Axed" || d.status === "Passed" || presObj(d).decision === "no";
   function cdBuckets(deals) {
-    const isAxed = d => d.status === "Axed" || d.status === "Passed" || presObj(d).decision === "no";
+    const hide = presState.hideAxed;
+    const keep = d => !(hide && cdIsAxed(d));
     return {
-      review: deals.filter(d => d.status === "Reviewing"),
-      yes: deals.filter(d => presObj(d).decision === "yes" || d.status === "LOI" || d.status === "Under contract"),
-      active: deals.filter(d => !isAxed(d)),
-      axed: deals.filter(isAxed),
+      review: deals.filter(d => d.status === "Reviewing" && keep(d)),
+      yes: deals.filter(d => (presObj(d).decision === "yes" || d.status === "LOI" || d.status === "Under contract") && keep(d)),
+      active: deals.filter(d => !cdIsAxed(d)),
+      axed: deals.filter(cdIsAxed),
     };
   }
 
@@ -6535,7 +6618,7 @@ try {
           <div class="stack-rows">
             <div class="srow"><span>Pipeline Stage</span><strong>${esc(d.status || "Active")}</strong></div>
             ${d.inquiry_date ? `<div class="srow"><span>Inquired On</span><strong>${esc(d.inquiry_date)}</strong></div>` : ""}
-            ${cimHref ? `<div class="srow"><span>CIM / Data Room</span><strong><a href="${esc(cimHref)}" target="_blank" rel="noopener" style="color:var(--pe)">Open Folder ↗</a></strong></div>` : ""}
+            ${cimHref ? `<div class="srow"><span>${isDriveUrl(cimHref) ? "Google Drive folder" : "CIM / Data Room"}</span><strong>${driveLinkHtml(cimHref, { text: "Open folder" })}</strong></div>` : ""}
             ${listHref ? `<div class="srow"><span>Source Listing</span><strong><a href="${esc(listHref)}" target="_blank" rel="noopener" style="color:var(--pe)">View Listing ↗</a></strong></div>` : ""}
           </div>
         </div>`;
@@ -6596,9 +6679,10 @@ try {
           <button type="button" class="cd-vbtn v-maybe" data-cd-vote="maybe" data-id="${d.id}" aria-pressed="${p.decision === "maybe"}">Maybe</button>
           <button type="button" class="cd-vbtn v-no" data-cd-vote="no" data-id="${d.id}" aria-pressed="${p.decision === "no"}">Axe</button>
         </div>
-        ${cimHref
-          ? `<a href="${esc(cimHref)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:600;color:var(--pe);text-decoration:none">CIM ↗</a>`
-          : (listHref ? `<a href="${esc(listHref)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:600;color:var(--pe);text-decoration:none">Listing ↗</a>` : "")}
+        <div class="cd-foot-links">
+          ${driveLinkHtml(cimHref, { text: true })}
+          ${listHref ? `<a href="${esc(listHref)}" target="_blank" rel="noopener">Listing ↗</a>` : ""}
+        </div>
       </div>`;
   }
 
@@ -6680,6 +6764,12 @@ try {
     if (cdBucket === "review" && !bks.review.length && bks.active.length) cdBucket = "active";
 
     const q = cdQuery.trim().toLowerCase();
+    let hiddenAxed = 0;
+    if (presState.hideAxed && (cdBucket === "review" || cdBucket === "yes")) {
+      hiddenAxed = allDeals.filter(d => cdIsAxed(d) && (cdBucket === "review"
+        ? d.status === "Reviewing"
+        : (presObj(d).decision === "yes" || d.status === "LOI" || d.status === "Under contract"))).length;
+    }
     const rowsList = (bks[cdBucket] || []).filter(d => {
       if (!q) return true;
       return [d.title, d.location, d.source_site, d.notes, d.status].join(" ").toLowerCase().includes(q);
@@ -6712,7 +6802,9 @@ try {
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5"/></svg>
               <input type="search" id="cdSearch" placeholder="Search your deals, locations, notes…" value="${esc(cdQuery)}">
             </label>
+            <label class="check-pill" title="Leave axed deals out of To Review and Interested (the Axed tab still lists them)"><input type="checkbox" id="cdHideAxed"${presState.hideAxed ? " checked" : ""}> Hide axed</label>
           </div>
+          ${hiddenAxed ? `<div class="cd-axed-note" aria-live="polite">${hiddenAxed} axed deal${hiddenAxed === 1 ? "" : "s"} hidden. <button type="button" id="cdShowAxedBtn">Show them</button></div>` : ""}
           <div class="cd-list-wrap">
             ${rowsList.length ? `<table class="cd-table">
               <thead><tr><th>Business</th><th>Asking</th><th>Cash Flow</th><th>Multiple</th><th>Status</th></tr></thead>
@@ -6720,7 +6812,7 @@ try {
                 ${rowsList.map(d => {
                   const dm = presMetricsFor(d);
                   return `<tr data-cd-select="${d.id}" class="${sel && sel.id === d.id ? "selected" : ""}">
-                    <td><div class="cd-row-biz">${cdSectorHtml(d.title)}<div><strong>${esc(d.title || d.link || "Untitled deal")}</strong><small>${[d.location, d.source_site].filter(Boolean).map(esc).join(" · ") || "Confidential"}</small></div></div></td>
+                    <td><div class="cd-row-biz">${cdSectorHtml(d.title)}<div><strong>${esc(d.title || d.link || "Untitled deal")}${driveLinkHtml(driveUrlOf(d))}</strong><small>${[d.location, d.source_site].filter(Boolean).map(esc).join(" · ") || "Confidential"}</small></div></div></td>
                     <td data-lbl="Asking">${moneyFull(dm.price || null)}</td>
                     <td data-lbl="Cash Flow">${moneyFull(dm.profit || null)}</td>
                     <td data-lbl="Multiple">${dm.mult != null ? dm.mult.toFixed(2) + "×" : "—"}</td>
@@ -6781,6 +6873,14 @@ try {
 
   // Client Access & Workspace Mode Event Wiring
   document.addEventListener("click", e => {
+    if (e.target.closest("a.drive-link")) return;   // folder links open in a new tab; don't select the row
+    if (e.target.closest("#cdShowAxedBtn")) {
+      setClientHideAxed(false);
+      renderClientDesk();
+      if (cloud.ready) renderPres(false);
+      showToast("Showing axed deals");
+      return;
+    }
     const wm = e.target.closest("[data-wmode-set]");
     if (wm) {
       setWorkspaceMode(wm.dataset.wmodeSet, true);
@@ -6885,6 +6985,13 @@ try {
   });
 
   document.addEventListener("change", e => {
+    if (e.target.id === "cdHideAxed" || e.target.id === "presHideAxed") {
+      setClientHideAxed(e.target.checked);
+      if (workspaceMode === "client" && clientTab !== "pres") renderClientDesk();
+      if (cloud.ready) renderPres(false);
+      showToast(presState.hideAxed ? "Axed deals hidden" : "Showing axed deals");
+      return;
+    }
     if (e.target.id === "cdClientSel") {
       cdClientName = e.target.value;
       try { localStorage.setItem("dealscreen-client-portal-client", cdClientName); } catch {}
@@ -6925,7 +7032,7 @@ try {
   }
 
   window.DealSourcingAPI = {
-    version: "1.2.0",
+    version: "1.3.0",
 
     /** Wait until listings (and cloud session, if signed in) finish loading. */
     async ready(timeoutMs = 15000) {
@@ -7152,6 +7259,118 @@ try {
         ebitda: opts.ebitda ?? null,
         notes: opts.reason || opts.notes || "404 / listing unavailable",
       });
+    },
+
+    /**
+     * One client's deals from the loaded cloud pipeline, newest first, with id and driveUrl.
+     * listDeals({ client, status, search, hasDrive, limit, offset })
+     */
+    listDeals({ client = null, status = null, search = null, hasDrive = null, limit = 100, offset = 0 } = {}) {
+      if (!cloud.ready) throw new Error("Sign in first.");
+      const target = resolveWriteClient(client).toLowerCase();
+      const q = String(search || "").trim().toLowerCase();
+      const st = String(status || "").trim().toLowerCase();
+      const all = cloud.allInq.filter(d => {
+        if (String(d.client || "").toLowerCase() !== target) return false;
+        if (st && String(d.status || "").toLowerCase() !== st) return false;
+        if (q && ![d.title, d.location, d.notes, d.link].join(" ").toLowerCase().includes(q)) return false;
+        if (hasDrive != null && !!driveUrlOf(d) !== !!hasDrive) return false;
+        return true;
+      });
+      const lim = Math.max(1, Math.min(+limit || 100, 500)), off = Math.max(0, +offset || 0);
+      return {
+        client: resolveWriteClient(client),
+        total: all.length,
+        items: all.slice(off, off + lim).map(d => ({ ...d, drive_url: driveUrlOf(d) || null, decision: presObj(d).decision || null })),
+      };
+    },
+
+    /**
+     * Edit ONE existing deal (same fields as the script API's ds_edit_deal). Never creates or deletes.
+     * editDeal({ id } or { client, link }, ...changes, dryRun })
+     *   changes: title, status, inquiry_date, price, sde, revenue, ebitda, location, notes, source_site,
+     *            append_notes, drive_url (or cim_url), description, highlights, risks, year_founded,
+     *            employees, real_estate, reason_for_selling, decision ("yes" | "maybe" | "no" | null).
+     *   null or "" clears a field (status can't be cleared).
+     */
+    async editDeal({ id = null, client = null, link = null, dryRun = false, ...changes } = {}) {
+      if (!cloud.ready) throw new Error("Sign in first.");
+      const keys = Object.keys(changes);
+      const TEXT = ["title", "location", "notes", "source_site"];
+      const MONEY = ["price", "sde", "revenue", "ebitda"];
+      const BRIEF = ["description", "highlights", "risks", "year_founded", "employees", "real_estate", "reason_for_selling"];
+      const ALLOWED = [...TEXT, "status", "inquiry_date", ...MONEY, "append_notes", "drive_url", "cim_url", ...BRIEF, "decision"];
+      if (!keys.length) throw new Error("Nothing to change. Fields: " + ALLOWED.join(", "));
+      const bad = keys.filter(k => !ALLOWED.includes(k));
+      if (bad.length) throw new Error(`Unknown field(s): ${bad.join(", ")}. Fields you can change: ${ALLOWED.join(", ")}`);
+      if ("drive_url" in changes && "cim_url" in changes) throw new Error("Send drive_url or cim_url, not both.");
+      if ("notes" in changes && "append_notes" in changes) throw new Error("Send notes or append_notes, not both.");
+
+      let cur = null;
+      if (id != null) {
+        cur = cloud.byId.get(+id) || cloud.byId.get(id) || null;
+        if (!cur) throw new Error(`No deal with id ${id}.`);
+        if (client && String(cur.client || "").toLowerCase() !== String(client).toLowerCase()) throw new Error(`Deal ${id} belongs to "${cur.client}", not "${client}".`);
+        if (lockName && String(cur.client || "").toLowerCase() !== lockName.toLowerCase()) throw new Error(`This Chrome profile is locked to "${lockName}".`);
+      } else {
+        if (!link) throw new Error("Give the deal's id or link.");
+        const who = resolveWriteClient(client).toLowerCase();
+        const cl = canonLink(link), lk = listingKeyFromUrl(link);
+        cur = cloud.allInq.find(d => String(d.client || "").toLowerCase() === who
+          && (d.link === link || (cl && d.canon_link === cl) || (lk && d.listing_key === lk))) || null;
+        if (!cur) throw new Error(`No deal for "${resolveWriteClient(client)}" matches this link. Use saveInquiry to add it first.`);
+      }
+
+      const txt = v => (v == null ? null : (String(v).trim() || null));
+      const patch = {};
+      const pres = { ...presObj(cur), ...(cur.presentation && typeof cur.presentation === "object" ? cur.presentation : {}) };
+      const nextPres = { ...pres };
+      for (const k of keys) {
+        const v = changes[k];
+        if (TEXT.includes(k)) patch[k] = txt(v);
+        else if (k === "append_notes") { const t = txt(v); if (t) patch.notes = [txt(cur.notes), t].filter(Boolean).join("\n"); }
+        else if (k === "status") {
+          if (txt(v) == null) throw new Error("status can't be empty.");
+          const s = PIPE_STATUSES.find(x => x.toLowerCase() === String(v || "").trim().toLowerCase());
+          if (!s) throw new Error(`Unknown status "${v ?? ""}". Use one of: ${PIPE_STATUSES.join(", ")}.`);
+          patch.status = s;
+        } else if (k === "inquiry_date") {
+          const t = txt(v);
+          if (t && (!/^\d{4}-\d{2}-\d{2}$/.test(t) || isNaN(Date.parse(t + "T00:00:00Z")))) throw new Error(`inquiry_date must be a date like 2026-12-15 (got ${t}).`);
+          patch.inquiry_date = t;
+        } else if (MONEY.includes(k)) {
+          const t = txt(v);
+          const n = t == null ? null : (typeof v === "number" ? Math.round(v) : parseMoneyInt(t));
+          if (t != null && (n == null || !isFinite(n) || n < 0)) throw new Error(`${k} must be a number like 1200000, "1.2m" or "450k" (got ${t}).`);
+          patch[k] = n;
+        } else if (k === "drive_url" || k === "cim_url") {
+          const t = txt(v);
+          if (t && !safeHref(t)) throw new Error(`${k} must be a full link starting with https:// (got ${t}).`);
+          nextPres.cim_url = t || "";
+        } else if (k === "decision") {
+          const t = String(v || "").trim().toLowerCase();
+          if (!["", "yes", "maybe", "no"].includes(t)) throw new Error(`decision must be "yes", "maybe", "no" or null (got ${t}).`);
+          if (t !== (pres.decision || "")) { nextPres.decision = t; nextPres.decision_at = t ? new Date().toISOString() : ""; }
+        } else if (BRIEF.includes(k)) nextPres[k] = txt(v) || "";
+      }
+      const changed = Object.keys(patch).filter(k => (patch[k] ?? null) !== (cur[k] == null ? null : (MONEY.includes(k) ? +cur[k] : cur[k])));
+      for (const k of ["cim_url", ...BRIEF, "decision"]) if ((nextPres[k] || "") !== (pres[k] || "")) changed.push(k === "cim_url" ? "drive_url" : k);
+      const presChanged = changed.some(k => k === "drive_url" || k === "decision" || BRIEF.includes(k));
+      for (const k of Object.keys(patch)) if (!changed.includes(k)) delete patch[k];
+      if (presChanged) patch.presentation = nextPres;
+
+      if (dryRun || !changed.length) {
+        return { ok: true, dry_run: !!dryRun, client: cur.client, id: cur.id, action: changed.length ? "would_update" : "unchanged", changed, before: cur, after: { ...cur, ...patch } };
+      }
+      if (presChanged && !cloud.hasPresCol) throw new Error("The cloud inquiries table has no presentation column yet. Run backups/cloud_setup/14_edit_deal_api.sql in the Supabase SQL Editor.");
+      const [row] = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: patch, prefer: "return=representation" });
+      const r = syncCloudRow(row);
+      rebuildDecisions();
+      render();
+      if (view === "pipe") renderPipe();
+      renderPres(true);
+      renderClientDesk();
+      return { ok: true, dry_run: false, client: cur.client, id: cur.id, action: "updated", changed, deal: { ...r, drive_url: driveUrlOf(r) || null } };
     },
 
     /** Paginated pipeline search via Supabase RPC. */
