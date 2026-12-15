@@ -217,6 +217,18 @@ def parse_cards(html: str, page: int) -> list[dict]:
     return out
 
 
+def sold_ids(html: str) -> set:
+    """Sold listings stay at the end of the results (pages 18-19 in Dec 2026) with a sold-stamp
+    image and no title. LINK's "View 451 ..." total counts them; we don't."""
+    out = set()
+    for fig in re.findall(r'<figure class="container_thumb">(.*?)</figure>', html or "", re.S):
+        if "sold-stamp" in fig:
+            m = ID_RE.search(fig)
+            if m:
+                out.add(m.group(1).upper())
+    return out
+
+
 def last_page(html: str) -> int:
     nums = [int(n) for n in re.findall(r"businesses-for-sale\?page=(\d+)", html or "")]
     return max(nums) if nums else 1
@@ -282,9 +294,10 @@ def main() -> int:
     listings: dict[str, dict] = {}     # listing id -> row (site order)
     run = {"started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "pages": [], "site_total": None, "blocked": False, "full": False}
-    # LINK's default order ("Featured First") is reshuffled on every request, so listings move
-    # between pages during a crawl and one pass misses some (first run: 420 of 451).
-    # Walk every page, then walk them again while passes still find listings we haven't seen.
+    # Pass 1 walks every page. If a page repeats listings already seen (the order changed while we
+    # were crawling), later passes re-read only those pages until they stop adding anything.
+    # (Dec 2026: no repeats seen; the gap to LINK's total was sold listings, counted below.)
+    sold: set = set()
     try:
         html = fetch(session, RESULTS)
         run["site_total"] = site_total(html)
@@ -301,11 +314,12 @@ def main() -> int:
                     time.sleep(random.uniform(2.5, 4.0))
                     html = fetch(session, RESULTS if page == 1 else f"{RESULTS}?page={page}")
                 cards = parse_cards(html, page)
+                sold |= sold_ids(html)
                 new = [c for c in cards if c["id"] not in listings]
                 for c in new:
                     listings[c["id"]] = c
-                if p == 1 and (page == 1 or len(new) < len(cards)):
-                    shuffled.append(page)       # repeats seen here = this page is in the reshuffled block
+                if p == 1 and len(new) < len(cards):
+                    shuffled.append(page)       # repeats seen here = the order changed under us
                 run["pages"].append({"pass": p, "page": page, "cards": len(cards), "new": len(new)})
                 log(f"pass {p} page {page}: {len(cards)} cards, {len(new)} new (total {len(listings)})")
                 if not cards and p == 1 and page > 1:
@@ -314,11 +328,16 @@ def main() -> int:
                 # Later passes re-read only the reshuffled pages (and the one after each, in case the block grew).
                 todo = sorted({q for pg in shuffled for q in (pg, pg + 1) if q <= pages})
             gained = len(listings) - before
-            log(f"pass {p}: +{gained} listings, {len(listings)} of {run['site_total']}")
+            for_sale = (run["site_total"] or 0) - len(sold)
+            log(f"pass {p}: +{gained} listings, {len(listings)} of {for_sale} for sale ({len(sold)} sold not counted)")
             idle = idle + 1 if (p > 1 and gained == 0) else 0
-            if (run["site_total"] and len(listings) >= run["site_total"]) or idle >= 2 or not todo:
+            if (for_sale > 0 and len(listings) >= for_sale) or idle >= 2 or not todo:
                 break
         run["passes"] = p
+        run["sold_on_site"] = len(sold)
+        if run["site_total"]:
+            run["site_total_with_sold"] = run["site_total"]
+            run["site_total"] = run["site_total"] - len(sold)   # what the deal screen shows as LINK's total
     except Blocked as e:
         run["blocked"] = True
         run["blocked_reason"] = str(e)
