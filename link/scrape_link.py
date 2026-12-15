@@ -1,0 +1,327 @@
+"""LINK Business (linkbusiness.com) scraper — plain HTTP, no browser.
+
+The search results are server-rendered: /businesses-for-sale?page=N shows 24 listing
+cards per page (~19 pages, ~450 listings; the page title says "View 451 Profitable
+Businesses ..."). Each card (<div class="p-3 vertical-listing">) has:
+  <h3><a href=".../businesses-for-sale/<ID>/<slug>">title</a></h3>
+  Price, Profit* (seller's discretionary earnings), Sales,
+  Location (a region link, "Brooklyn business for sale"), State (full name, sometimes missing),
+  Industry, Broker.
+A status box above the card (<div class="Current">) says whether the listing is current.
+
+Listings are identified by the ID in their link (e.g. NYC00138). Profit is SDE, so it goes
+into cash_flow. Region names without a State line ("Eastern Pennsylvania") get their state
+from the region text when it names one.
+
+robots.txt allows everything (User-agent: * / Disallow: empty). Tested from GitHub Actions
+on 2026-12-15: HTTP 200, no bot block.
+
+If the site blocks us, the crawl stops and keeps what it already has; nothing is deleted.
+A run that is blocked with nothing collected writes run.json with blocked=true and no CSV,
+and only fails (GitHub emails the account) once the published data is BLOCK_ALERT_DAYS old.
+
+Writes the standard CSV + run.json for bfs/publish.py:
+    out_link/listings.csv, out_link/run.json
+Usage:
+    python link/scrape_link.py              # full crawl (~19 pages, ~1-2 min)
+    python link/scrape_link.py --pages 2    # quick test
+    python link/scrape_link.py --html-file page.html   # parse a saved page only (offline test)
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import html as htmllib
+import json
+import os
+import random
+import re
+import sys
+import time
+from datetime import datetime, timezone
+from urllib.parse import unquote
+
+from bs4 import BeautifulSoup
+
+try:
+    from curl_cffi import requests as http
+    IMPERSONATE = {"impersonate": "chrome"}
+except ImportError:  # local fallback
+    import requests as http
+    IMPERSONATE = {}
+
+SITE = "https://linkbusiness.com"
+RESULTS = f"{SITE}/businesses-for-sale"
+BASE = f"{SITE}/businesses-for-sale/"
+HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+BLOCK_MARKERS = ("just a moment", "cf-chl", "challenge-platform", "checking your browser",
+                 "attention required", "access denied")
+FIELDS = ["source", "kind", "url", "title", "asking_price", "cash_flow", "ebitda", "revenue",
+          "location", "category", "page", "card_text", "status"]
+OUT_DIR = "out_link"
+DATA_FILE = os.path.join("docs", "data", "link.json")
+BLOCK_ALERT_DAYS = 14
+MAX_PAGES = 60           # safety stop (site has ~19)
+ID_RE = re.compile(r"/businesses-for-sale/([A-Za-z]{1,6}\d{3,7})(?:/|$)", re.I)
+
+STATES = {
+    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA",
+    "colorado": "CO", "connecticut": "CT", "delaware": "DE", "district of columbia": "DC",
+    "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL",
+    "indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY", "louisiana": "LA",
+    "maine": "ME", "maryland": "MD", "massachusetts": "MA", "michigan": "MI", "minnesota": "MN",
+    "mississippi": "MS", "missouri": "MO", "montana": "MT", "nebraska": "NE", "nevada": "NV",
+    "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
+    "north carolina": "NC", "north dakota": "ND", "ohio": "OH", "oklahoma": "OK", "oregon": "OR",
+    "pennsylvania": "PA", "rhode island": "RI", "south carolina": "SC", "south dakota": "SD",
+    "tennessee": "TN", "texas": "TX", "utah": "UT", "vermont": "VT", "virginia": "VA",
+    "washington": "WA", "west virginia": "WV", "wisconsin": "WI", "wyoming": "WY",
+    "puerto rico": "PR",
+}
+
+
+# LINK region names that don't name their state (seen on the site, 2026-12-15).
+REGION_HINTS = {
+    "long island": "NY", "brooklyn": "NY", "queens": "NY", "bronx": "NY", "manhattan": "NY",
+    "staten island": "NY", "westchester": "NY", "hudson valley": "NY",
+    "dallas": "TX", "fort worth": "TX", "houston": "TX", "austin": "TX", "san antonio": "TX",
+    "sacramento": "CA", "bay area": "CA", "silicon valley": "CA", "los angeles": "CA", "san diego": "CA",
+}
+
+
+class Blocked(Exception):
+    pass
+
+
+def log(msg: str) -> None:
+    print(f"[{datetime.now(timezone.utc).strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def money(text: str) -> str:
+    """'$3,000,000' -> '3000000'; anything without digits ('Contact Broker') -> ''."""
+    m = re.search(r"\$?\s*([\d,]+(?:\.\d+)?)", text or "")
+    if not m:
+        return ""
+    try:
+        n = float(m.group(1).replace(",", ""))
+    except ValueError:
+        return ""
+    return str(int(round(n))) if n > 0 else ""
+
+
+def state_in(text: str) -> str:
+    """Find a US state named in free text ("Eastern Pennsylvania" -> PA). Longest name wins
+    so "West Virginia" beats "Virginia"; "New York City" still counts as NY."""
+    low = (text or "").lower()
+    for name in sorted(STATES, key=len, reverse=True):
+        if re.search(r"\b" + re.escape(name) + r"\b", low):
+            return STATES[name]
+    for name, code in REGION_HINTS.items():
+        if re.search(r"\b" + re.escape(name) + r"\b", low):
+            return code
+    return ""
+
+
+def labelled(card, label: str):
+    """The <p> whose 'price-text' span starts with label (e.g. 'Price', 'Profit', 'State')."""
+    for sp in card.select("span.price-text"):
+        if sp.get_text(" ", strip=True).lower().startswith(label.lower()):
+            return sp.find_parent("p") or sp.parent
+    return None
+
+
+def value_after_label(card, label: str) -> str:
+    p = labelled(card, label)
+    if p is None:
+        return ""
+    a = p.find("a")
+    if a is not None:
+        return a.get_text(" ", strip=True)
+    txt = p.get_text(" ", strip=True)
+    return re.sub(r"^\s*" + re.escape(label) + r"\*?\s*:\s*", "", txt, flags=re.I).strip()
+
+
+def card_status(card) -> str:
+    """Status box sits in the <figure> just before the card: <div class="Current"></div>."""
+    fig = card.find_previous_sibling("figure")
+    box = fig.find("div", class_=True) if fig is not None else None
+    cls = " ".join(box.get("class", [])).lower() if box is not None else ""
+    if "offer" in cls or "contract" in cls or "pending" in cls:
+        return "under_contract"
+    if "sold" in cls:
+        return "sold"
+    return ""
+
+
+def parse_cards(html: str, page: int) -> list[dict]:
+    soup = BeautifulSoup(html, "lxml")
+    out = []
+    for card in soup.select("div.vertical-listing"):
+        a = card.select_one("h3 a[href]")
+        if a is None:
+            continue
+        href = htmllib.unescape(a["href"]).strip()
+        if href.startswith("/"):
+            href = SITE + href
+        m = ID_RE.search(href)
+        title = a.get_text(" ", strip=True)
+        if not m or not title or "introduce a buyer" in title.lower():
+            continue
+        lid = m.group(1).upper()
+
+        region = re.sub(r"\s*business(es)? for sale\s*$", "", value_after_label(card, "Location"), flags=re.I).strip()
+        state_name = value_after_label(card, "State")
+        code = STATES.get(state_name.lower(), "") or state_in(region)
+        # "Brooklyn, NY": publish.py reads the state from the last comma part.
+        location = f"{region}, {code}" if region and code else (region or code or state_name)
+
+        industry = re.sub(r"\s*business(es)? for sale\s*$", "", value_after_label(card, "Industry"), flags=re.I).strip()
+        broker = value_after_label(card, "Broker")
+        status = card_status(card)
+        if status == "sold":
+            continue
+        out.append({
+            "id": lid,
+            "source": "LINK",
+            "kind": "listing",
+            "url": href,
+            "title": title,
+            "asking_price": money(value_after_label(card, "Price")),
+            "cash_flow": money(value_after_label(card, "Profit")),
+            "ebitda": "",
+            "revenue": money(value_after_label(card, "Sales")),
+            "location": location,
+            "category": industry,
+            "page": page,
+            "card_text": f"Broker: {broker}" if broker else "",
+            "status": status,
+        })
+    return out
+
+
+def site_total(html: str):
+    m = re.search(r"View\s+([\d,]+)\s+Profitable\s+Businesses", html or "", re.I)
+    return int(m.group(1).replace(",", "")) if m else None
+
+
+def fetch(session, url: str) -> str:
+    try:
+        r = session.get(url, headers=HEADERS, timeout=30, **IMPERSONATE)
+    except Exception as e:  # network hiccup: one retry
+        log(f"  fetch error {type(e).__name__}; retrying once")
+        time.sleep(8)
+        r = session.get(url, headers=HEADERS, timeout=30, **IMPERSONATE)
+    head = (r.text or "")[:6000].lower()
+    if r.status_code in (403, 429, 503) or any(mk in head for mk in BLOCK_MARKERS):
+        raise Blocked(f"HTTP {r.status_code} on {url}")
+    if r.status_code != 200:
+        log(f"  HTTP {r.status_code} on {url}")
+        return ""
+    return r.text
+
+
+def write_out(listings: dict, run: dict) -> None:
+    os.makedirs(OUT_DIR, exist_ok=True)
+    with open(os.path.join(OUT_DIR, "listings.csv"), "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
+        w.writeheader()
+        for row in listings.values():
+            w.writerow(row)
+    with open(os.path.join(OUT_DIR, "run.json"), "w", encoding="utf-8") as f:
+        json.dump(run, f, indent=1)
+
+
+def days_since_last_update():
+    try:
+        meta = json.load(open(DATA_FILE, encoding="utf-8")).get("meta", {})
+        t = datetime.fromisoformat(meta["updated_utc"])
+        return (datetime.now(timezone.utc) - t).total_seconds() / 86400
+    except Exception:
+        return None
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pages", type=int, default=0, help="result pages to crawl (0 = all)")
+    ap.add_argument("--html-file", default="", help="parse one saved results page and print it (offline test)")
+    a = ap.parse_args()
+
+    if a.html_file:
+        html = open(a.html_file, encoding="utf-8").read()
+        cards = parse_cards(html, 1)
+        print(f"site_total={site_total(html)} cards={len(cards)}")
+        for c in cards:
+            print(json.dumps({k: c[k] for k in ("id", "title", "asking_price", "cash_flow", "revenue",
+                                                 "location", "category", "status")})[:300])
+        return 0
+
+    session = http.Session()
+    listings: dict[str, dict] = {}     # listing id -> row (site order)
+    run = {"started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+           "pages": [], "site_total": None, "blocked": False, "full": False}
+    limit = a.pages or MAX_PAGES
+    try:
+        for page in range(1, limit + 1):
+            url = RESULTS if page == 1 else f"{RESULTS}?page={page}"
+            html = fetch(session, url)
+            if page == 1:
+                run["site_total"] = site_total(html)
+                log(f"Site says {run['site_total']} businesses for sale")
+            cards = parse_cards(html, page)
+            new = [c for c in cards if c["id"] not in listings]
+            run["pages"].append({"page": page, "cards": len(cards), "new": len(new)})
+            log(f"page {page}: {len(cards)} cards, {len(new)} new (total {len(listings) + len(new)})")
+            if not cards or not new:
+                break
+            for c in new:
+                listings[c["id"]] = c
+            time.sleep(random.uniform(2.5, 4.0))
+        else:
+            log(f"stopped at the page limit ({limit})")
+    except Blocked as e:
+        run["blocked"] = True
+        run["blocked_reason"] = str(e)
+        log(f"BLOCKED: {e}")
+
+    run["finished_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    run["listings"] = len(listings)
+    total = run["site_total"] or 0
+    run["full"] = bool(listings) and not run["blocked"] and not a.pages and len(listings) >= 0.9 * total
+
+    if not listings:
+        os.makedirs(OUT_DIR, exist_ok=True)
+        json.dump(run, open(os.path.join(OUT_DIR, "run.json"), "w"), indent=1)
+        stale = days_since_last_update()
+        if run["blocked"] and stale is not None and stale >= BLOCK_ALERT_DAYS:
+            print(f"::error::LINK Business has blocked every run for {stale:.0f} days. "
+                  "Time to decide whether to remove it from the deal screen.")
+            return 1
+        if run["blocked"]:
+            print("::warning::LINK Business blocked this run; the deal screen keeps the last listings.")
+            return 0
+        print("::error::LINK Business returned no listings (page layout may have changed).")
+        return 1
+
+    write_out(listings, run)
+    with_state = sum(1 for r in listings.values() if re.search(r",\s*[A-Z]{2}$", r["location"]))
+    log(f"done: {len(listings)} listings (site total {run['site_total']}), full={run['full']}, "
+        f"with state {with_state}, with price {sum(1 for r in listings.values() if r['asking_price'])}, "
+        f"with profit {sum(1 for r in listings.values() if r['cash_flow'])}")
+    step = os.environ.get("GITHUB_STEP_SUMMARY")
+    if step:
+        with open(step, "a", encoding="utf-8") as f:
+            f.write(f"## LINK Business sweep\n\n- Listings: **{len(listings)}** of {run['site_total']} on the site\n"
+                    f"- Blocked: **{run['blocked']}**\n- With state: {with_state}\n")
+    if run["blocked"]:
+        print("::warning::LINK Business blocked part of this run; saved what was collected.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

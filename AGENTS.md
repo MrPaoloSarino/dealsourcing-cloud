@@ -18,7 +18,7 @@ Read this whole file before you change anything. `MASTERFILE.md` has the full pr
   icon packs), new CSS/JS files, or a build step.
 - `docs/index.html` is only a loader. Don't put features in it.
 - Sources are listed once, in the `SOURCES` array in `app.html`. Don't rename existing `key` values
-  (`bfs`, `tupelo`, `baton`, `fcbb`, `sunbelt`, `bizben`): saved decisions and inquiries depend on them.
+  (`bfs`, `tupelo`, `baton`, `fcbb`, `sunbelt`, `bizben`, `link`): saved decisions and inquiries depend on them.
 - Don't rename existing `localStorage` keys (`dealscreen-*`, `bfs-filters`): users would lose their data.
 
 ## 2. The theme: "Private Equity Origination Desk"

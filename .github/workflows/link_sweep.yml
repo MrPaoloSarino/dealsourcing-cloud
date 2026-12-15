@@ -1,0 +1,58 @@
+name: LINK Business sweep
+
+on:
+  schedule:
+    - cron: "53 */6 * * *"    # every 6 hours (Manila 7:53am, 1:53pm, 7:53pm, 1:53am): full crawl, ~19 pages, ~2 min
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Result pages to crawl (quick test). 0 = full crawl"
+        required: false
+        default: "0"
+  push:
+    branches: [main]
+    paths: ["link/**", ".github/workflows/link_sweep.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: link-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PUBLISH_ARGS: >-
+        out_link/listings.csv --data docs/data/link.json
+        --prefix https://linkbusiness.com/businesses-for-sale/ --label LINK
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # If LINK blocks the run, the scraper keeps the last published listings and exits OK.
+      # It only fails (GitHub emails you) once the data is 14+ days old, or if a run finds no listings at all.
+      - name: Scrape LINK Business
+        run: python link/scrape_link.py --pages "${{ github.event.inputs.pages || '0' }}"
+
+      - name: Save final data to the deal screen
+        if: always()
+        run: |
+          [ -f out_link/listings.csv ] || { echo "No results file (blocked or empty run); data unchanged"; exit 0; }
+          bash scripts/save_data.sh "Update LINK Business data" $PUBLISH_ARGS
+
+      - name: Upload run files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: link-results
+          path: out_link/
+          retention-days: 7
