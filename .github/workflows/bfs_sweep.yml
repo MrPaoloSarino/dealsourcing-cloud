@@ -1,9 +1,11 @@
 name: BusinessesForSale sweep
 
 on:
-  schedule:
-    - cron: "17 */4 * * *"    # every 4 hours (Manila 12:17am/4/8am, 12:17pm/4/8pm): newest 20 pages
-    - cron: "41 18 * * 6"     # weekly, Sun 02:41 Manila: full crawl of every page
+  # Timed runs are started by Supabase (pg_cron -> GitHub workflow_dispatch), not GitHub's own
+  # schedule, which skipped ~70% of runs in Dec 2026. Jobs: dealsourcing/backups/cloud_setup/15_github_dispatch.sql
+  # (same times, UTC):
+  #   - cron: "17 */4 * * *"    # every 4 hours (Manila 12:17am/4/8am, 12:17pm/4/8pm): newest 20 pages
+  #   - cron: "41 18 * * 6"     # weekly, Sun 02:41 Manila: full crawl of every page
   workflow_dispatch:
     inputs:
       pages:

@@ -1,8 +1,10 @@
 name: Sunbelt sweep
 
 on:
-  schedule:
-    - cron: "47 */6 * * *"    # every 6 hours (Manila 2:47am, 8:47am, 2:47pm, 8:47pm): full crawl + industry pass, ~15 min
+  # Timed runs are started by Supabase (pg_cron -> GitHub workflow_dispatch), not GitHub's own
+  # schedule, which skipped ~70% of runs in Dec 2026. Jobs: dealsourcing/backups/cloud_setup/15_github_dispatch.sql
+  # (same times, UTC):
+  #   - cron: "47 */6 * * *"    # every 6 hours (Manila 2:47am, 8:47am, 2:47pm, 8:47pm): full crawl + industry pass, ~15 min
   workflow_dispatch:
     inputs:
       pages:

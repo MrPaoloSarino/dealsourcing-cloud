@@ -1,9 +1,11 @@
 name: FCBB sweep
 
 on:
-  schedule:
-    - cron: "23 */6 * * *"    # every 6 hours (Manila 2:23am, 8:23am, 2:23pm, 8:23pm): new sitemap listings + 90 rotating refreshes (~3 min)
-    - cron: "13 17 * * 0"     # weekly, Mon 01:13 Manila: full re-crawl of every listing (~25 min)
+  # Timed runs are started by Supabase (pg_cron -> GitHub workflow_dispatch), not GitHub's own
+  # schedule, which skipped ~70% of runs in Dec 2026. Jobs: dealsourcing/backups/cloud_setup/15_github_dispatch.sql
+  # (same times, UTC):
+  #   - cron: "23 */6 * * *"    # every 6 hours (Manila 2:23am, 8:23am, 2:23pm, 8:23pm): new sitemap listings + 90 rotating refreshes (~3 min)
+  #   - cron: "13 17 * * 0"     # weekly, Mon 01:13 Manila: full re-crawl of every listing (~25 min)
   workflow_dispatch:
     inputs:
       limit:

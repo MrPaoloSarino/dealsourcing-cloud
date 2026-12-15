@@ -1,8 +1,10 @@
 name: BizBen sweep
 
 on:
-  schedule:
-    - cron: "3 1-23/6 * * *"   # every 6 hours (Manila 9:03am, 3:03pm, 9:03pm, 3:03am): full nationwide crawl, ~8 min
+  # Timed runs are started by Supabase (pg_cron -> GitHub workflow_dispatch), not GitHub's own
+  # schedule, which skipped ~70% of runs in Dec 2026. Jobs: dealsourcing/backups/cloud_setup/15_github_dispatch.sql
+  # (same times, UTC):
+  #   - cron: "3 1-23/6 * * *"   # every 6 hours (Manila 9:03am, 3:03pm, 9:03pm, 3:03am): full nationwide crawl, ~8 min
   workflow_dispatch:
     inputs:
       states:

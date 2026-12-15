@@ -1,8 +1,10 @@
 name: LINK Business sweep
 
 on:
-  schedule:
-    - cron: "53 */6 * * *"    # every 6 hours (Manila 7:53am, 1:53pm, 7:53pm, 1:53am): full crawl, ~19 pages, ~2 min
+  # Timed runs are started by Supabase (pg_cron -> GitHub workflow_dispatch), not GitHub's own
+  # schedule, which skipped ~70% of runs in Dec 2026. Jobs: dealsourcing/backups/cloud_setup/15_github_dispatch.sql
+  # (same times, UTC):
+  #   - cron: "53 */6 * * *"    # every 6 hours (Manila 7:53am, 1:53pm, 7:53pm, 1:53am): full crawl, ~19 pages, ~2 min
   workflow_dispatch:
     inputs:
       pages:

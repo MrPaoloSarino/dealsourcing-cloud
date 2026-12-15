@@ -1,9 +1,11 @@
 name: Tupelo sweep
 
 on:
-  schedule:
-    - cron: "37 */4 * * *"    # every 4 hours (Manila 12:37am/4/8am, 12:37pm/4/8pm): newest 10 pages
-    - cron: "53 19 * * *"     # daily 03:53 Manila: full crawl (~175 pages, ~10 min)
+  # Timed runs are started by Supabase (pg_cron -> GitHub workflow_dispatch), not GitHub's own
+  # schedule, which skipped ~70% of runs in Dec 2026. Jobs: dealsourcing/backups/cloud_setup/15_github_dispatch.sql
+  # (same times, UTC):
+  #   - cron: "37 */4 * * *"    # every 4 hours (Manila 12:37am/4/8am, 12:37pm/4/8pm): newest 10 pages
+  #   - cron: "53 19 * * *"     # daily 03:53 Manila: full crawl (~175 pages, ~10 min)
   workflow_dispatch:
     inputs:
       pages:
