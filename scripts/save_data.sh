@@ -5,6 +5,8 @@
 set -u
 msg="${1:-Update listing data}"; shift || true
 # A failed publish or push must fail the run, so GitHub emails instead of the screen silently going stale.
+# Mid-crawl saves are marked partial, so listings not reached yet are not taken for gone.
+case "$msg" in *"in progress"*) set -- "$@" --partial ;; esac
 python bfs/publish.py "$@" || { echo "::error::publish.py failed; the deal screen was not updated"; exit 1; }
 git config user.name "dealsourcing-bot"
 git config user.email "dealsourcing-bot@users.noreply.github.com"

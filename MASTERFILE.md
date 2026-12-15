@@ -106,7 +106,7 @@ file; the `refs/heads/main/...` form worked immediately. The loader uses `refs/h
   - `path` = listing URL minus the source's base URL (`meta.base`)
   - `kind`: `0` regular listing, `1` M&A Vault
   - money fields are integers (USD) or `null`; dates `YYYY-MM-DD`
-- `meta`: `source, base, updated_utc, site_total, tracked, last_run_pages, last_run_new, last_run_dropped, baseline_date, last_full_crawl_utc`
+- `meta`: `source, base, updated_utc, site_total, tracked, last_run_pages, last_run_new, last_run_dropped, baseline_date, last_full_crawl_utc, gone_before, full_crawl_seen`, plus `new_today_by_page` (BFS only)
 
 ---
 
@@ -116,7 +116,7 @@ file; the `refs/heads/main/...` form worked immediately. The loader uses `refs/h
 
 | Trigger | Pages | Notes |
 |---|---|---|
-| Cron `17 */4 * * *` | 20 newest (~500 listings) | Every 4 h: 12:17am, 4:17am, 8:17am, 12:17pm, 4:17pm, 8:17pm. ~1–2 min. |
+| Cron `17 */4 * * *` | 1–5 and 45–110 (where new listings appear; the timer sends `pages=20`, which means "quick check") | Every 4 h: 12:17am, 4:17am, 8:17am, 12:17pm, 4:17pm, 8:17pm. ~1–2 min. |
 | Cron `41 18 * * 6` | all (~711) | Sunday 2:41am. ~45–50 min. Progress saved every 50 pages. Also what drops delisted listings (21-day rule). |
 | Manual: Actions → *BusinessesForSale sweep* → Run workflow | input `pages` (0 = all) | |
 | Push to `bfs/**`, `scripts/**`, `.github/workflows/**` | 3 pages, or all if the commit message contains `[full]` | |
@@ -385,3 +385,4 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
 | 2026-12-04 | **Tab 3 Cloud Pipeline & two-way sync:** added full inquiry tracker inside `docs/app.html` (all 9 statuses, 4 KPI cards, inline editing, 7+ day follow-up flags, "+ Add a deal" with duplicate checks & live auto-fill, "IC Model →" jump to Tab 1, profile lock support, CSV/Excel export) plus two-way cloud sync for IC tearsheet notes and buy-box edits. Verified via headless Playwright against all 4 real datasets. |
 | 2026-12-15 | **LINK Business added** as seventh source: probed from GitHub Actions (HTTP 200, no block; Transworld confirmed blocked by Cloudflare from Actions). Plain-HTTP card scraper, every 6 h; `ds_api.py` source list updated (BizBen + LINK). |
 | 2026-12-15 | **Timed runs moved to Supabase** (pg_cron → GitHub workflow_dispatch): GitHub was skipping ~70% of scheduled runs. `schedule:` removed from all 7 sweep workflows. |
+| 2026-12-15 | **BFS quick check moved to pages 1–5 and 45–110**: new listings appear after the promoted ones, mostly on pages 51–100, so the old 20-page check missed ~80% until the weekly crawl. **Possibly gone**: listings missing from their site's latest full crawl (`last_seen < meta.gone_before`) are tagged and hidden from "Active deals only"; they stay in the file for 21 days and come back on their own if seen again. Mid-crawl, blocked and unusually short crawls (<90% of the last one) never mark anything as gone. |

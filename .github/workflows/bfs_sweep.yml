@@ -4,12 +4,12 @@ on:
   # Timed runs are started by Supabase (pg_cron -> GitHub workflow_dispatch), not GitHub's own
   # schedule, which skipped ~70% of runs in Dec 2026. Jobs: dealsourcing/backups/cloud_setup/15_github_dispatch.sql
   # (same times, UTC):
-  #   - cron: "17 */4 * * *"    # every 4 hours (Manila 12:17am/4/8am, 12:17pm/4/8pm): newest 20 pages
+  #   - cron: "17 */4 * * *"    # every 4 hours (Manila 12:17am/4/8am, 12:17pm/4/8pm): the pages where new listings appear
   #   - cron: "41 18 * * 6"     # weekly, Sun 02:41 Manila: full crawl of every page
   workflow_dispatch:
     inputs:
       pages:
-        description: "Pages to fetch (25 listings each). 0 = all pages"
+        description: "20 = quick check for new listings (pages 1-5 and 45-110), 0 = all pages, other = first N pages"
         required: false
         default: "20"
   push:
@@ -50,12 +50,18 @@ jobs:
           elif [ "$EVENT" = "push" ] && echo "$COMMIT_MSG" | grep -q "\[full\]"; then P=0
           elif [ "$EVENT" = "push" ]; then P=3
           else P=20; fi
+          # New listings do not appear on page 1: after the promoted listings, most are on result pages
+          # 51-100 (Dec 2026: 89% of what the weekly crawl found first). The Supabase timer sends pages=20,
+          # which means "quick check". meta.new_today_by_page in bfs.json shows where new ones were found.
+          R=""; if [ "$P" = "20" ]; then R="1-5,45-110"; fi
           echo "pages=$P" >> "$GITHUB_OUTPUT"
-          echo "Fetching pages: $P (0 = all)"
+          echo "ranges=$R" >> "$GITHUB_OUTPUT"
+          echo "Fetching pages: ${R:-$P} (0 = all)"
 
       - name: Scrape BusinessesForSale (saves progress every 50 pages)
         run: >
           python bfs/scrape_bfs.py --pages "${{ steps.plan.outputs.pages }}"
+          --ranges "${{ steps.plan.outputs.ranges }}"
           --checkpoint-every 50
           --checkpoint-cmd "bash scripts/save_data.sh 'BusinessesForSale data (crawl in progress)'"
 

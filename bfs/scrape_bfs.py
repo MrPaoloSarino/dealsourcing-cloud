@@ -13,6 +13,7 @@ Outputs (in ./out):
 Usage:
     python bfs/scrape_bfs.py --pages 5          # quick test
     python bfs/scrape_bfs.py --pages 0          # all pages (stops when a page is empty)
+    python bfs/scrape_bfs.py --ranges 1-5,45-110   # only these pages (where new listings appear)
 """
 
 from __future__ import annotations
@@ -59,6 +60,17 @@ LABELS = {
 LOCATION_RX = re.compile(r"Location:\s*(.+?)\s+(?:Details:|Asking|Revenue|Cash Flow|$)", re.I)
 TOTAL_RX = re.compile(r"of\s+([0-9][0-9,]*)", re.I)
 BLOCK_MARKERS = ("just a moment", "cf-chl", "attention required", "challenge-platform", "access denied")
+
+
+def parse_ranges(spec: str) -> list[int]:
+    """"1-5,45-110" -> [1, 2, 3, 4, 5, 45, ... 110]"""
+    pages: list[int] = []
+    for part in spec.split(","):
+        lo, _, hi = part.strip().partition("-")
+        pages += range(int(lo), int(hi or lo) + 1)
+    if not pages or min(pages) < 1:
+        raise ValueError(f"bad page ranges: {spec!r}")
+    return list(dict.fromkeys(pages))
 
 
 def page_url(n: int) -> str:
@@ -177,6 +189,7 @@ def write_outputs(out_dir: str, all_rows: dict, summary: dict) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pages", type=int, default=5, help="pages to fetch; 0 = all")
+    ap.add_argument("--ranges", default="", help='only these pages, e.g. "1-5,45-110" (overrides --pages)')
     ap.add_argument("--delay", type=float, default=2.5, help="base seconds between pages")
     ap.add_argument("--out", default="out")
     ap.add_argument("--checkpoint-every", type=int, default=0,
@@ -188,13 +201,14 @@ def main() -> int:
 
     session = http.Session()
     started = datetime.now(timezone.utc)
-    summary = {"started_utc": started.isoformat(), "pages": [], "blocked": False,
+    summary = {"started_utc": started.isoformat(), "pages": [], "blocked": False, "full": False,
                "site_total": None, "listings": 0, "with_price": 0, "with_cash_flow": 0}
     all_rows: dict[str, dict] = {}
-    max_pages = args.pages if args.pages > 0 else 10_000
+    page_list = parse_ranges(args.ranges) if args.ranges else range(1, (args.pages if args.pages > 0 else 10_000) + 1)
+    want_full = not args.ranges and args.pages <= 0
     empty_streak = 0
 
-    for n in range(1, max_pages + 1):
+    for n in page_list:
         url = page_url(n)
         status, html = fetch(session, url)
         blocked = is_blocked(status, html) if html else True
@@ -219,6 +233,8 @@ def main() -> int:
         empty_streak = empty_streak + 1 if new == 0 else 0
         if empty_streak >= 2:
             print("No new listings on 2 pages in a row — end of results.", flush=True)
+            # only a crawl that really reached the last page counts as full (not two failed requests in a row)
+            summary["full"] = want_full and all(p["status"] in (200, 404) for p in summary["pages"][-2:])
             break
         if args.checkpoint_every and n % args.checkpoint_every == 0 and all_rows:
             write_outputs(args.out, all_rows, summary)

@@ -24,6 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 PREFIX = "https://us.businessesforsale.com/us/"
 DATA = os.path.join("docs", "data", "bfs.json")
 DROP_AFTER_DAYS = 21
+GONE_MIN_SHARE = 0.9
 FIELDS = ["path", "title", "kind", "location", "state", "price", "revenue",
           "cash_flow", "ebitda", "first_seen", "last_seen", "teaser", "category", "status"]
 
@@ -109,6 +110,7 @@ def main() -> int:
     ap.add_argument("--data", default=DATA)
     ap.add_argument("--prefix", default=PREFIX)
     ap.add_argument("--label", default="BusinessesForSale.com (US)")
+    ap.add_argument("--partial", action="store_true", help="mid-crawl save: the run is not finished yet")
     a = ap.parse_args()
     run_csv, data_path, prefix = a.run_csv, a.data, a.prefix
     run_dir = os.path.dirname(run_csv)
@@ -131,6 +133,7 @@ def main() -> int:
         scraped = list(csv.DictReader(f))
     run = json.load(open(run_json, encoding="utf-8")) if os.path.exists(run_json) else {}
 
+    existing_before = [dict(r) for r in existing.values()]
     added = 0
     for row in scraped:
         path = row["url"].replace(prefix, "")
@@ -172,7 +175,7 @@ def main() -> int:
     dropped = len(existing) - len(kept)
     kept.sort(key=lambda r: r["first_seen"], reverse=True)   # stable: keeps site order within a day
 
-    full = run.get("full", len(run.get("pages", [])) > 100)
+    full = bool(run.get("full", len(run.get("pages", [])) > 100)) and not a.partial and not run.get("blocked")
     # Everything in the very first crawl is "already on the market", not new.
     meta.setdefault("baseline_date", today)
     meta.update({
@@ -185,8 +188,28 @@ def main() -> int:
         "last_run_new": added,
         "last_run_dropped": dropped,
     })
+    # gone_before: a listing last seen before this date was missing from the latest full crawl, so the
+    # screen marks it "Possibly gone". Kept (not deleted) until DROP_AFTER_DAYS, because some come back.
+    if not meta.get("gone_before") and meta.get("last_full_crawl_utc"):
+        meta["gone_before"] = meta["last_full_crawl_utc"][:10]
     if full:
+        # A crawl that found far fewer listings than the last one is more likely a site hiccup than a
+        # mass delisting: don't mark anything gone unless the next full crawl finds the same.
+        before = meta.get("full_crawl_seen") or sum(
+            1 for r in existing_before if r["last_seen"] >= (meta.get("last_full_crawl_utc") or "9999")[:10])
+        if len(scraped) >= GONE_MIN_SHARE * before:
+            meta["gone_before"] = (run.get("started_utc") or today)[:10]
+        else:
+            print(f"::warning::Full crawl found {len(scraped)} listings, last one {before}; not marking any as gone")
+        meta["full_crawl_seen"] = len(scraped)
         meta["last_full_crawl_utc"] = meta["updated_utc"]
+    if a.data == DATA:   # BusinessesForSale: which result pages today's new listings were on (to tune --ranges)
+        by_page: dict[str, int] = {}
+        for row in scraped:
+            if row.get("page") and existing[row["url"].replace(prefix, "")]["first_seen"] == today:
+                by_page[row["page"]] = by_page.get(row["page"], 0) + 1
+        meta["new_today_by_page"] = by_page
+        print(f"new today by results page: {by_page}")
 
     os.makedirs(os.path.dirname(data_path), exist_ok=True)
     with open(data_path, "w", encoding="utf-8") as f:

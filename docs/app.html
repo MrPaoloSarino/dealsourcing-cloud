@@ -828,7 +828,7 @@ try {
   .tag.vault { background: var(--pe-soft); color: var(--pe); }
   .tag.new { background: var(--pe); color: var(--on-accent); }
   .tag.stage-loi { background: var(--gold-soft); color: var(--gold-ink); }
-  .tag.stage-exploring { background: var(--line-2); color: var(--muted); }
+  .tag.stage-exploring, .tag.stage-gone { background: var(--line-2); color: var(--muted); }
   .tag.stage-under_contract, .tag.stage-sold, .tag.stage-paused { background: var(--rust-soft); color: var(--rust); }
   .dec {
     flex: none; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
@@ -2207,12 +2207,13 @@ try {
     </div>
     <select id="src" class="f-sel" aria-label="Source"><option value="">All sources</option></select>
     <select id="state" class="f-sel" aria-label="State"><option value="">All states</option></select>
-    <select id="dstat" class="f-sel" aria-label="Deal stage" title="Baton tags each deal: For sale, Under LOI, Exploring interest (no financials released yet) or Under contract. Other sources are always for sale.">
+    <select id="dstat" class="f-sel" aria-label="Deal stage" title="Baton tags each deal: For sale, Under LOI, Exploring interest (no financials released yet) or Under contract. Possibly gone: missing from its site's latest full check.">
       <option value="active">Active deals only</option>
       <option value="">All deal stages</option>
       <option value="loi">Under LOI</option>
       <option value="exploring">Exploring interest</option>
       <option value="under_contract">Under contract</option>
+      <option value="gone">Possibly gone</option>
     </select>
     <div class="f-pair">
       <span>Ask</span>
@@ -3278,7 +3279,7 @@ try {
   }
 
   /* ---------- Deal stage (Baton tags; other sources are always for sale) ---------- */
-  const STAGE_LABEL = { for_sale: "For sale", loi: "Under LOI", exploring: "Exploring interest", under_contract: "Under contract", sold: "Sold", paused: "Paused" };
+  const STAGE_LABEL = { for_sale: "For sale", loi: "Under LOI", exploring: "Exploring interest", under_contract: "Under contract", sold: "Sold", paused: "Paused", gone: "Possibly gone" };
   const stageFilter = () => $("dstat").value;
   const stageOk = (r, f = stageFilter()) => !f || (f === "active" ? r.dstat === "for_sale" : r.dstat === f);
 
@@ -3567,6 +3568,10 @@ try {
       bannerHtml = `<div class="ic-banner warn"><strong>Data-Quality Flag (?):</strong> Seller entered cash flow (${money(r.cfRaw)}) looks impossible relative to revenue/asking price. Request P&amp;L &amp; tax returns before underwriting.</div>`;
     } else if (!r.cash_flow && !r.ebitda) {
       bannerHtml = `<div class="ic-banner"><strong>Cash flow not listed on search card.</strong> Open the listing or request the CIM/P&amp;L to run SBA debt coverage.</div>`;
+    }
+
+    if (r.gone) {
+      bannerHtml = `<div class="ic-banner warn"><strong>Possibly gone.</strong> Last seen on ${esc(SRC[r.src].label)} on ${esc(r.last_seen)} and missing from its latest full check. Open the listing to confirm before you inquire.</div>` + bannerHtml;
     }
 
     const canModel = !r.cfSuspect && (r.ebitda || r.cash_flow);
@@ -4988,7 +4993,9 @@ try {
           : src.key === "bizben" ? ((/-(\d{4,10})\/?$/.exec(r.path) || [])[1] || r.path)
           // LINK deals are keyed by their listing ID (e.g. NYC00138); the name part of the link can change.
           : src.key === "link" ? r.path.split("/")[0].toUpperCase() : r.path);
-        const sig = `${src.key}|${r.title.trim().toLowerCase()}|${r.price ?? ""}|${r.location.trim().toLowerCase()}`;
+        // Missing from its site's latest full crawl (meta.gone_before): probably sold or withdrawn.
+        r.gone = !!meta.gone_before && !!r.last_seen && r.last_seen < meta.gone_before && !["sold", "under_contract"].includes(r.status);
+        const sig = `${src.key}|${r.title.trim().toLowerCase()}|${r.price ?? ""}|${r.location.trim().toLowerCase()}${r.gone ? "|gone" : ""}`;
         if (r.title.trim() && seenSig.has(sig) && !savedKeys.has(r.key)) return;
         seenSig.add(sig);
         r.url = (meta.base || src.base) + r.path;
@@ -4997,6 +5004,7 @@ try {
           : /^Private listing|^Exploring interest/.test(r.teaser) ? "exploring"
           : /^Under contract/.test(r.teaser) ? "under_contract"
           : /^Under LOI/.test(r.teaser) ? "loi" : "for_sale");
+        if (r.gone) r.dstat = "gone";
         r.hay = (r.title + " " + r.location + " " + r.category + " " + r.teaser).toLowerCase();
         const cf = r.cash_flow;
         r.cfSuspect = !!cf && (
@@ -7123,7 +7131,7 @@ try {
 
       const out = [];
       for (const r of rows) {
-        if (activeStageOnly && r.status && r.status !== "for_sale") continue;
+        if (activeStageOnly && (r.gone || (r.status && r.status !== "for_sale"))) continue;
         if (srcFilter && r.src !== srcFilter) continue;
         if (stFilter && r.state !== stFilter) continue;
 
@@ -7165,7 +7173,7 @@ try {
           cash_flow: r.cash_flow,
           ebitda: r.ebitda,
           first_seen: r.first_seen,
-          status: r.status || "for_sale",
+          status: r.gone ? "gone" : r.status || "for_sale",
           teaser: r.teaser,
           other_clients_inquired: otherClients,
           match: match ? {
