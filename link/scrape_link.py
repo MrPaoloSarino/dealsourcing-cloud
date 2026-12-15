@@ -23,7 +23,7 @@ and only fails (GitHub emails the account) once the published data is BLOCK_ALER
 Writes the standard CSV + run.json for bfs/publish.py:
     out_link/listings.csv, out_link/run.json
 Usage:
-    python link/scrape_link.py              # full crawl (~19 pages, ~1-2 min)
+    python link/scrape_link.py              # full crawl (all ~19 pages, then re-reads the reshuffled first pages, ~2-4 min)
     python link/scrape_link.py --pages 2    # quick test
     python link/scrape_link.py --html-file page.html   # parse a saved page only (offline test)
 """
@@ -68,6 +68,7 @@ OUT_DIR = "out_link"
 DATA_FILE = os.path.join("docs", "data", "link.json")
 BLOCK_ALERT_DAYS = 14
 MAX_PAGES = 60           # safety stop (site has ~19)
+MAX_PASSES = 10          # pass 1 = all pages; passes 2+ re-read only the reshuffled pages
 ID_RE = re.compile(r"/businesses-for-sale/([A-Za-z]{1,6}\d{3,7})(?:/|$)", re.I)
 
 STATES = {
@@ -92,7 +93,16 @@ REGION_HINTS = {
     "staten island": "NY", "westchester": "NY", "hudson valley": "NY",
     "dallas": "TX", "fort worth": "TX", "houston": "TX", "austin": "TX", "san antonio": "TX",
     "sacramento": "CA", "bay area": "CA", "silicon valley": "CA", "los angeles": "CA", "san diego": "CA",
+    "orange county": "CA", "san fernando valley": "CA", "san bernardino": "CA", "riverside county": "CA",
+    "long beach": "CA", "south bay": "CA", "inland empire": "CA", "ventura county": "CA",
+    "st. louis": "MO", "st louis": "MO", "chester county": "PA",
 }
+# The letters in a listing ID name the LINK office that holds it (NYC00138 = New York City office).
+# Used only when the card gives no state and no usable region: an office lists businesses near it.
+OFFICE_STATE = {"NYC": "NY", "FW": "TX", "HT": "TX", "LA": "CA", "SV": "CA", "SD": "CA",
+                "PAE": "PA", "SL": "MO"}
+# Region names that cover several states: never guess a state for these.
+MULTI_STATE = re.compile(r"\b(states|relocatable|south central us|tri-state|nationwide|remote|usa)\b", re.I)
 
 
 class Blocked(Exception):
@@ -178,6 +188,8 @@ def parse_cards(html: str, page: int) -> list[dict]:
         region = re.sub(r"\s*business(es)? for sale\s*$", "", value_after_label(card, "Location"), flags=re.I).strip()
         state_name = value_after_label(card, "State")
         code = STATES.get(state_name.lower(), "") or state_in(region)
+        if not code and not MULTI_STATE.search(region):
+            code = OFFICE_STATE.get(re.match(r"[A-Za-z]+", lid).group(0), "")
         # "Brooklyn, NY": publish.py reads the state from the last comma part.
         location = f"{region}, {code}" if region and code else (region or code or state_name)
 
@@ -203,6 +215,11 @@ def parse_cards(html: str, page: int) -> list[dict]:
             "status": status,
         })
     return out
+
+
+def last_page(html: str) -> int:
+    nums = [int(n) for n in re.findall(r"businesses-for-sale\?page=(\d+)", html or "")]
+    return max(nums) if nums else 1
 
 
 def site_total(html: str):
@@ -265,25 +282,43 @@ def main() -> int:
     listings: dict[str, dict] = {}     # listing id -> row (site order)
     run = {"started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "pages": [], "site_total": None, "blocked": False, "full": False}
-    limit = a.pages or MAX_PAGES
+    # LINK's default order ("Featured First") is reshuffled on every request, so listings move
+    # between pages during a crawl and one pass misses some (first run: 420 of 451).
+    # Walk every page, then walk them again while passes still find listings we haven't seen.
     try:
-        for page in range(1, limit + 1):
-            url = RESULTS if page == 1 else f"{RESULTS}?page={page}"
-            html = fetch(session, url)
-            if page == 1:
-                run["site_total"] = site_total(html)
-                log(f"Site says {run['site_total']} businesses for sale")
-            cards = parse_cards(html, page)
-            new = [c for c in cards if c["id"] not in listings]
-            run["pages"].append({"page": page, "cards": len(cards), "new": len(new)})
-            log(f"page {page}: {len(cards)} cards, {len(new)} new (total {len(listings) + len(new)})")
-            if not cards or not new:
+        html = fetch(session, RESULTS)
+        run["site_total"] = site_total(html)
+        pages = min(a.pages or last_page(html), MAX_PAGES)
+        log(f"Site says {run['site_total']} businesses for sale on {last_page(html)} pages")
+        passes = 1 if a.pages else MAX_PASSES
+        todo = list(range(1, pages + 1))     # pass 1: every page
+        idle = 0
+        for p in range(1, passes + 1):
+            before = len(listings)
+            shuffled = []
+            for page in todo:
+                if not (p == 1 and page == 1):
+                    time.sleep(random.uniform(2.5, 4.0))
+                    html = fetch(session, RESULTS if page == 1 else f"{RESULTS}?page={page}")
+                cards = parse_cards(html, page)
+                new = [c for c in cards if c["id"] not in listings]
+                for c in new:
+                    listings[c["id"]] = c
+                if p == 1 and (page == 1 or len(new) < len(cards)):
+                    shuffled.append(page)       # repeats seen here = this page is in the reshuffled block
+                run["pages"].append({"pass": p, "page": page, "cards": len(cards), "new": len(new)})
+                log(f"pass {p} page {page}: {len(cards)} cards, {len(new)} new (total {len(listings)})")
+                if not cards and p == 1 and page > 1:
+                    break
+            if p == 1:
+                # Later passes re-read only the reshuffled pages (and the one after each, in case the block grew).
+                todo = sorted({q for pg in shuffled for q in (pg, pg + 1) if q <= pages})
+            gained = len(listings) - before
+            log(f"pass {p}: +{gained} listings, {len(listings)} of {run['site_total']}")
+            idle = idle + 1 if (p > 1 and gained == 0) else 0
+            if (run["site_total"] and len(listings) >= run["site_total"]) or idle >= 2 or not todo:
                 break
-            for c in new:
-                listings[c["id"]] = c
-            time.sleep(random.uniform(2.5, 4.0))
-        else:
-            log(f"stopped at the page limit ({limit})")
+        run["passes"] = p
     except Blocked as e:
         run["blocked"] = True
         run["blocked_reason"] = str(e)
