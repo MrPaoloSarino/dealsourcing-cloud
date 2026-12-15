@@ -158,14 +158,19 @@ def value_after_label(card, label: str) -> str:
 
 
 def card_status(card) -> str:
-    """Status box sits in the <figure> just before the card: <div class="Current"></div>."""
+    """The card's photo (<figure> just before it) carries the status:
+    a stamp image over the photo for sold / under contract listings
+    (Images/sold-stamp.png, Images/under-contract-stamp.png), else <div class="Current">.
+    Sold listings often keep their normal title, so the stamp is the only sign."""
     fig = card.find_previous_sibling("figure")
-    box = fig.find("div", class_=True) if fig is not None else None
-    cls = " ".join(box.get("class", [])).lower() if box is not None else ""
-    if "offer" in cls or "contract" in cls or "pending" in cls:
-        return "under_contract"
-    if "sold" in cls:
+    if fig is None:
+        return ""
+    marks = " ".join([img.get("src", "") for img in fig.find_all("img")] +
+                     [" ".join(d.get("class", [])) for d in fig.find_all("div", class_=True)]).lower()
+    if "sold" in marks:
         return "sold"
+    if "contract" in marks or "offer" in marks or "pending" in marks or "escrow" in marks:
+        return "under_contract"
     return ""
 
 
@@ -183,6 +188,8 @@ def parse_cards(html: str, page: int) -> list[dict]:
         title = a.get_text(" ", strip=True)
         if not m or not title or "introduce a buyer" in title.lower():
             continue
+        if len(re.sub(r"[^A-Za-z]", "", title)) < 3:      # placeholder cards titled "xx"
+            continue
         lid = m.group(1).upper()
 
         region = re.sub(r"\s*business(es)? for sale\s*$", "", value_after_label(card, "Location"), flags=re.I).strip()
@@ -195,9 +202,9 @@ def parse_cards(html: str, page: int) -> list[dict]:
 
         industry = re.sub(r"\s*business(es)? for sale\s*$", "", value_after_label(card, "Industry"), flags=re.I).strip()
         broker = value_after_label(card, "Broker")
+        # Sold cards are kept with status "sold" so listings already on the deal screen flip to sold
+        # (the screen hides them by default) instead of showing as for sale until the 21-day drop.
         status = card_status(card)
-        if status == "sold":
-            continue
         out.append({
             "id": lid,
             "source": "LINK",
@@ -322,16 +329,20 @@ def main() -> int:
                     shuffled.append(page)       # repeats seen here = the order changed under us
                 run["pages"].append({"pass": p, "page": page, "cards": len(cards), "new": len(new)})
                 log(f"pass {p} page {page}: {len(cards)} cards, {len(new)} new (total {len(listings)})")
-                if not cards and p == 1 and page > 1:
+                # Stop at a page with no listing boxes at all (past the end). A page of untitled
+                # sold cards still has boxes, so it doesn't end the crawl early.
+                if p == 1 and page > 1 and "vertical-listing" not in (html or ""):
                     break
             if p == 1:
                 # Later passes re-read only the reshuffled pages (and the one after each, in case the block grew).
                 todo = sorted({q for pg in shuffled for q in (pg, pg + 1) if q <= pages})
             gained = len(listings) - before
             for_sale = (run["site_total"] or 0) - len(sold)
-            log(f"pass {p}: +{gained} listings, {len(listings)} of {for_sale} for sale ({len(sold)} sold not counted)")
+            active = sum(1 for r in listings.values() if r["status"] != "sold")
+            log(f"pass {p}: +{gained} listings, {active} of {for_sale} for sale "
+                f"({len(sold)} sold on the site, {len(listings) - active} of them with a title)")
             idle = idle + 1 if (p > 1 and gained == 0) else 0
-            if (for_sale > 0 and len(listings) >= for_sale) or idle >= 2 or not todo:
+            if (for_sale > 0 and active >= for_sale) or idle >= 2 or not todo:
                 break
         run["passes"] = p
         run["sold_on_site"] = len(sold)
@@ -346,7 +357,10 @@ def main() -> int:
     run["finished_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     run["listings"] = len(listings)
     total = run["site_total"] or 0
-    run["full"] = bool(listings) and not run["blocked"] and not a.pages and len(listings) >= 0.9 * total
+    active = sum(1 for r in listings.values() if r["status"] != "sold")
+    run["for_sale"] = active
+    run["under_contract"] = sum(1 for r in listings.values() if r["status"] == "under_contract")
+    run["full"] = bool(listings) and not run["blocked"] and not a.pages and active >= 0.9 * total
 
     if not listings:
         os.makedirs(OUT_DIR, exist_ok=True)
@@ -364,13 +378,15 @@ def main() -> int:
 
     write_out(listings, run)
     with_state = sum(1 for r in listings.values() if re.search(r",\s*[A-Z]{2}$", r["location"]))
-    log(f"done: {len(listings)} listings (site total {run['site_total']}), full={run['full']}, "
+    log(f"done: {active} for sale ({run['under_contract']} under contract) + {len(listings) - active} sold "
+        f"(site total for sale {run['site_total']}), full={run['full']}, "
         f"with state {with_state}, with price {sum(1 for r in listings.values() if r['asking_price'])}, "
         f"with profit {sum(1 for r in listings.values() if r['cash_flow'])}")
     step = os.environ.get("GITHUB_STEP_SUMMARY")
     if step:
         with open(step, "a", encoding="utf-8") as f:
-            f.write(f"## LINK Business sweep\n\n- Listings: **{len(listings)}** of {run['site_total']} on the site\n"
+            f.write(f"## LINK Business sweep\n\n- For sale: **{active}** of {run['site_total']} on the site "
+                    f"({run['under_contract']} under contract); sold: {len(listings) - active}\n"
                     f"- Blocked: **{run['blocked']}**\n- With state: {with_state}\n")
     if run["blocked"]:
         print("::warning::LINK Business blocked part of this run; saved what was collected.")

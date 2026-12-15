@@ -17,6 +17,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 
@@ -46,6 +47,8 @@ CODES = set(STATES.values())
 
 
 def state_of(location: str) -> str:
+    # "California (Remote)", "TX (Remote)" (BizBen): drop the bracketed note first.
+    location = re.sub(r"\s*\([^)]*\)", "", location or "")
     parts = [p.strip() for p in (location or "").split(",") if p.strip()]
     for p in reversed(parts):
         # Handle regional suffixes like "California - South", "Florida - Central", "New York - Upstate"
@@ -54,6 +57,25 @@ def state_of(location: str) -> str:
             code = STATES.get(cand.lower()) or (cand.upper() if cand.upper() in CODES and len(cand) == 2 else None)
             if code:
                 return code
+    return ""
+
+
+# Deal stage from a listing title, for brokers that mark it there ("UNDER CONTRACT - ...", "* Sold* ...").
+# Conservative on purpose: "Sold With Real Estate", "Bagels Sold!" and "Sold Out Bar" are not sold listings.
+_UC = re.compile(r"\b(under\s+contract|in\s+escrow|sale\s+pending|pending\s+sale|under\s+offer|under\s+loi|"
+                 r"accepted\s+offer|offer\s+accepted)\b|^\W*pending\b", re.I)
+_SOLD = re.compile(r"^\W*sold\b(?!\s+(?:with|by|at|as|out|to|in|on|for|via|under)\b)"   # "SOLD! ...", "* Sold* ..."
+                   r"|[-–—.|:,]\s*sold\W*$"                                               # "... - SOLD", "....SOLD"
+                   r"|\(\s*sold\s*\)|\bjust\s+sold\b", re.I)
+_SOLD_CAPS = re.compile(r"\bSOLD\b(?!\s+(?:WITH|BY|AT|AS|OUT|TO|IN|ON|FOR)\b)")       # "SOLD" in capitals anywhere
+
+
+def stage_from_title(title: str) -> str:
+    t = title or ""
+    if _SOLD.search(t) or _SOLD_CAPS.search(t):
+        return "sold"
+    if _UC.search(t):
+        return "under_contract"
     return ""
 
 
@@ -128,7 +150,8 @@ def main() -> int:
             "teaser": teaser_of(row),
             "category": (row.get("category") or "").strip(),
             # deal stage (Baton): for_sale / loi / exploring / under_contract; empty = for sale
-            "status": (row.get("status") or "").strip(),
+            # The scraper's stage wins; otherwise read "UNDER CONTRACT" / "SOLD" from the title.
+            "status": (row.get("status") or "").strip() or stage_from_title(row["title"]),
         }
         if not prev:
             added += 1
@@ -143,6 +166,9 @@ def main() -> int:
     ordered = [existing[p] for p in dict.fromkeys(run_paths)] + \
               [r for p, r in existing.items() if p not in seen_now]
     kept = [r for r in ordered if r["last_seen"] >= cutoff]
+    for r in kept:   # rows this run did not re-read: still pick up "UNDER CONTRACT" / "SOLD" titles
+        if not r.get("status"):
+            r["status"] = stage_from_title(r.get("title") or "")
     dropped = len(existing) - len(kept)
     kept.sort(key=lambda r: r["first_seen"], reverse=True)   # stable: keeps site order within a day
 

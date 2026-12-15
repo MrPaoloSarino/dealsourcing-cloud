@@ -2932,6 +2932,8 @@ try {
   const PREREVENUE = /\b(?:pre[-\s]?revenue|pre[-\s]?launch|pre[-\s]?seed|concept\s+stage|ready[-\s]?to[-\s]?market|not\s+yet\s+(?:operational|profitable|launched|generating)|no\s+revenue|zero\s+revenue|development\s+stage|early[-\s]stage|business\s+plan\s+included)\b/i;
   const PE_SCALE = /\b(?:add[-\s]?on(?:\s+or\s+platform)?|platform\s+or\s+add[-\s]?on|enterprise\s+saas|national\s+platform|institutional\s+scale)\b/i;
   const HIGH_MULT_IND = /\b(?:saas|software|app|media|tech(?:nology)?|healthcare|medical|med\s*spa)\b/i;
+  // "Ontario, California" / "Ontario, CA" is a California city, not the province.
+  const isCanada = loc => CANADA_LOC.test(loc) && !/\bcalifornia\b/i.test(loc);
   const CANADA_LOC = /(?:,\s*(?:BC|AB|ON|QC|MB|SK|NS|NB|NL|PE|YT|NT|NU)\s*,\s*CA\b|(?:\b(?:ONTARIO|ALBERTA|BRITISH\s+COLUMBIA|QUEBEC|MANITOBA|SASKATCHEWAN|NOVA\s+SCOTIA|NEW\s+BRUNSWICK|VANCOUVER|TORONTO|CALGARY|EDMONTON|MONTREAL)\b)|,\s*CANADA\b)/i;
 
   const _MONEY_SRC = "\\$\\s?\\d[\\d.,]*\\s?(?:k|m|mm|b|bn|million|mil|billion|thousand)?\\+?";
@@ -4965,16 +4967,16 @@ try {
         const r = { ord: i, src: src.key };
         for (const k in idx) r[k] = a[idx[k]];
         r.title = r.title || ""; r.location = r.location || ""; r.teaser = r.teaser || ""; r.category = r.category || "";
-        if (r.state === "CA" && CANADA_LOC.test(r.location)) r.state = "";
+        if (r.state === "CA" && isCanada(r.location)) r.state = "";
         if (!r.state && r.location) {
           const sm = /,\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?(?:\s*,\s*US(?:A)?)?\s*$/.exec(r.location.trim());
-          if (sm && CODES.has(sm[1]) && !(sm[1] === "CA" && CANADA_LOC.test(r.location))) r.state = sm[1];
+          if (sm && CODES.has(sm[1]) && !(sm[1] === "CA" && isCanada(r.location))) r.state = sm[1];
           if (!r.state) {
             const parts = r.location.split(",").map(p => p.trim()).filter(Boolean);
             for (let i = parts.length - 1; i >= 0 && !r.state; i--) {
               const head = parts[i].split(/\s*[-–—]\s*/)[0].trim();
               const code = toCode(parts[i]) || toCode(head);
-              if (code && !(code === "CA" && CANADA_LOC.test(r.location))) r.state = code;
+              if (code && !(code === "CA" && isCanada(r.location))) r.state = code;
             }
           }
         }
