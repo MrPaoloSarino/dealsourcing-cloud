@@ -919,6 +919,7 @@ try {
     display: flex; flex-direction: column; gap: 11px;
   }
   .ic-teaser { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+  .ic-full { white-space: pre-line; max-height: 260px; overflow-y: auto; }
 
   .ic-banner {
     padding: 9px 12px; border-radius: var(--r-s); font-size: 12px;
@@ -2260,6 +2261,7 @@ try {
       <div class="sortbox">
         <label for="sort">Sort</label>
         <select id="sort">
+          <option value="score:desc">Best match first</option>
           <option value="first_seen:desc">Newest first</option>
           <option value="first_seen:asc">Oldest first</option>
           <option value="price:asc">Asking price, low to high</option>
@@ -2687,8 +2689,9 @@ try {
       <div class="field"><label for="bxPlaces">Also match these places</label><textarea id="bxPlaces" placeholder="Tampa, Pinellas, Nashville, Online, Remote"></textarea>
         <p class="hint">Cities, counties, or Online / Remote / Relocatable.</p></div>
       <div class="field"><label for="bxInd">Industry keywords</label><textarea id="bxInd" placeholder="hvac, plumb, clean, saas"></textarea>
-        <p class="hint">Matched against title, industry &amp; teaser. Words of 4+ letters match prefixes (plumb → plumbing).</p></div>
-      <div class="field"><label for="bxEx">Skip listings mentioning</label><input type="text" id="bxEx" placeholder="franchise, startup"></div>
+        <p class="hint">Ranks deals, never hides them: a match in the title or industry comes first, then neighbouring trades (hvac also lifts roofing, pest, septic), then the rest.</p></div>
+      <div class="field"><label for="bxEx">Skip listings mentioning</label><input type="text" id="bxEx" placeholder="restaurant, startup">
+        <p class="hint">These never score. "Restaurant" or "food" covers all food businesses; "hvac" covers heating and cooling.</p></div>
       <div class="grid2">
         <div class="field"><label for="bxMinE">Minimum adjusted profit</label><input type="text" id="bxMinE" placeholder="300k">
           <p class="hint">After manager salary deduction.</p></div>
@@ -2701,7 +2704,13 @@ try {
       </div>
       <div class="field"><label class="check"><input type="checkbox" id="bxTbd"> Include listings with missing figures</label>
         <p class="hint">When a max asking price is set, blank listings and deals whose revenue or profit imply a price above your cap are filtered out.</p></div>
-      <div class="field"><label class="check"><input type="checkbox" id="bxFood" checked> Skip restaurants, food and law firms</label></div>
+      <div class="field"><label class="check"><input type="checkbox" id="bxFood" checked> Skip restaurants, food and law firms</label>
+        <label class="check"><input type="checkbox" id="bxFran"> Skip franchises</label>
+        <label class="check"><input type="checkbox" id="bxCash"> Skip cash-only deals</label>
+        <label class="check"><input type="checkbox" id="bxLic"> Skip businesses that need a licence</label>
+        <p class="hint">Read from the listing text. Left unticked, these deals stay in with a tag, and cash-only deals score 60 at most.</p></div>
+      <div class="field"><label for="bxBan">Banned brokers</label><input type="text" id="bxBan" placeholder="Broker names, comma-separated">
+        <p class="hint">Their listings never show for this client.</p></div>
       <p class="err" id="bxErr" role="alert"></p>
     </div>
     <div class="actions">
@@ -2825,7 +2834,7 @@ try {
     renderIC();
   }
 
-  const SORT_DEFAULT = { title: "asc", price: "asc", revenue: "desc", cash_flow: "desc", mult: "asc", first_seen: "desc" };
+  const SORT_DEFAULT = { title: "asc", price: "asc", revenue: "desc", cash_flow: "desc", mult: "asc", first_seen: "desc", score: "desc" };
 
   const money = n => n == null || !isFinite(n) ? null
     : (n < 0 ? "-$" : "$") + (Math.abs(n) >= 999500 ? (Math.abs(n) / 1e6).toFixed(Math.abs(n) >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M"
@@ -2929,7 +2938,7 @@ try {
   const LENDER_FLOOR = 1.5, MIN_DSCR = 1.5 * 1.6;
   const REMOTE = ["RELOCATABLE", "ONLINE", "REMOTE"];
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const FOOD_LEGAL = new RegExp("\\b(?:RESTAURANTS?|FOOD|CAFES?|BAKER(?:Y|IES)|DELIS?|PIZZAS?|PIZZERIAS?|GRILLS?|PUBS?|BAR\\s*&|EATER(?:Y|IES)|DINERS?|CATER(?:ER|ING)|COFFEE\\s+(?:SHOP|BAR)|LIQUOR|TAVERNS?|BISTROS?|BREWER(?:Y|IES)|LAW\\s+FIRMS?|LAWYERS?|ATTORNEYS?|LAW\\s+PRACTICES?)\\b");
+  const FOOD_LEGAL = new RegExp("\\b(?:RESTAURANTS?|FOOD|CAFES?|BAKER(?:Y|IES)|DELIS?|PIZZAS?|PIZZERIAS?|GRILLS?|PUBS?|BAR\\s*&|EATER(?:Y|IES)|DINERS?|CATER(?:ER|ING)|COFFEE\\s+(?:SHOP|BAR)|LIQUOR|TAVERNS?|BISTROS?|BREWER(?:Y|IES)|" + "CHEESE\\s?STEAKS?|STEAK\\s?HOUSES?|SANDWICH(?:ES)?|HOAGIES?|SUB\\s+SHOPS?|SUBWAY|BURGERS?|HOT\\s?DOGS?|WINGS|WING\\s+(?:SHOP|RESTAURANT|FRANCHISE)|TACOS?|TAQUERIAS?|BURRITOS?|SUSHI|RAMEN|NOODLES?|POKE|BBQ|BARBE[CQ]UE|DONUTS?|DOUGHNUTS?|BAGELS?|CREAMER(?:Y|IES)|ICE\\s+CREAM|GELATO|(?:FROZEN\\s+)?YOGURT|FROYO|BOBA|BUBBLE\\s+TEA|SMOOTHIES?|JUICE\\s+(?:BAR|SHOP|FRANCHISE)|PRETZELS?|CUPCAKES?|COFFEE\\s?HOUSES?|ESPRESSO|GASTROPUBS?|BREWPUBS?|TAPROOMS?|WINERY|WINERIES|(?:WINE|SPORTS?|COCKTAIL|DIVE)\\s+BARS?|FAST[-\\s]CASUAL|QSR|" + "LAW\\s+FIRMS?|LAWYERS?|ATTORNEYS?|LAW\\s+PRACTICES?)\\b");
   const PREREVENUE = /\b(?:pre[-\s]?revenue|pre[-\s]?launch|pre[-\s]?seed|concept\s+stage|ready[-\s]?to[-\s]?market|not\s+yet\s+(?:operational|profitable|launched|generating)|no\s+revenue|zero\s+revenue|development\s+stage|early[-\s]stage|business\s+plan\s+included)\b/i;
   const PE_SCALE = /\b(?:add[-\s]?on(?:\s+or\s+platform)?|platform\s+or\s+add[-\s]?on|enterprise\s+saas|national\s+platform|institutional\s+scale)\b/i;
   const HIGH_MULT_IND = /\b(?:saas|software|app|media|tech(?:nology)?|healthcare|medical|med\s*spa)\b/i;
@@ -3016,8 +3025,11 @@ try {
     return null;
   }
 
+  // Short food words that would swallow unrelated ones as prefixes: "deli" hid every DELIVERY business.
+  const WHOLE_WORD = { DELI: "DELIS?|DELICATESSENS?", TACO: "TACOS?", FOOD: "FOODS?|FOODSERVICES?", CAFE: "CAFES?|CAFETERIAS?" };
   function kwRe(k) {
     const K = k.trim().toUpperCase();
+    if (WHOLE_WORD[K]) return new RegExp("\\b(?:" + WHOLE_WORD[K] + ")\\b");
     if (K.endsWith("*") && K.length > 1) return new RegExp("\\b" + reEsc(K.slice(0, -1)) + "\\w*");
     if (/^[A-Z]+$/.test(K) && K.length >= 4) return new RegExp("\\b" + reEsc(K) + "\\w*");
     return new RegExp("\\b" + reEsc(K) + (/[A-Z0-9]$/.test(K) ? "\\b" : ""));
@@ -3031,34 +3043,91 @@ try {
     return Math.max(0, Math.min(100, cdf * 100));
   }
 
+  /* An excluded word also excludes its own trade: "restaurant" covers cheesesteaks and bagels, "hvac" covers
+     furnaces. Checked on title + industry only, so a cleaner that serves restaurants isn't caught. */
+  const EXCLUDE_ALSO = [
+    [/^(?:HVAC|HEATING|AIR CONDITIONING|COOLING)$/, /\b(?:HVAC|HEATING|AIR\s+CONDITION\w*|COOLING|FURNACES?|REFRIGERATION)\b/],
+    [/^PLUMB/, /\bPLUMB\w*/],
+    [/^ELECTRIC(?:AL|IANS?)?$/, /\bELECTRIC(?:AL|IANS?)\b|\bELECTRIC\s+(?:CONTRACT\w*|COMPANY|SERVICES?)\b/],
+    [/^(?:BARS?|PUBS?|TAVERNS?|NIGHT\s?CLUBS?)$/, /\b(?:BARS?|PUBS?|TAVERNS?|NIGHT\s?CLUBS?|TAPROOMS?|COCKTAIL\w*)\b/],
+  ];
+  const FOOD_EXCLUDE = /^(?:RESTAURANTS?|FOODS?|FOOD SERVICES?|FOOD & BEVERAGE|F&B)$/;
+  /* Industry words rank deals, they never hide them. A word for one trade also half-counts for its neighbours:
+     "hvac" or "repair" finds roofing, pest control and septic too. [words that point to the family, the family]. */
+  const FAMILIES = [
+    [/HVAC|PLUMB|ELECTRIC|ROOF|PEST|SEPTIC|LANDSCAP|LAWN|CLEAN|JANITOR|REPAIR|MAINTENANCE|RESTORATION|HOME SERVICE|RESIDENTIAL SERVICE|COMMERCIAL SERVICE|FACILIT|^SERVICES?$/,
+      /\b(?:HVAC|HEATING|AIR\s+CONDITION\w*|REFRIGERATION|PLUMB\w*|ELECTRIC(?:AL|IANS?)|ROOF\w*|GUTTERS?|SIDING|PEST|TERMITES?|EXTERMINAT\w*|WILDLIFE\s+REMOVAL|SEPTIC|SEWERS?|DRAINS?|WELL\s+DRILLING|LANDSCAP\w*|LAWN|TREE\s+(?:SERVICES?|CARE|REMOVAL|TRIMMING)|IRRIGATION|SPRINKLERS?|POOL\s+(?:SERVICES?|ROUTES?|CLEANING|MAINTENANCE|REPAIR)|CLEAN(?:ING|ERS?)|JANITORIAL|MAIDS?|(?:PRESSURE|POWER)\s+WASH\w*|RESTORATION|REMEDIATION|MOLD|HANDYMAN|REMODEL\w*|PAINTING|PAINTERS?|FLOORING|FENC(?:E|ES|ING)|GARAGE\s+DOORS?|CHIMNEY|INSULATION|PAVING|ASPHALT|MASONRY|LOCKSMITHS?|JUNK\s+REMOVAL|DUMPSTERS?|APPLIANCE\s+(?:REPAIR|SERVICE)|FIRE\s+PROTECTION|HOME\s+SERVICES?|FACILIT(?:Y|IES)\s+SERVICES?)\b/],
+    [/ROUTE|DELIVERY|COURIER|PARCEL|FEDEX|FREIGHT|LOGISTIC|TRUCKING|SHIPPING|VENDING|^ATM$|DISTRIBUTION|MAILBOX|POSTAL/,
+      /\b(?:ROUTES?|DELIVERY|COURIERS?|PARCEL|FEDEX|FREIGHT|LOGISTICS|TRUCKING|LAST[-\s]MILE|SHIPPING|VENDING|ATMS?|MAILBOX|POSTAL|MAIL\s+CENTER)\b/],
+    [/E-?COMMERCE|ONLINE|DIGITAL|SAAS|SOFTWARE|^TECH$|AMAZON|SHOPIFY/,
+      /\b(?:E-?COMMERCE|ECOM|ONLINE|DIGITAL|SAAS|SOFTWARE|AMAZON|SHOPIFY|DTC|WEBSITES?|APPS?|WEB\s+DESIGN|IT\s+SERVICES?|MANAGED\s+SERVICES?|INTERNET)\b/],
+    [/LAUNDR|STORAGE|CAR ?WASH|AUTO WASH|PASSIVE|ABSENTEE/, /\b(?:LAUNDROMATS?|COIN\s+LAUNDRY|LAUNDRY|SELF[-\s]STORAGE|STORAGE\s+FACILIT\w+|(?:CAR|TRUCK|AUTO)\s?WASH\w*|VENDING|ATMS?)\b/],
+    [/HOME ?CARE|SENIOR|ELDER|CAREGIV|NON-MEDICAL|IN-HOME/, /\b(?:HOME\s?CARE|SENIOR\s+(?:CARE|LIVING|SERVICES?)|ELDER\s?CARE|CAREGIV\w*|ASSISTED\s+LIVING|IN-HOME\s+CARE)\b/],
+    [/SALON|SPA$|MEDSPA|AESTHETIC|BEAUTY|BARBER/, /\b(?:SALONS?|MED\s?SPAS?|SPAS?|AESTHETICS?|BEAUTY|BARBER\w*|LASH|NAILS?|WAXING|MASSAGE)\b/],
+  ];
+  const FLAG_LABEL = { franchise: "Franchise", cash_only: "Cash only", licence: "Licence needed" };
+  const flagsOf = r => String(r.flags || "").split(",").filter(Boolean);
+  // "Morgan & Westfield, Inc." and "morgan and westfield" are the same broker.
+  const brokerKey = s => " " + String(s || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").replace(/\b(?:inc|llc|ltd|co|corp|the)\b/g, " ").replace(/\s+/g, " ").trim() + " ";
+
   function compileBox(b) {
     const places = (b.places || []).filter(Boolean);
+    const ind = (b.industry || []).filter(Boolean).map(k => k.trim().toUpperCase());
+    const ex = (b.exclude || []).filter(Boolean).map(k => k.trim().toUpperCase());
     return {
       ...b,
       stateSet: new Set(b.states || []),
       placeRes: places.map(placeRe),
       indRes: (b.industry || []).filter(Boolean).map(k => [k, kwRe(k)]),
-      exRes: (b.exclude || []).filter(Boolean).map(kwRe),
+      exRes: (b.exclude || []).filter(Boolean).map(k => [k, kwRe(k)]),
+      exAlso: EXCLUDE_ALSO.filter(([on]) => ex.some(k => on.test(k))).map(([, re]) => re),
+      noFood: b.skipFoodLegal !== false || ex.some(k => FOOD_EXCLUDE.test(k)),
+      families: FAMILIES.filter(([on]) => ind.some(k => on.test(k))).map(([, re]) => re),
+      skipFlags: [b.skipFranchise && "franchise", b.skipCashOnly && "cash_only", b.skipLicence && "licence"].filter(Boolean),
+      banned: (b.bannedBrokers || []).map(n => [n, brokerKey(n)]).filter(([, k]) => k.trim()),
       remote: places.some(p => REMOTE.includes(p.trim().toUpperCase())),
       hasGeo: (b.states || []).length > 0 || places.length > 0,
     };
   }
 
-  function evaluate(r, c) {
+  /* Returns the match, or null when the deal is hidden for this client. Pass an array as `why` to get the
+     reason it was hidden: why = ["industry", "Excluded: restaurant or food"] (used by searchListings). */
+  function evaluate(r, c, why) {
+    const no = (code, text) => { if (why) why.push(code, text); return null; };
+    const head = (r.title + " " + r.category).toUpperCase();
     const text = (r.title + " " + r.category + " " + r.teaser).toUpperCase();
     const loc = (r.location || "").toUpperCase();
-    if (c.skipFoodLegal && FOOD_LEGAL.test((r.title + " " + r.category).toUpperCase())) return null;
-    if (c.exRes.some(re => re.test(text))) return null;
+    const flags = flagsOf(r);
+    // 1. Never, whatever the numbers say: excluded industries, banned brokers, deal types this client skips.
+    if (c.noFood && (FOOD_LEGAL.test(head) || (flags.includes("food") && !c.indRes.some(([, re]) => re.test(head))))) return no("industry", "Excluded: restaurant, food or law firm");
+    const exHit = c.exRes.find(([, re]) => re.test(text));
+    if (exHit) return no("industry", `Excluded word: ${exHit[0]}`);
+    if (c.exAlso.some(re => re.test(head))) return no("industry", "Excluded: same trade as an excluded word");
+    if (c.banned.length) {
+      const who = brokerKey(r.broker), blurb = brokerKey(r.title + " " + r.teaser);
+      const hit = c.banned.find(([, k]) => who.includes(k) || blurb.includes(k));
+      if (hit) return no("broker", `Banned broker: ${hit[0]}`);
+    }
+    const skip = c.skipFlags.find(f => flags.includes(f));
+    if (skip) return no(skip, `Skipped deal type: ${FLAG_LABEL[skip]}`);
+    // 2. Where
     let geo = !c.hasGeo || (r.state && c.stateSet.has(r.state));
     if (!geo && c.remote && REMOTE.some(m => loc.includes(m) || text.includes(m))) geo = true;
     if (!geo && c.placeRes.some(re => re.test(loc))) geo = true;
-    if (!geo) return null;
-    let kw = "";
+    if (!geo) return no("location", `Outside target area: ${r.location || "location not listed"}`);
+    // 3. Industry words rank, they don't hide: 100 named in title or industry, 90 neighbouring trade, 80 only in the description, 60 none.
+    let kw = "", fit = 100;
     if (c.indRes.length) {
-      const hit = c.indRes.find(([, re]) => re.test(text));
-      if (!hit) return null;
-      kw = hit[0];
+      const inHead = c.indRes.find(([, re]) => re.test(head));
+      const inText = inHead || c.indRes.find(([, re]) => re.test(text));
+      fit = inHead ? 100 : c.families.some(re => re.test(head)) ? 90 : inText ? 80 : 60;
+      kw = inHead ? inHead[0] : fit === 80 ? inText[0] : "";
     }
+    const notes = [];
+    if (fit === 90) notes.push("Related industry");
+    if (fit === 60) notes.push("Outside industry words");
+    for (const f of flags) if (FLAG_LABEL[f]) notes.push(FLAG_LABEL[f]);
+    // 4. Money
     const minE = c.minEbitda || 0, maxP = c.maxPrice || Infinity, free = c.freeCash || 0;
     const maxMult = c.maxMultiple || Infinity;
     const est = r.est || {};
@@ -3073,39 +3142,47 @@ try {
     if (ebitda) profit = ebitda;
     else if (cf) { profit = cf; mgr = c.managerSalary ?? 100000; }
     if (!profit) {
-      if (!c.allowTbd) return null;
-      if (PREREVENUE.test(text)) return null;
-      if (rev && minE && rev < minE) return null;
-      if (price && (price < minE * 2 || price > maxP)) return null;
+      if (!c.allowTbd) return no("figures", "No usable cash flow or EBITDA");
+      if (PREREVENUE.test(text)) return no("figures", "Pre-revenue business");
+      if (rev && minE && rev < minE) return no("profit", "Revenue is below the minimum profit");
+      if (price && price < minE * 2) return no("profit", "Asking price too low for the minimum profit");
+      if (price > maxP) return no("price", "Asking price above the maximum");
       const imp = !price ? impliedPriceRange(r, 0, 0, rev) : null;
       if (!price && isFinite(maxP)) {
-        if (r.peScale && maxP <= 1500000) return null;
-        if (!imp || imp.lo > maxP) return null;
+        if (r.peScale && maxP <= 1500000) return no("price", "Likely priced above the maximum");
+        if (!imp) return no("figures", "No price, revenue or profit listed");
+        if (imp.lo > maxP) return no("price", "Likely priced above the maximum");
       }
-      return { decision: "Figures missing", cls: "tbd", kw, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
+      return { decision: "Figures missing", cls: "tbd", kw, fit, notes, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
     }
     const def = profit - mgr;
-    if (def < minE) return null;
+    if (def < minE) return no("profit", mgr ? "Profit after the manager's salary is below the minimum" : "Profit is below the minimum");
     const maxSupport = Math.min(maxP, def / (MIN_DSCR * DS_FACTOR), (def - free) / DS_FACTOR, isFinite(maxMult) ? def * maxMult : Infinity);
     if (!price) {
-      if (maxSupport <= 0) return null;
+      if (maxSupport <= 0) return no("debt", "Can't leave the target cash after debt at any price");
       const imp = impliedPriceRange(r, ebitda, cf, rev);
       if (isFinite(maxP)) {
-        if (r.peScale && maxP <= 1500000) return null;
-        if (imp && imp.lo > maxP) return null;
+        if (r.peScale && maxP <= 1500000) return no("price", "Likely priced above the maximum");
+        if (imp && imp.lo > maxP) return no("price", "Likely priced above the maximum");
       }
-      return { decision: "Price not listed", cls: "tbd", kw, maxSupport, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
+      return { decision: "Price not listed", cls: "tbd", kw, fit, notes, maxSupport, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
     }
     const ds = price * DS_FACTOR;
-    if (price > maxP) return null;
-    if (def / ds < MIN_DSCR) return null;
-    if (def - ds < free) return null;
-    if (isFinite(maxMult) && price / def > maxMult) return null;
+    if (price > maxP) return no("price", "Asking price above the maximum");
+    if (def / ds < MIN_DSCR) return no("debt", `Debt coverage ${(def / ds).toFixed(2)}x, needs ${MIN_DSCR.toFixed(1)}x`);
+    if (def - ds < free) return no("debt", "Too little cash left after debt");
+    if (isFinite(maxMult) && price / def > maxMult) return no("price", "Multiple above the maximum");
     const req = Math.max(minE, LENDER_FLOOR * ds, ds + free, isFinite(maxMult) && maxMult > 0 ? price / maxMult : 0);
-    const conf = triSurvival(1 - (req + mgr) / profit);
-    if (conf < 40) return null;
+    const sba = triSurvival(1 - (req + mgr) / profit);
+    if (sba < 40) return no("debt", "Fails the stress test");
+    // 5. Score = stress test x industry fit, then capped when the numbers can't be taken at face value.
+    let cap = 100;
+    if (fromText) cap = 84;                                   // read from ad text: never Fast-track
+    if (price / profit < 1 || (rev && profit / rev >= 0.6)) { cap = 69; notes.push("Figures look too good, verify"); }
+    if (flags.includes("cash_only")) cap = 60;                // the score assumes an SBA loan
+    const conf = Math.min(sba * fit / 100, cap);
     const decision = conf >= 85 ? "Fast-track" : conf >= 70 ? "Pursue" : "Conditional";
-    return { decision, cls: conf >= 85 ? "fast" : conf >= 70 ? "pursue" : "cond", kw, conf, maxSupport: isFinite(maxSupport) ? maxSupport : price, dscr: def / ds, after: def - ds, fromText };
+    return { decision, cls: conf >= 85 ? "fast" : conf >= 70 ? "pursue" : "cond", kw, fit, notes, conf, sba, maxSupport: isFinite(maxSupport) ? maxSupport : price, dscr: def / ds, after: def - ds, fromText };
   }
 
   const boxStore = {
@@ -3116,6 +3193,13 @@ try {
   };
   let boxes = boxStore.get(), activeBox = boxStore.getActive(), results = new Map();
   let byPath = new Map();
+
+  // A client's deals open ranked, best match first. A sort the user picked (price, cash flow…) is kept.
+  function sortForBox() {
+    const el = $("sort");
+    if (activeBox && el.value === "first_seen:desc") el.value = "score:desc";
+    else if (!activeBox && el.value === "score:desc") el.value = "first_seen:desc";
+  }
 
   function runBoxes() {
     results = new Map();
@@ -3234,7 +3318,9 @@ try {
         <div class="bb-legend">${mixParts.map(([d, c]) => `<span style="--c:${c}">${d} ${mix[d].toLocaleString()}</span>`).join("")}</div></div>` : "";
 
       const where = [...(b.states || []), ...(b.places || [])];
-      const skips = [...(b.exclude || []), ...(b.skipFoodLegal !== false ? ["restaurants, food & law firms"] : [])];
+      const skips = [...(b.exclude || []), ...(b.skipFoodLegal !== false ? ["restaurants, food & law firms"] : []),
+        ...(b.skipFranchise ? ["franchises"] : []), ...(b.skipCashOnly ? ["cash-only deals"] : []), ...(b.skipLicence ? ["licence needed"] : []),
+        ...(b.bannedBrokers || []).map(n => `broker: ${n}`)];
       const mgr = b.managerSalary ?? 100000, minE = b.minEbitda || 0, free = b.freeCash || 0;
       let rule = "";
       if (minE > 0) {
@@ -3257,7 +3343,7 @@ try {
         ${bar}
         <dl class="bb-crit">
           <dt>Where</dt><dd>${where.length ? kws(where) : none("Anywhere in the US")}</dd>
-          <dt>Industries</dt><dd>${(b.industry || []).length ? kws(b.industry) : none("Any industry")}</dd>
+          <dt>Ranks first</dt><dd>${(b.industry || []).length ? kws(b.industry) : none("Any industry")}</dd>
           <dt>Skips</dt><dd>${skips.length ? kws(skips, " ex") : none("Nothing")}</dd>
           <dt>Min adj. profit</dt><dd>${minE ? moneyFull(minE) : none("No minimum")}</dd>
           <dt>Max asking</dt><dd>${b.maxPrice ? moneyFull(b.maxPrice) : none("No cap")}</dd>
@@ -3328,7 +3414,10 @@ try {
     };
     sortState = { key, dir };
     renderChips(f);
-    filtered.sort(by);
+    if (key === "score") {   // best match first needs an open client; "All listings" falls back to newest
+      const of = r => { const m = boxRes && boxRes.get(r.key); return m ? (m.conf ?? -1) * 1000 + m.fit : 0; };
+      filtered.sort((a, b) => of(b) - of(a) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")) || a.ord - b.ord);
+    } else filtered.sort(by);
     shown = PAGE;
 
     if (!filtered.some(r => r.key === selectedKey)) {
@@ -3428,9 +3517,10 @@ try {
     const res = activeBox ? results.get(activeBox) : null;
     const body = filtered.slice(0, shown).map(r => {
       const m = res && res.get(r.key);
-      const dec = m ? `<span class="dec ${m.cls}" title="${m.conf != null ? `Stress-test confidence ${m.conf.toFixed(0)}%` : "Check listing for missing figures"}">${m.decision}</span>` : "";
+      const dec = m ? `<span class="dec ${m.cls}" title="${m.conf != null ? `Score ${m.conf.toFixed(0)}: stress test ${m.sba.toFixed(0)}, industry fit ${m.fit}` : "Check listing for missing figures"}">${m.decision}</span>` : "";
       const why = m ? [
         m.kw && `Matched “${esc(m.kw)}”`,
+        ...(m.notes || []).filter(n => !Object.values(FLAG_LABEL).includes(n)).map(esc),
         m.maxSupport && isFinite(m.maxSupport) && `supports ${money(m.maxSupport)}`,
         m.after != null && `${money(Math.max(0, m.after))} after debt`,
         m.estRange && `est. ask ${money(m.estRange[0])}–${money(m.estRange[1])}`,
@@ -3466,6 +3556,7 @@ try {
             ${r.kind ? '<span class="tag vault">Vault</span>' : ""}
             ${r.isNew ? '<span class="tag new">New</span>' : ""}
             ${r.dstat !== "for_sale" ? `<span class="tag stage-${esc(r.dstat)}">${esc(STAGE_LABEL[r.dstat] || r.dstat)}</span>` : ""}
+            ${flagsOf(r).filter(f => FLAG_LABEL[f]).map(f => `<span class="tag stage-loi">${FLAG_LABEL[f]}</span>`).join("")}
             ${dcur ? `<span class="tag ${dcur === "accepted" ? "acc" : "axed"}" title="${esc(client)}${dobj.d ? " · " + esc(dobj.d) : ""}">${esc(decLabel(dobj))}${dobj.d ? " " + esc(shortDate(dobj.d)) : ""}</span>` : ""}
             ${others.length ? `<span class="others" title="${esc(others.map(o => `${o.client}: ${o.s === "accepted" ? "Accepted" : "Axed"} ${shortDate(o.d)}`).join("\n"))}">Also: ${others.map(o => `${esc(firstName(o.client))} ${o.s === "accepted" ? "✓" : "✕"}`).join(", ")}</span>` : ""}
             ${hasNote ? '<span class="note-ind" title="Has personal note">● Note</span>' : ""}
@@ -3525,6 +3616,25 @@ try {
     return { profit, isEbitda, mgr, adj, sba, seller, equity, ds, dscr, after, coc, maxSupport, freeGoal };
   }
 
+  /* Full listing texts: 32 small files per source, downloaded only when a deal is opened. */
+  const TEXT_SOURCES = ["bfs", "fcbb", "bizben"];
+  const textShard = path => [...path].reduce((n, ch) => n + ch.codePointAt(0), 0) % 32;
+  const textFiles = new Map();
+  function listingPage(r) {
+    if (!TEXT_SOURCES.includes(r.src)) return Promise.resolve(null);
+    const f = `text/${r.src}-${textShard(r.path)}.json`;
+    if (!textFiles.has(f)) textFiles.set(f, fetchData(f).then(d => { if (!d) textFiles.delete(f); return d; }));
+    return textFiles.get(f).then(d => (d && d[r.path]) || null);
+  }
+  function teaserHtml(r) {
+    if (r.fullText) return `<p class="ic-teaser ic-full">${esc(r.fullText)}</p>`;
+    if (TEXT_SOURCES.includes(r.src) && !r.textAsked) {
+      r.textAsked = true;
+      listingPage(r).then(d => { if (d?.t) { r.fullText = d.t; if (selectedKey === r.key && icTab === "overview" && !$("icPane").contains(document.activeElement)) renderIC(); } });
+    }
+    return r.teaser ? `<p class="ic-teaser">${esc(r.teaser)}</p>` : "";
+  }
+
   function renderIC(openDrawer = false) {
     const pane = $("icPane");
     const r = byPath.get(selectedKey);
@@ -3561,8 +3671,8 @@ try {
     if (bm) {
       const bCls = bm.cls === "tbd" ? "" : bm.cls;
       bannerHtml = `<div class="ic-banner ${bCls}">
-        <strong>${esc(ab.name)} — ${esc(bm.decision)}${bm.conf != null ? ` (${bm.conf.toFixed(0)}% conf)` : ""}</strong><br>
-        <span>${[bm.kw && `Matched “${esc(bm.kw)}”`, bm.maxSupport && isFinite(bm.maxSupport) && `Max SBA price ${money(bm.maxSupport)}`, bm.after != null && `${money(Math.max(0, bm.after))} free cash`].filter(Boolean).join(" | ")}</span>
+        <strong>${esc(ab.name)} — ${esc(bm.decision)}${bm.conf != null ? ` (score ${bm.conf.toFixed(0)})` : ""}</strong><br>
+        <span>${[bm.kw && `Matched “${esc(bm.kw)}”`, ...(bm.notes || []).map(esc), bm.maxSupport && isFinite(bm.maxSupport) && `Max SBA price ${money(bm.maxSupport)}`, bm.after != null && `${money(Math.max(0, bm.after))} free cash`].filter(Boolean).join(" | ")}</span>
       </div>`;
     } else if (r.cfSuspect) {
       bannerHtml = `<div class="ic-banner warn"><strong>Data-Quality Flag (?):</strong> Seller entered cash flow (${money(r.cfRaw)}) looks impossible relative to revenue/asking price. Request P&amp;L &amp; tax returns before underwriting.</div>`;
@@ -3620,6 +3730,7 @@ try {
           <div class="srow"><span>Asking Price</span><strong>${moneyFull(r.price)}</strong></div>
           <div class="srow"><span>Gross Revenue</span><strong>${moneyFull(r.revenue)}</strong></div>
           <div class="srow"><span>${r.ebitda ? "Reported EBITDA" : "Reported Cash Flow / SDE"}</span><strong>${r.cfSuspect ? `${moneyFull(r.cfRaw)} (flagged ?)` : moneyFull(r.ebitda || r.cash_flow)}</strong></div>
+          ${r.broker ? `<div class="srow"><span>Broker</span><strong>${esc(r.broker)}</strong></div>` : ""}
           ${r.mult != null ? `<div class="srow"><span>Asking Multiple</span><strong>${r.mult.toFixed(2)}×</strong></div>` : ""}
         </div>
       </div>`;
@@ -3675,7 +3786,7 @@ try {
             </div>
             ${bannerHtml}
             ${financialsBoxHtml}
-            ${r.teaser ? `<p class="ic-teaser">${esc(r.teaser)}</p>` : ""}
+            ${teaserHtml(r)}
             ${notesHtml}
           </div>
           <div class="focus-col">
@@ -3691,7 +3802,7 @@ try {
         : icTab === "notes"
           ? `${notesHtml}${decisionsHtml}`
           : `${bannerHtml}
-             ${r.teaser ? `<p class="ic-teaser">${esc(r.teaser)}</p>` : ""}
+             ${teaserHtml(r)}
              ${canModel ? `<div class="kpi3" id="icKpi3">${renderKpi3Html(m)}</div>` : ""}
              ${financialsBoxHtml}
              ${decisionsHtml}`;
@@ -4326,6 +4437,8 @@ try {
     $("bxMult").value = v.maxMultiple || "";
     $("bxTbd").checked = !!v.allowTbd;
     $("bxFood").checked = v.skipFoodLegal !== false;
+    $("bxFran").checked = !!v.skipFranchise; $("bxCash").checked = !!v.skipCashOnly; $("bxLic").checked = !!v.skipLicence;
+    $("bxBan").value = (v.bannedBrokers || []).join(", ");
     $("bxDelete").hidden = !b;
     $("bxErr").textContent = "";
     $("boxDlg").showModal();
@@ -4351,6 +4464,8 @@ try {
       managerSalary: amt("bxMgr", "Manager salary") ?? 0,
       maxMultiple: mult ? +mult : null,
       allowTbd: $("bxTbd").checked, skipFoodLegal: $("bxFood").checked,
+      skipFranchise: $("bxFran").checked, skipCashOnly: $("bxCash").checked, skipLicence: $("bxLic").checked,
+      bannedBrokers: list($("bxBan").value),
     };
   }
 
@@ -4368,6 +4483,9 @@ try {
       manager_salary: b.managerSalary ?? 100000,
       max_multiple: b.maxMultiple ?? null,
       allow_tbd_financials: !!b.allowTbd,
+      skip_food_legal: b.skipFoodLegal !== false,
+      skip_franchise: !!b.skipFranchise, skip_cash_only: !!b.skipCashOnly, skip_licence: !!b.skipLicence,
+      banned_brokers: b.bannedBrokers || [],
     };
   }
 
@@ -4860,7 +4978,8 @@ try {
       places, industry: c.industry_keywords || [], exclude: c.exclude_keywords || [],
       minEbitda: +c.min_ebitda || 0, maxPrice: +c.max_price || null, freeCash: +c.target_free_cash || 0,
       managerSalary: c.manager_salary == null ? 100000 : +c.manager_salary,
-      maxMultiple: +c.max_multiple || null, allowTbd: !!c.allow_tbd_financials, skipFoodLegal: true,
+      maxMultiple: +c.max_multiple || null, allowTbd: !!c.allow_tbd_financials, skipFoodLegal: c.skip_food_legal !== false,
+      skipFranchise: !!c.skip_franchise, skipCashOnly: !!c.skip_cash_only, skipLicence: !!c.skip_licence, bannedBrokers: c.banned_brokers || [],
     };
   }
 
@@ -4918,16 +5037,16 @@ try {
   /* ---------- CSV Export ---------- */
   function exportCsv() {
     const ab = boxes.find(b => b.id === activeBox), bm = ab ? results.get(ab.id) : null;
-    const head = ["Title", "Source", "Deal stage", "Industry", "Type", "Location", "State", "Asking price", "Revenue", "Cash flow", "Cash flow looks wrong", "EBITDA", "Multiple", "First seen", "Last seen", "Link", `Decision (${currentClient() || "no client"})`, "Decided on", "Other clients' decisions", "Note"]
-      .concat(ab ? ["Buy-box", "Decision", "Max supportable price", "Cash left after debt", "Matched keyword"] : []);
+    const head = ["Title", "Source", "Deal stage", "Industry", "Type", "Location", "State", "Asking price", "Revenue", "Cash flow", "Cash flow looks wrong", "EBITDA", "Multiple", "First seen", "Last seen", "Link", `Decision (${currentClient() || "no client"})`, "Decided on", "Other clients' decisions", "Note", "Broker", "Flags"]
+      .concat(ab ? ["Buy-box", "Decision", "Score", "Max supportable price", "Cash left after debt", "Matched keyword"] : []);
     const q = v => v == null ? "" : /[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
     const lines = [head.map(q).join(",")].concat(filtered.map(r => [
       r.title, SRC[r.src].label, STAGE_LABEL[r.dstat] || r.dstat, r.category, r.kind ? "M&A Vault" : "Listing", r.location, r.state, r.price, r.revenue, r.cfRaw, r.cfSuspect ? "yes" : "", r.ebitda,
       r.mult != null ? r.mult.toFixed(2) : "", r.first_seen, r.last_seen, r.url,
       ...(d => [d ? decLabel(d) : "", d?.d || ""])(decisionMap()[r.key]),
       othersFor(r.key).map(o => `${o.client}: ${o.s === "accepted" ? "Accepted" : "Axed"} ${o.d}`).join("; "),
-      triage.notes[r.key] || ""
-    ].concat(ab ? (m => [ab.name, m?.decision || "", m?.maxSupport && isFinite(m.maxSupport) ? Math.round(m.maxSupport) : "", m?.after != null ? Math.round(m.after) : "", m?.kw || ""])(bm.get(r.key)) : []).map(q).join(",")));
+      triage.notes[r.key] || "", r.broker, flagsOf(r).map(f => FLAG_LABEL[f] || "Food").join("; ")
+    ].concat(ab ? (m => [ab.name, m?.decision || "", m?.conf != null ? Math.round(m.conf) : "", m?.maxSupport && isFinite(m.maxSupport) ? Math.round(m.maxSupport) : "", m?.after != null ? Math.round(m.after) : "", m?.kw || ""])(bm.get(r.key)) : []).map(q).join(",")));
     const blob = new Blob([lines.join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -4950,19 +5069,20 @@ try {
       + (total ? `<span class="total"><strong>${total.toLocaleString()}</strong> across ${list.length} ${list.length === 1 ? "site" : "sites"}</span>` : "");
   }
 
-  async function load() {
-    const RAW = "https://raw.githubusercontent.com/MrPaoloSarino/dealsourcing-cloud/refs/heads/main/docs/data/";
-    async function getJson(file) {
-      for (const url of [RAW + file, "data/" + file]) {
-        try { const res = await fetch(url, { cache: "no-cache" }); if (res.ok) return await res.json(); } catch (_) {}
-      }
-      return null;
+  const RAW_DATA = "https://raw.githubusercontent.com/MrPaoloSarino/dealsourcing-cloud/refs/heads/main/docs/data/";
+  async function fetchData(file) {
+    for (const url of [RAW_DATA + file, "data/" + file]) {
+      try { const res = await fetch(url, { cache: "no-cache" }); if (res.ok) return await res.json(); } catch (_) {}
     }
-    const blobs = await Promise.all(SOURCES.map(x => getJson(x.file)));
+    return null;
+  }
+
+  async function load() {
+    const blobs = await Promise.all(SOURCES.map(x => fetchData(x.file)));
     rows = []; metas = {};
     const savedKeys = new Set(Object.keys(triage.notes || {}));
     for (const m of Object.values(decisions || {})) if (m && typeof m === "object") for (const k of Object.keys(m)) savedKeys.add(k);
-    const seenSig = new Set();
+    const seenSig = new Map();   // same title, price and place on the same site = one listing
     SOURCES.forEach((src, si) => {
       const blob = blobs[si];
       if (!blob) return;
@@ -4971,7 +5091,7 @@ try {
       blob.rows.forEach((a, i) => {
         const r = { ord: i, src: src.key };
         for (const k in idx) r[k] = a[idx[k]];
-        r.title = r.title || ""; r.location = r.location || ""; r.teaser = r.teaser || ""; r.category = r.category || "";
+        r.title = r.title || ""; r.location = r.location || ""; r.teaser = r.teaser || ""; r.category = r.category || ""; r.broker = r.broker || ""; r.flags = r.flags || "";
         if (r.state === "CA" && isCanada(r.location)) r.state = "";
         if (!r.state && r.location) {
           const sm = /,\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?(?:\s*,\s*US(?:A)?)?\s*$/.exec(r.location.trim());
@@ -4996,8 +5116,9 @@ try {
         // Missing from its site's latest full crawl (meta.gone_before): probably sold or withdrawn.
         r.gone = !!meta.gone_before && !!r.last_seen && r.last_seen < meta.gone_before && !["sold", "under_contract"].includes(r.status);
         const sig = `${src.key}|${r.title.trim().toLowerCase()}|${r.price ?? ""}|${r.location.trim().toLowerCase()}${r.gone ? "|gone" : ""}`;
-        if (r.title.trim() && seenSig.has(sig) && !savedKeys.has(r.key)) return;
-        seenSig.add(sig);
+        const twin = seenSig.get(sig);
+        if (r.title.trim() && twin && !savedKeys.has(r.key)) { (twin.dups = twin.dups || []).push(r.key); return; }
+        if (!twin) seenSig.set(sig, r);
         r.url = (meta.base || src.base) + r.path;
         // Deal stage: Baton publishes it (status); older Baton rows only have it in the teaser.
         r.dstat = r.status || (src.key !== "baton" ? "for_sale"
@@ -5005,7 +5126,7 @@ try {
           : /^Under contract/.test(r.teaser) ? "under_contract"
           : /^Under LOI/.test(r.teaser) ? "loi" : "for_sale");
         if (r.gone) r.dstat = "gone";
-        r.hay = (r.title + " " + r.location + " " + r.category + " " + r.teaser).toLowerCase();
+        r.hay = (r.title + " " + r.location + " " + r.category + " " + r.broker + " " + r.teaser).toLowerCase();
         const cf = r.cash_flow;
         r.cfSuspect = !!cf && (
           (r.revenue && cf >= r.revenue) ||
@@ -5025,6 +5146,7 @@ try {
         r.ebRaw = eb;
         if (r.ebSuspect) r.ebitda = null;
         r.est = (!r.price || (!r.ebitda && !r.cash_flow) || !r.revenue) ? extractTextFinancials(r.title, r.teaser) : {};
+        if (r.est.price && (r.est.price === r.revenue || r.est.price === r.est.rev)) r.est.price = null;   // that's the revenue
         r.peScale = PE_SCALE.test(r.title + " " + r.teaser);
         const effProfit = r.cash_flow || r.ebitda;
         r.mult = r.price && effProfit ? r.price / effProfit : null;
@@ -5067,7 +5189,7 @@ try {
     if (e.target.closest("#boxLock")) { toggleLock(); return; }
     const b = e.target.closest("button.box"); if (!b) return;
     const lb = lockedBox(); if (lb && b.dataset.box && b.dataset.box !== lb.id) return;
-    activeBox = b.dataset.box; boxStore.setActive(activeBox); mgrOverride = null; renderBoxes(); apply();
+    activeBox = b.dataset.box; boxStore.setActive(activeBox); mgrOverride = null; sortForBox(); renderBoxes(); apply();
   });
   function toggleLock() {
     if (lockName) {
@@ -5085,7 +5207,7 @@ try {
   }
   $("activebox").addEventListener("click", e => {
     if (e.target.id === "boxEdit") openEditor(boxes.find(b => b.id === activeBox));
-    if (e.target.id === "boxClear") { activeBox = ""; boxStore.setActive(""); mgrOverride = null; renderBoxes(); apply(); }
+    if (e.target.id === "boxClear") { activeBox = ""; boxStore.setActive(""); mgrOverride = null; sortForBox(); renderBoxes(); apply(); }
   });
   $("chips").addEventListener("click", e => {
     const b = e.target.closest("[data-clear]"); if (!b) return;
@@ -5105,7 +5227,7 @@ try {
     decideFor = e.target.value; decStore.setFor(decideFor);
     if (activeBox) {   // with a mandate open, "Deciding for" and the open mandate stay the same client
       const b = boxes.find(x => x.name === decideFor);
-      if (b && b.id !== activeBox) { activeBox = b.id; boxStore.setActive(b.id); mgrOverride = null; renderBoxes(); }
+      if (b && b.id !== activeBox) { activeBox = b.id; boxStore.setActive(b.id); mgrOverride = null; sortForBox(); renderBoxes(); }
     }
     updateTriageButtons(); apply();
   });
@@ -5182,7 +5304,7 @@ try {
     if (ed) { openEditor(boxes.find(b => b.id === ed.dataset.bbEdit)); return; }
     const vw = e.target.closest("[data-bb-view]");
     if (vw) {
-      activeBox = vw.dataset.bbView; boxStore.setActive(activeBox); mgrOverride = null;
+      activeBox = vw.dataset.bbView; boxStore.setActive(activeBox); mgrOverride = null; sortForBox();
       setView("deals"); renderBoxes(); apply(); window.scrollTo(0, 0);
     }
   });
@@ -7046,8 +7168,127 @@ try {
     );
   }
 
+  const SEARCH_FILTERS = ["q", "source", "state", "stage", "priceMin", "priceMax", "cashFlowMin", "cashFlowMax", "maxMultiple", "broker", "flag", "firstSeenDays", "minScore", "hiddenBy"];
+
+  /* Which client an API call is about, their compiled buy-box, and what was already decided on a listing. */
+  function clientContext(client, anyClient = false) {
+    const activeObj = activeBox ? boxes.find(b => b.id === activeBox) : null;
+    const singleClient = cloud.clients.size === 1 ? [...cloud.clients.values()][0].name : null;
+    const target = anyClient ? null : lockName || client || (activeObj ? activeObj.name : singleClient) || null;
+    if (!anyClient && lockName && client && client.toLowerCase() !== lockName.toLowerCase()) {
+      throw new Error(`This Chrome profile is locked to "${lockName}". Switch profiles to source for "${client}".`);
+    }
+    const box = target ? boxes.find(b => b.name.toLowerCase() === target.toLowerCase()) : null;
+    if (target && !box) throw new Error(`No buy-box found for "${target}". Available: ${boxes.map(b => b.name).join(", ")}`);
+    const clientName = box ? box.name : target;
+    const mine = clientName ? (decisions[clientName] || {}) : {};
+    // Cleaned-up links of all cloud inquiries: catches old rows without a listing_key and links that
+    // differ only by www. / trailing slash / tracking parts.
+    const canonByClient = new Map();
+    for (const inq of cloud.allInq) {
+      const cName = inq.client || clientNameFor(inq.client_id);
+      const cl = inq.canon_link || canonLink(inq.link);
+      if (!cName || !cl) continue;
+      if (!canonByClient.has(cName)) canonByClient.set(cName, new Map());
+      const st = AXED_STATUSES.has(inq.status) ? "axed" : "accepted";
+      const m = canonByClient.get(cName);
+      if (!m.has(cl) || st === "accepted") m.set(cl, st);
+    }
+    const mineCanon = clientName ? canonByClient.get(clientName) : null;
+    const isMine = n => !!clientName && n.toLowerCase() === clientName.toLowerCase();
+    return {
+      box, clientName, compiled: box ? compileBox(box) : null,
+      decisionOn(r) { const d = mine[r.key]; return (d && d.s) || (mineCanon && mineCanon.get(canonLink(r.url))) || null; },
+      othersOn(r) {
+        const set = new Set(), cl = canonLink(r.url);
+        for (const [n, m] of Object.entries(decisions)) if (!isMine(n) && m[r.key] && m[r.key].s === "accepted") set.add(n);
+        for (const [n, m] of canonByClient.entries()) if (!isMine(n) && m.get(cl) === "accepted") set.add(n);
+        return [...set].sort();
+      },
+    };
+  }
+
+  function listingOut(r, match, otherClients) {
+    return {
+      key: r.key, source: r.src, url: r.url, title: r.title, location: r.location, state: r.state, category: r.category,
+      price: r.price, revenue: r.revenue, cash_flow: r.cash_flow, ebitda: r.ebitda, first_seen: r.first_seen,
+      status: r.gone ? "gone" : r.status || "for_sale",
+      teaser: r.teaser, broker: r.broker, flags: flagsOf(r),
+      other_clients_inquired: otherClients,
+      match: match ? {
+        decision: match.decision,
+        confidence: match.conf ?? null,
+        stress_test: match.sba ?? null,
+        industry_fit: match.fit,
+        keyword: match.kw || "",
+        notes: match.notes,
+        max_supportable_price: match.maxSupport ? Math.round(match.maxSupport) : null,
+        dscr: match.dscr ? +match.dscr.toFixed(2) : null,
+        after_debt_cash: match.after ? Math.round(match.after) : null,
+      } : null,
+    };
+  }
+
+  // "confidence": score, then industry fit, then newest. "newest": newest, then score.
+  function sortOut(out, sortBy) {
+    const conf = x => (x.match && x.match.confidence) || -1, fit = x => (x.match && x.match.industry_fit) || 0;
+    const seen = (a, b) => String(b.first_seen || "").localeCompare(String(a.first_seen || ""));
+    out.sort(sortBy === "newest"
+      ? (a, b) => seen(a, b) || conf(b) - conf(a) || fit(b) - fit(a)
+      : (a, b) => conf(b) - conf(a) || fit(b) - fit(a) || seen(a, b));
+  }
+
+  function findListing(url) {
+    const k = listingKeyFromUrl(url), cl = canonLink(url);
+    // A listing that moved to a new address can be in the data twice: take the live copy.
+    const best = test => { const hits = rows.filter(test); return hits.find(r => !r.gone) || hits[0] || null; };
+    return (k && best(r => r.key === k || (r.dups && r.dups.includes(k)))) || (cl && best(r => canonLink(r.url) === cl)) || null;
+  }
+
+  // The inquiry list straight from the cloud, so deals saved by another tab or script count too.
+  async function freshInquiries() {
+    const out = [];
+    for (let off = 0; ; off += 1000) {
+      const part = await sb("inquiries?select=id,client_id,link,listing_key,title,status,inquiry_date&order=inquiry_date.desc.nullslast,id.desc", { range: `${off}-${off + 999}` });
+      out.push(...part);
+      if (part.length < 1000) break;
+    }
+    return out.map(i => ({ ...i, client: clientNameFor(i.client_id), canon_link: canonLink(i.link), listing_key: i.listing_key || listingKeyFromUrl(i.link) }));
+  }
+
+  function checkLinks(urls, inqs, client) {
+    const byLink = new Map(), byKey = new Map();
+    const add = (m, k, i) => { if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(i); };
+    for (const i of inqs) { add(byLink, i.canon_link, i); add(byKey, i.listing_key, i); }
+    return urls.map(url => {
+      const canon = canonLink(url), key = listingKeyFromUrl(canon) || listingKeyFromUrl(url);
+      const hits = [...new Set([...(byLink.get(canon) || []), ...((key && byKey.get(key)) || [])])];
+      const mine = client ? hits.filter(i => String(i.client).toLowerCase() === client.toLowerCase()) : [];
+      const r = findListing(url);
+      return {
+        url, canonical_link: canon, listing_key: key,
+        inquired_for_client: mine.length > 0, client_status: mine.length ? mine[0].status : null,
+        already_inquired_any_client: hits.length > 0, clients: [...new Set(hits.map(i => i.client))].sort(),
+        entries: hits.map(i => ({ client: i.client, status: i.status, inquiry_date: i.inquiry_date })),
+        listing_status: r ? (r.gone ? "gone" : r.status || "for_sale") : "not_tracked", title: r ? r.title : null,
+      };
+    });
+  }
+
+  function dealToSave(d, r) {
+    const pick = (...names) => { for (const n of names) if (d[n] !== undefined) return d[n]; return undefined; };
+    const or = (v, dflt) => v === undefined ? (dflt ?? null) : v;
+    return {
+      title: or(pick("title"), r && r.title), status: or(pick("status")),
+      inquiryDate: or(pick("inquiryDate", "inquiry_date")), price: or(pick("price"), r && r.price),
+      sde: or(pick("sde", "cash_flow"), r && r.cash_flow), revenue: or(pick("revenue"), r && r.revenue),
+      ebitda: or(pick("ebitda"), r && r.ebitda), location: or(pick("location"), r && r.location),
+      notes: or(pick("notes")), sourceSite: or(pick("sourceSite", "source_site")),
+    };
+  }
+
   window.DealSourcingAPI = {
-    version: "1.3.0",
+    version: "1.4.0",
 
     /** Wait until listings (and cloud session, if signed in) finish loading. */
     async ready(timeoutMs = 15000) {
@@ -7096,114 +7337,161 @@ try {
       sortBy = "confidence", // "confidence" (newest tie-breaker) | "newest"
       limit = 25,
     } = {}) {
-      const activeObj = activeBox ? boxes.find(b => b.id === activeBox) : null;
-      const singleClient = cloud.clients.size === 1 ? [...cloud.clients.values()][0].name : null;
-      const targetClient = lockName || client || (activeObj ? activeObj.name : singleClient) || null;
-      if (lockName && client && client.toLowerCase() !== lockName.toLowerCase()) {
-        throw new Error(`This Chrome profile is locked to "${lockName}". Switch profiles to source for "${client}".`);
-      }
-      const box = targetClient
-        ? boxes.find(b => b.name.toLowerCase() === targetClient.toLowerCase())
-        : null;
-      if (targetClient && !box) {
-        throw new Error(`No buy-box found for "${targetClient}". Available: ${boxes.map(b => b.name).join(", ")}`);
-      }
-      const precomputed = box ? results.get(box.id) : null;
-      const compiled = box && !precomputed ? compileBox(box) : null;
-      const clientName = box ? box.name : targetClient;
-      const clientDecs = clientName ? (decisions[clientName] || {}) : {};
+      const ctx = clientContext(client);
+      const { box, clientName } = ctx;
       const srcFilter = source ? String(source).toLowerCase() : null;
       const stFilter = state ? (toCode(state) || String(state).toUpperCase()) : null;
-
-      // Build canonical-URL lookup from all cloud inquiries (catches legacy rows with listing_key: null
-      // or URL variants differing by www. / trailing slash / tracking params).
-      const canonByClient = new Map(); // clientName -> Map<canonUrl, "accepted"|"axed">
-      for (const inq of cloud.allInq) {
-        const cName = inq.client || clientNameFor(inq.client_id);
-        const cl = inq.canon_link || canonLink(inq.link);
-        if (!cName || !cl) continue;
-        if (!canonByClient.has(cName)) canonByClient.set(cName, new Map());
-        const st = AXED_STATUSES.has(inq.status) ? "axed" : "accepted";
-        const m = canonByClient.get(cName);
-        if (!m.has(cl) || st === "accepted") m.set(cl, st);
-      }
-      const clientCanon = clientName ? canonByClient.get(clientName) : null;
 
       const out = [];
       for (const r of rows) {
         if (activeStageOnly && (r.gone || (r.status && r.status !== "for_sale"))) continue;
         if (srcFilter && r.src !== srcFilter) continue;
         if (stFilter && r.state !== stFilter) continue;
-
-        const rCanon = canonLink(r.url);
-        const dec = clientDecs[r.key];
-        const decState = (dec && dec.s) || (clientCanon && clientCanon.get(rCanon)) || null;
+        const decState = ctx.decisionOn(r);
         if (excludeInquired && decState === "accepted") continue;
         if (excludeAxed && decState === "axed") continue;
-
         let match = null;
         if (box) {
-          match = precomputed ? precomputed.get(r.key) : evaluate(r, compiled);
+          match = evaluate(r, ctx.compiled);
           if (!match) continue;
           if (!includeTbd && match.cls === "tbd") continue;
           if (minConfidence && (match.conf || 0) < minConfidence) continue;
         }
-
-        const otherSet = new Set();
-        for (const [cName, m] of Object.entries(decisions)) {
-          if (clientName && cName.toLowerCase() === clientName.toLowerCase()) continue;
-          if (m[r.key] && m[r.key].s === "accepted") otherSet.add(cName);
-        }
-        for (const [cName, m] of canonByClient.entries()) {
-          if (clientName && cName.toLowerCase() === clientName.toLowerCase()) continue;
-          if (m.get(rCanon) === "accepted") otherSet.add(cName);
-        }
-        const otherClients = [...otherSet].sort();
-
-        out.push({
-          key: r.key,
-          source: r.src,
-          url: r.url,
-          title: r.title,
-          location: r.location,
-          state: r.state,
-          category: r.category,
-          price: r.price,
-          revenue: r.revenue,
-          cash_flow: r.cash_flow,
-          ebitda: r.ebitda,
-          first_seen: r.first_seen,
-          status: r.gone ? "gone" : r.status || "for_sale",
-          teaser: r.teaser,
-          other_clients_inquired: otherClients,
-          match: match ? {
-            decision: match.decision,
-            confidence: match.conf ?? null,
-            keyword: match.kw || "",
-            max_supportable_price: match.maxSupport ? Math.round(match.maxSupport) : null,
-            dscr: match.dscr ? +match.dscr.toFixed(2) : null,
-            after_debt_cash: match.after ? Math.round(match.after) : null,
-          } : null,
-        });
+        out.push(listingOut(r, match, ctx.othersOn(r)));
       }
-
-      if (sortBy === "newest") {
-        out.sort((a, b) =>
-          String(b.first_seen || "").localeCompare(String(a.first_seen || "")) ||
-          (((b.match && b.match.confidence) || -1) - ((a.match && a.match.confidence) || -1))
-        );
-      } else if (box) {
-        out.sort((a, b) =>
-          (((b.match && b.match.confidence) || -1) - ((a.match && a.match.confidence) || -1)) ||
-          String(b.first_seen || "").localeCompare(String(a.first_seen || ""))
-        );
-      }
+      if (sortBy === "newest" || box) sortOut(out, sortBy);
       return {
         client: clientName,
         locked: !!lockName,
         total_matching: out.length,
         items: out.slice(0, Math.max(1, Math.min(limit || 25, 200))),
       };
+    },
+
+    /**
+     * Every listing from every source, with the reason when a client's rules hide it.
+     * searchListings({ client, filters, show, limit, offset, sortBy })
+     *   filters (all optional; they choose which listings to look at):
+     *     q, source, state, stage ("active" | "for_sale" | "under_contract" | "gone" | …), priceMin, priceMax,
+     *     cashFlowMin, cashFlowMax, maxMultiple, broker, flag ("franchise" | "cash_only" | "licence" | "food"),
+     *     firstSeenDays, minScore, hiddenBy (a code from hidden_by in the answer)
+     *   show: "all" (default) | "shown" | "hidden"
+     * Each item has shown, reasons [{ code, text }] and match (null when hidden by the buy-box).
+     */
+    searchListings({ client = null, filters = {}, show = "all", limit = 50, offset = 0, sortBy = "confidence" } = {}) {
+      const f = filters || {};
+      const unknown = Object.keys(f).filter(k => !SEARCH_FILTERS.includes(k));
+      if (unknown.length) throw new Error(`Unknown filter: ${unknown.join(", ")}. Use: ${SEARCH_FILTERS.join(", ")}`);
+      if (!["all", "shown", "hidden"].includes(show)) throw new Error('show must be "all", "shown" or "hidden".');
+      const ctx = clientContext(client);
+      const q = String(f.q || "").trim().toLowerCase(), brk = f.broker ? brokerKey(f.broker).trim() : "";
+      const src = f.source ? String(f.source).toLowerCase() : null;
+      const st = f.state ? (toCode(f.state) || String(f.state).toUpperCase()) : null;
+      const out = [], hiddenBy = {};
+      let nShown = 0, nHidden = 0;
+      for (const r of rows) {
+        const stage = r.gone ? "gone" : r.status || "for_sale";
+        const cfv = r.cash_flow || r.ebitda || null;
+        if (src && r.src !== src) continue;
+        if (st && r.state !== st) continue;
+        if (f.stage && (f.stage === "active" ? stage !== "for_sale" : stage !== f.stage)) continue;
+        if (q && !(r.title + " " + r.location + " " + r.category + " " + r.broker + " " + r.teaser).toLowerCase().includes(q)) continue;
+        if (brk && !brokerKey(r.broker).includes(brk)) continue;
+        if (f.flag && !flagsOf(r).includes(f.flag)) continue;
+        if (f.priceMin != null && !(r.price && r.price >= f.priceMin)) continue;
+        if (f.priceMax != null && !(r.price && r.price <= f.priceMax)) continue;
+        if (f.cashFlowMin != null && !(cfv && cfv >= f.cashFlowMin)) continue;
+        if (f.cashFlowMax != null && !(cfv && cfv <= f.cashFlowMax)) continue;
+        if (f.maxMultiple != null && !(r.price && cfv && r.price / cfv <= f.maxMultiple)) continue;
+        if (f.firstSeenDays != null && daysAgo(r.first_seen) > f.firstSeenDays) continue;
+
+        const reasons = [];
+        if (stage !== "for_sale") reasons.push({ code: "stage", text: STAGE_LABEL[stage] || stage });
+        const dec = ctx.decisionOn(r);
+        if (dec) reasons.push({ code: dec === "axed" ? "axed" : "inquired", text: dec === "axed" ? "Already axed for this client" : "Already inquired for this client" });
+        let match = null;
+        if (ctx.box) {
+          const why = [];
+          match = evaluate(r, ctx.compiled, why);
+          if (!match) reasons.push({ code: why[0], text: why[1] });
+        }
+        if (f.minScore != null && !((match && match.conf || 0) >= f.minScore)) continue;
+        if (f.hiddenBy && !reasons.some(x => x.code === f.hiddenBy)) continue;
+        const shown = !reasons.length;
+        shown ? nShown++ : nHidden++;
+        for (const x of reasons) hiddenBy[x.code] = (hiddenBy[x.code] || 0) + 1;
+        if ((show === "shown" && !shown) || (show === "hidden" && shown)) continue;
+        out.push({ ...listingOut(r, match, ctx.othersOn(r)), shown, reasons });
+      }
+      sortOut(out, sortBy);
+      out.sort((a, b) => b.shown - a.shown);
+      const lim = Math.max(1, Math.min(+limit || 50, 500)), off = Math.max(0, +offset || 0);
+      return { client: ctx.clientName, total: nShown + nHidden, shown: nShown, hidden: nHidden, hidden_by: hiddenBy, returned_from: off, items: out.slice(off, off + lim) };
+    },
+
+    /**
+     * One listing by its link: full text, broker, stage, flags and figures (price null = not disclosed).
+     * full_text is the whole description (cut at 1,500 characters) when text_is_full, else the short one.
+     */
+    async getListing(url, { client = null } = {}) {
+      const r = findListing(url);
+      if (!r) return { found: false, url, message: "Not in the app's listings: the link isn't from a tracked site, or the listing was dropped 21 days after it disappeared." };
+      const page = await listingPage(r);
+      let verdict = {};
+      if (client || lockName || activeBox) {
+        const ctx = clientContext(client), why = [];
+        const match = ctx.box ? evaluate(r, ctx.compiled, why) : null;
+        verdict = { client: ctx.clientName, hidden_reason: why[1] || null, client_decision: ctx.decisionOn(r), out: listingOut(r, match, ctx.othersOn(r)) };
+      }
+      const { out = listingOut(r, null, clientContext(null, true).othersOn(r)), ...rest } = verdict;
+      return { found: true, ...out, ...rest, full_text: (page && page.t) || r.teaser, text_is_full: !!(page && page.t), page_read_on: (page && page.d) || null, last_seen: r.last_seen };
+    },
+
+    /** Many links at once: has any client inquired, and is the listing still up? checkDeals(urls, { client }) */
+    async checkDeals(urls, { client = null } = {}) {
+      if (!Array.isArray(urls) || !urls.length) throw new Error("Give a list of links.");
+      if (!cloud.ready) throw new Error("Sign in first.");
+      const who = lockName || client || (cloud.clients.size === 1 ? [...cloud.clients.values()][0].name : null);
+      if (who && ![...cloud.allClients.values()].some(c => c.name.toLowerCase() === who.toLowerCase())) throw new Error(`Unknown client "${who}".`);
+      const inqs = await freshInquiries();
+      const items = checkLinks(urls, inqs, who);
+      return { client: who, total: items.length, already_inquired: items.filter(x => x.already_inquired_any_client).length, new: items.filter(x => !x.already_inquired_any_client).length, items };
+    },
+
+    /**
+     * Save many inquiries in one call. One bad row never stops the rest.
+     * saveInquiries([{ link, title, status, price, sde, notes, … }], { client, dryRun })
+     * New deals: figures you leave out are filled from the listing. Existing deals: only what you send changes,
+     * and the status stays as it is unless you send one.
+     */
+    async saveInquiries(deals, { client = null, dryRun = false } = {}) {
+      if (!Array.isArray(deals) || !deals.length) throw new Error("Give a list of deals, each with a link.");
+      if (deals.length > 200) throw new Error("Send at most 200 deals per call.");
+      if (!cloud.ready) throw new Error("Sign in first.");
+      const inqs = await freshInquiries();
+      const results = [], seen = new Set();
+      for (const d of deals) {
+        const link = d && (d.link || d.url);
+        const res = { link: link || null, ok: false, action: null, id: null, other_clients: [], error: null };
+        results.push(res);
+        try {
+          if (!link) throw new Error("link is required");
+          const target = resolveWriteClient(d.client || client);
+          const chk = checkLinks([link], inqs, target)[0];
+          const once = target.toLowerCase() + "|" + (chk.listing_key || chk.canonical_link);
+          if (seen.has(once)) { res.ok = true; res.action = "duplicate_in_list"; continue; }
+          seen.add(once);
+          res.other_clients = chk.clients.filter(n => n.toLowerCase() !== target.toLowerCase());
+          const body = dealToSave(d, chk.inquired_for_client ? null : findListing(link));
+          if (dryRun) { res.ok = true; res.action = chk.inquired_for_client ? "would_update" : "would_create"; res.would_save = body; continue; }
+          const saved = await this.saveInquiry({ ...body, client: target, link });
+          res.ok = true;
+          res.id = (saved && saved.inquiry && saved.inquiry.id) || null;
+          res.action = chk.inquired_for_client ? "updated" : "new";
+        } catch (e) { res.error = e.message; }
+      }
+      const ok = results.filter(x => x.ok).length;
+      return { dry_run: !!dryRun, total: results.length, saved: dryRun ? 0 : results.filter(x => x.action === "new" || x.action === "updated").length, failed: results.length - ok, results };
     },
 
     /** Check whether a URL was already inquired across any client in this account. */

@@ -134,13 +134,36 @@ the key-based script API. Setup SQL and the Python client live in the private de
   "p_dry_run": true }
 ```
 
-**From the open deal screen (signed in):** `window.DealSourcingAPI` (v1.3.0)
+**From the open deal screen (signed in):** `window.DealSourcingAPI` (v1.4.0)
 ```js
 const { items } = DealSourcingAPI.listDeals({ client: "Client A", status: "NDA sent", hasDrive: false });
 await DealSourcingAPI.editDeal({ id: items[0].id, drive_url: "https://drive.google.com/drive/folders/...", dryRun: true });
 await DealSourcingAPI.editDeal({ client: "Client A", link: "https://...", append_notes: "Broker call Fri" });
 ```
 Both return `{ ok, action: "updated" | "unchanged" | "would_update", changed: [...], ... }`.
+
+---
+
+### Search, read and bulk calls (v1.4.0, signed-in deal screen)
+
+```js
+// Every listing, shown or hidden, and why. hidden_by counts the reasons.
+DealSourcingAPI.searchListings({ client: "Client A", filters: { state: "TX", q: "roofing" }, limit: 100 });
+DealSourcingAPI.searchListings({ client: "Client A", show: "hidden", filters: { hiddenBy: "debt" } });
+// Full text, broker, stage, flags, real price (null = not disclosed), and the client's score or hidden_reason.
+await DealSourcingAPI.getListing("https://...", { client: "Client A" });
+// Any number of links, one request. listing_status: for_sale / under_contract / gone / ... / not_tracked
+await DealSourcingAPI.checkDeals(["https://...", "https://..."], { client: "Client A" });
+// Up to 200 deals. One bad row never stops the rest. Use dryRun: true to preview.
+await DealSourcingAPI.saveInquiries([{ link: "https://...", notes: "..." }], { client: "Client A", dryRun: true });
+```
+Search filters: `q, source, state, stage, priceMin, priceMax, cashFlowMin, cashFlowMax, maxMultiple, broker, flag,
+firstSeenDays, minScore, hiddenBy`. Reason codes: `stage, inquired, axed, industry, broker, franchise, cash_only,
+licence, location, figures, profit, price, debt`. `saveInquiries` fills missing figures of a **new** deal from the
+listing; for an existing deal only the fields you send change and its status stays unless you send one.
+
+Full texts are public too: `docs/data/text/<source>-<n>.json` for `bfs`, `fcbb` and `bizben`
+(`n` = sum of the path's character codes, mod 32; texts are cut at 1,500 characters).
 
 ---
 

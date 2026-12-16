@@ -21,12 +21,20 @@ import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from listing_flags import flags_of, merge_flags  # noqa: E402
+from text_store import cut, load_texts, save_texts  # noqa: E402
+
 PREFIX = "https://us.businessesforsale.com/us/"
 DATA = os.path.join("docs", "data", "bfs.json")
 DROP_AFTER_DAYS = 21
 GONE_MIN_SHARE = 0.9
 FIELDS = ["path", "title", "kind", "location", "state", "price", "revenue",
-          "cash_flow", "ebitda", "first_seen", "last_seen", "teaser", "category", "status"]
+          "cash_flow", "ebitda", "first_seen", "last_seen", "teaser", "category", "status",
+          "broker", "flags"]
+
+# Sources that are one brokerage: every listing on them is that broker's.
+HOUSE_BROKER = {"Sunbelt": "Sunbelt Business Brokers", "FCBB": "First Choice Business Brokers (FCBB)", "LINK": "LINK Business"}
 
 STATES = {
     "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA",
@@ -64,11 +72,54 @@ def state_of(location: str) -> str:
 # Deal stage from a listing title, for brokers that mark it there ("UNDER CONTRACT - ...", "* Sold* ...").
 # Conservative on purpose: "Sold With Real Estate", "Bagels Sold!" and "Sold Out Bar" are not sold listings.
 _UC = re.compile(r"\b(under\s+contract|in\s+escrow|sale\s+pending|pending\s+sale|under\s+offer|under\s+loi|"
-                 r"accepted\s+offer|offer\s+accepted)\b|^\W*pending\b", re.I)
+                 r"accepted\s+offer|offer\s+accepted)\b|^\W*pending\b|\bpending\s*sale\b"
+                 r"|\bin\s+contract(?=\W*$|\s*[\])|*!:–—-])", re.I)     # "... – [IN CONTRACT]", not "in contract manufacturing"
 _SOLD = re.compile(r"^\W*sold\b(?!\s+(?:with|by|at|as|out|to|in|on|for|via|under)\b)"   # "SOLD! ...", "* Sold* ..."
                    r"|[-–—.|:,]\s*sold\W*$"                                               # "... - SOLD", "....SOLD"
                    r"|\(\s*sold\s*\)|\bjust\s+sold\b", re.I)
 _SOLD_CAPS = re.compile(r"\bSOLD\b(?!\s+(?:WITH|BY|AT|AS|OUT|TO|IN|ON|FOR)\b)")       # "SOLD" in capitals anywhere
+
+
+# The same news at the very start of the description ("UNDER CONTRACT. This established ...").
+_UC_TEXT = re.compile(r"^\W*(?:this\s+(?:business|listing)\s+is\s+)?(?:now\s+|currently\s+)?"
+                      r"(?:under\s+contract|in\s+contract\b(?!\s+\w)|in\s+escrow|sale\s+pending|under\s+loi|under\s+offer|"
+                      r"no\s+longer\s+(?:available|for\s+sale))\b", re.I)
+
+
+def stage_of(status: str, title: str, teaser: str = "") -> str:
+    """The scraper's stage, unless it only says "for sale" and the title or description knows better."""
+    if status not in ("", "for_sale"):
+        return status
+    return stage_from_title(title) or ("under_contract" if _UC_TEXT.search(teaser or "") else "") or status
+
+
+def fix_old_prices(r: dict) -> None:
+    """Before 2026-12-16 the BusinessesForSale scraper filled an undisclosed figure with the next one on the
+    card: price = revenue (or cash flow), revenue = cash flow. Blank those until the card is read again."""
+    price, rev, cf = r.get("price"), r.get("revenue"), r.get("cash_flow")
+    if price and price in (rev, cf):
+        r["price"] = None
+    if rev and rev == cf:
+        r["revenue"] = None
+
+
+def apply_details(r: dict, d: dict | None) -> None:
+    """Merge what fetch_details.py read from the listing's own page into its row."""
+    if not d:
+        return
+    if d.get("x"):   # the page was gone (404): hide it, unless the site has shown the listing again since
+        if d["d"] >= (r.get("last_seen") or ""):
+            r["status"] = "gone"
+        return
+    r["broker"] = d.get("b") or r.get("broker") or ""
+    r["category"] = d.get("c") or r.get("category") or ""
+    r["flags"] = merge_flags(r.get("flags"), d.get("f"))
+    if d.get("s"):
+        r["status"] = d["s"]
+    if "d" in d and d["d"] >= (r.get("last_seen") or ""):
+        for key, field in (("p", "price"), ("r", "revenue"), ("cf", "cash_flow")):
+            if key in d:
+                r[field] = d[key]
 
 
 def stage_from_title(title: str) -> str:
@@ -92,8 +143,8 @@ def teaser_of(row: dict) -> str:
     Sources with a short description on every card (Tupelo, Baton, FCBB, Sunbelt, BizBen) keep it for all rows."""
     if row.get("source") in ("Tupelo", "Baton", "FCBB", "Sunbelt", "BizBen"):
         return " ".join((row.get("card_text") or "").split())[:240]
-    if row.get("kind") != "mna_vault":
-        return ""
+    if row.get("kind") != "mna_vault":   # BusinessesForSale cards: the card's own description
+        return " ".join((row.get("description") or "").split())[:240]
     text = row.get("card_text", "")
     title = row.get("title", "")
     if text.startswith(title):
@@ -101,6 +152,14 @@ def teaser_of(row: dict) -> str:
     for cut in ("More details", "Learn more"):
         text = text.split(cut)[0]
     return text.replace("United States", "").replace("High Value", "").strip()[:220]
+
+
+def write_data(data_path: str, meta: dict, rows: list[dict]) -> None:
+    os.makedirs(os.path.dirname(data_path), exist_ok=True)
+    with open(data_path, "w", encoding="utf-8") as f:
+        json.dump({"meta": meta, "fields": FIELDS,
+                   "rows": [[r.get(k) for k in FIELDS] for r in rows]},
+                  f, separators=(",", ":"), ensure_ascii=False)
 
 
 def main() -> int:
@@ -129,9 +188,30 @@ def main() -> int:
             rec.update(dict(zip(blob["fields"], r)))
             existing[rec["path"]] = rec
 
+    is_bfs = os.path.basename(data_path) == "bfs.json"
+    src_key = os.path.splitext(os.path.basename(data_path))[0]
+    text_dir = os.path.join(os.path.dirname(data_path), "text")
+    details = load_texts(src_key, text_dir)
+    if is_bfs:
+        if meta.get("price_reader", 1) < 2:
+            for r in existing.values():
+                fix_old_prices(r)
+            meta["price_reader"] = 2
     with open(run_csv, encoding="utf-8") as f:
         scraped = list(csv.DictReader(f))
     run = json.load(open(run_json, encoding="utf-8")) if os.path.exists(run_json) else {}
+
+    # FCBB and BizBen read the whole description themselves; BusinessesForSale's come from fetch_details.py.
+    new_text = False
+    for row in scraped:
+        full = " ".join((row.get("full_text") or "").split())
+        if full:
+            entry = {"t": cut(full), "f": flags_of(row["title"], row.get("category") or "", full)}
+            entry = {k: v for k, v in entry.items() if v}
+            path = row["url"].replace(prefix, "")
+            if details.get(path) != entry:
+                details[path] = entry
+                new_text = True
 
     existing_before = [dict(r) for r in existing.values()]
     added = 0
@@ -154,8 +234,12 @@ def main() -> int:
             "category": (row.get("category") or "").strip(),
             # deal stage (Baton): for_sale / loi / exploring / under_contract; empty = for sale
             # The scraper's stage wins; otherwise read "UNDER CONTRACT" / "SOLD" from the title.
-            "status": (row.get("status") or "").strip() or stage_from_title(row["title"]),
+            "status": stage_of((row.get("status") or "").strip(), row["title"], row.get("description") or row.get("card_text") or ""),
+            "broker": (row.get("broker") or "").strip() or HOUSE_BROKER.get(row.get("source") or "", ""),
+            "flags": flags_of(row["title"], row.get("category") or "",
+                              row.get("description") or (row.get("card_text") if not is_bfs else "") or ""),
         }
+        apply_details(rec, details.get(path))
         if not prev:
             added += 1
         existing[path] = rec
@@ -170,8 +254,11 @@ def main() -> int:
               [r for p, r in existing.items() if p not in seen_now]
     kept = [r for r in ordered if r["last_seen"] >= cutoff]
     for r in kept:   # rows this run did not re-read: still pick up "UNDER CONTRACT" / "SOLD" titles
-        if not r.get("status"):
-            r["status"] = stage_from_title(r.get("title") or "")
+        if r["path"] in seen_now:
+            continue
+        r["status"] = stage_of(r.get("status") or "", r.get("title") or "", r.get("teaser") or "")
+        r["flags"] = merge_flags(r.get("flags"), flags_of(r.get("title"), r.get("category"), r.get("teaser")))
+        apply_details(r, details.get(r["path"]))
     dropped = len(existing) - len(kept)
     kept.sort(key=lambda r: r["first_seen"], reverse=True)   # stable: keeps site order within a day
 
@@ -211,11 +298,10 @@ def main() -> int:
         meta["new_today_by_page"] = by_page
         print(f"new today by results page: {by_page}")
 
-    os.makedirs(os.path.dirname(data_path), exist_ok=True)
-    with open(data_path, "w", encoding="utf-8") as f:
-        json.dump({"meta": meta, "fields": FIELDS,
-                   "rows": [[r[k] for k in FIELDS] for r in kept]},
-                  f, separators=(",", ":"), ensure_ascii=False)
+    write_data(data_path, meta, kept)
+    if new_text:
+        have = {r["path"] for r in kept}
+        save_texts(src_key, {p: d for p, d in details.items() if p in have}, text_dir)
     print(f"published {len(kept)} listings ({added} new, {dropped} dropped) -> {data_path}")
     return 0
 

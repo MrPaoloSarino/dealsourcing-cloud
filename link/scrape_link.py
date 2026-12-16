@@ -63,7 +63,7 @@ HEADERS = {
 BLOCK_MARKERS = ("just a moment", "cf-chl", "challenge-platform", "checking your browser",
                  "attention required", "access denied")
 FIELDS = ["source", "kind", "url", "title", "asking_price", "cash_flow", "ebitda", "revenue",
-          "location", "category", "page", "card_text", "status"]
+          "location", "category", "page", "card_text", "status", "broker"]
 OUT_DIR = "out_link"
 DATA_FILE = os.path.join("docs", "data", "link.json")
 BLOCK_ALERT_DAYS = 14
@@ -219,6 +219,7 @@ def parse_cards(html: str, page: int) -> list[dict]:
             "category": industry,
             "page": page,
             "card_text": f"Broker: {broker}" if broker else "",
+            "broker": broker,
             "status": status,
         })
     return out

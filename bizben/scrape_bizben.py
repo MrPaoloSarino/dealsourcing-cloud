@@ -57,7 +57,7 @@ HEADERS = {
 BLOCK_MARKERS = ("just a moment", "cf-chl", "challenge-platform", "checking your browser",
                  "attention required", "access denied", "aws waf")
 FIELDS = ["source", "kind", "url", "title", "asking_price", "cash_flow", "ebitda", "revenue",
-          "location", "category", "page", "card_text", "status"]
+          "location", "category", "page", "card_text", "status", "full_text"]
 
 SKIP_POSTING_TYPES = {"wanted", "commercialForLease", "commercialForSale"}
 POST_ID_RE = re.compile(r"(?:#POST#|-)(\d{4,10})/?$")
@@ -288,6 +288,7 @@ def parse_item(item: dict, fallback_state: str, page_label: str) -> tuple[str, d
     cf = clean_money(item.get("cashFlow"))
     rev = clean_money(item.get("revenue"))
     desc = " ".join(str(item.get("shortProfile") or item.get("description") or "").split())[:240]
+    full = re.sub(r"<[^>]+>", " ", str(item.get("description") or ""))
     try:
         ts = int(item.get("updatedAt") or item.get("createdAt") or 0)
     except (TypeError, ValueError):
@@ -306,6 +307,7 @@ def parse_item(item: dict, fallback_state: str, page_label: str) -> tuple[str, d
         "category": format_category(item),
         "page": page_label,
         "card_text": desc,
+        "full_text": " ".join(full.split()),
         "status": map_stage(item),
         "_ts": ts,
         "_ptype": ptype,

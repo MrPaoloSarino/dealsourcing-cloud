@@ -57,7 +57,7 @@ SKIP_URL_MARKERS = ("test-sample", "do-not-place-inquiry")
 # Stop the crawl only after this many refused pages in a row; a single refused page is skipped.
 MAX_BLOCKED_IN_ROW = 3
 FIELDS = ["source", "kind", "url", "title", "asking_price", "cash_flow", "ebitda", "revenue",
-          "location", "category", "page", "card_text", "status"]
+          "location", "category", "page", "card_text", "status", "full_text"]
 
 MONEY = re.compile(r"\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(m|mm|million|k|thousand)?\b", re.I)
 LISTING_ID_RE = re.compile(r"-(\d{4,6})/?$")
@@ -404,6 +404,7 @@ def parse_detail(html: str, url: str, page_no: int) -> dict | None:
         "category": cat,
         "page": page_no,
         "card_text": desc[:400],
+        "full_text": body_desc,
         "status": "for_sale",
     }
 
@@ -623,6 +624,9 @@ def main() -> int:
                 sold_marked += 1
     summary["sold_marked"] = sold_marked
     summary["pages_fetched_http"] = fetched
+    # Every run reads the whole sitemap, so a listing missing from it is gone, whether or not this run
+    # re-opened every page. (The weekly --full run only refreshes figures.)
+    summary["full"] = not args.limit and not summary["blocked"]
 
     write_outputs(args.out, final_rows, summary)
     print(json.dumps({k: v for k, v in summary.items() if k != "pages"}, indent=2))
