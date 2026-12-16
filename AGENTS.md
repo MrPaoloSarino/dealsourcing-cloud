@@ -114,6 +114,9 @@ Plain, short, specific. Say what happened or what the button does ("Saved to Cli
 
 ## 3. Before you say you're done
 
+0. Changed `bfs/`? Run `python bfs/test_bfs.py`. Changed the matching rules in `app.html`? The private
+   `api_client/ds_api.py` has a copy: change both and run its parity test.
+
 1. Open `docs/app.html` in a browser (serve the `docs/` folder, e.g. `python -m http.server` inside `docs`).
 2. Check the browser console: **no errors**.
 3. Check the screen at full width, at about 1000px and at phone width (about 390px).

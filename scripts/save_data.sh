@@ -11,6 +11,7 @@ python bfs/publish.py "$@" || { echo "::error::publish.py failed; the deal scree
 git config user.name "dealsourcing-bot"
 git config user.email "dealsourcing-bot@users.noreply.github.com"
 git add docs/data/*.json
+[ -d docs/data/text ] && git add docs/data/text
 if git diff --cached --quiet; then echo "No data changes"; exit 0; fi
 git commit -q -m "$msg"
 for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i * 5)); done
