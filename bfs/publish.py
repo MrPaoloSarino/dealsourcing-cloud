@@ -22,6 +22,7 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import just_in  # noqa: E402
 from listing_flags import flags_of, merge_flags  # noqa: E402
 from text_store import cut, load_texts, save_texts  # noqa: E402
 
@@ -154,6 +155,31 @@ def teaser_of(row: dict) -> str:
     return text.replace("United States", "").replace("High Value", "").strip()[:220]
 
 
+def build_row(row: dict, path: str, first_seen: str, today: str, is_bfs: bool) -> dict:
+    """One scraped card as a row of the data file."""
+    return {
+        "path": path,
+        "title": row["title"],
+        "kind": 1 if row["kind"] == "mna_vault" else 0,
+        "location": row["location"],
+        "state": state_of(row["location"]),
+        "price": to_int(row["asking_price"]),
+        "revenue": to_int(row["revenue"]),
+        "cash_flow": to_int(row["cash_flow"]),
+        "ebitda": to_int(row["ebitda"]),
+        "first_seen": first_seen,
+        "last_seen": today,
+        "teaser": teaser_of(row),
+        "category": (row.get("category") or "").strip(),
+        # deal stage (Baton): for_sale / loi / exploring / under_contract; empty = for sale
+        # The scraper's stage wins; otherwise read "UNDER CONTRACT" / "SOLD" from the title.
+        "status": stage_of((row.get("status") or "").strip(), row["title"], row.get("description") or row.get("card_text") or ""),
+        "broker": (row.get("broker") or "").strip() or HOUSE_BROKER.get(row.get("source") or "", ""),
+        "flags": flags_of(row["title"], row.get("category") or "",
+                          row.get("description") or (row.get("card_text") if not is_bfs else "") or ""),
+    }
+
+
 def write_data(data_path: str, meta: dict, rows: list[dict]) -> None:
     os.makedirs(os.path.dirname(data_path), exist_ok=True)
     with open(data_path, "w", encoding="utf-8") as f:
@@ -213,35 +239,29 @@ def main() -> int:
                 details[path] = entry
                 new_text = True
 
+    # What the 15-minute watcher (watch_new.py) already found: keep its time, and the listing page it read.
+    early: dict[str, str] = {}
+    if is_bfs:
+        watcher = just_in.load(os.path.join(os.path.dirname(data_path), "just_in.json"))
+        early = watcher["found"]
+        here = set(existing) | {row["url"].replace(prefix, "") for row in scraped}
+        for path, d in watcher["details"].items():
+            if path in here and path not in details:
+                details[path] = d
+                new_text = True
+    now = just_in.stamp()
+    found = dict(meta.get("found") or {})
+
     existing_before = [dict(r) for r in existing.values()]
     added = 0
     for row in scraped:
         path = row["url"].replace(prefix, "")
         prev = existing.get(path)
-        rec = {
-            "path": path,
-            "title": row["title"],
-            "kind": 1 if row["kind"] == "mna_vault" else 0,
-            "location": row["location"],
-            "state": state_of(row["location"]),
-            "price": to_int(row["asking_price"]),
-            "revenue": to_int(row["revenue"]),
-            "cash_flow": to_int(row["cash_flow"]),
-            "ebitda": to_int(row["ebitda"]),
-            "first_seen": prev["first_seen"] if prev else today,
-            "last_seen": today,
-            "teaser": teaser_of(row),
-            "category": (row.get("category") or "").strip(),
-            # deal stage (Baton): for_sale / loi / exploring / under_contract; empty = for sale
-            # The scraper's stage wins; otherwise read "UNDER CONTRACT" / "SOLD" from the title.
-            "status": stage_of((row.get("status") or "").strip(), row["title"], row.get("description") or row.get("card_text") or ""),
-            "broker": (row.get("broker") or "").strip() or HOUSE_BROKER.get(row.get("source") or "", ""),
-            "flags": flags_of(row["title"], row.get("category") or "",
-                              row.get("description") or (row.get("card_text") if not is_bfs else "") or ""),
-        }
+        rec = build_row(row, path, prev["first_seen"] if prev else early.get(path, today)[:10], today, is_bfs)
         apply_details(rec, details.get(path))
         if not prev:
             added += 1
+            found[path] = early.get(path, now)
         existing[path] = rec
 
     cutoff = (date.today() - timedelta(days=DROP_AFTER_DAYS)).isoformat()
@@ -275,6 +295,9 @@ def main() -> int:
         "last_run_new": added,
         "last_run_dropped": dropped,
     })
+    # When each new listing was first seen, to the minute (first_seen only has the day). Not for a source's very
+    # first crawl: nothing on it is new.
+    meta["found"] = {} if meta["baseline_date"] == today else just_in.recent_found(found)
     # gone_before: a listing last seen before this date was missing from the latest full crawl, so the
     # screen marks it "Possibly gone". Kept (not deleted) until DROP_AFTER_DAYS, because some come back.
     if not meta.get("gone_before") and meta.get("last_full_crawl_utc"):
