@@ -1,0 +1,37 @@
+name: BusinessesForSale watcher
+
+# Finds new listings within minutes (bfs/watch_new.py): about 4 page loads, a minute or so per run.
+# Started every 15 minutes by Supabase (job sweep-bfs-watch, backups/cloud_setup/17_bfs_watcher.sql on the PC).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["bfs/watch_new.py", "bfs/just_in.py", ".github/workflows/bfs_watch.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bfs-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -q -r requirements.txt
+
+      - name: Look for new listings
+        run: python bfs/watch_new.py
+
+      - name: Save what's new to the deal screen
+        run: bash scripts/save_just_in.sh
