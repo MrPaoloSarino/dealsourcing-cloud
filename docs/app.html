@@ -2903,6 +2903,14 @@ try {
     return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 30 ? d + "d ago" : new Date(iso + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
   };
 
+  // "12 min ago" for listings whose exact time is known (the last 3 days), else the day.
+  const seenAgo = r => {
+    const mins = r.found ? (Date.now() - new Date(r.found)) / 6e4 : NaN;
+    if (!(mins < 1440)) return ago(r.first_seen);
+    return mins < 1.5 ? "Just now" : mins < 60 ? `${Math.round(mins)} min ago` : `${Math.round(mins / 60)}h ago`;
+  };
+  const seenTip = r => r.found ? `First seen ${new Date(r.found).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "";
+
   /* ---------- localStorage stores (filters, buy-boxes, personal triage) ---------- */
   const store = {
     get() { try { return JSON.parse(localStorage.getItem("bfs-filters") || "{}"); } catch { return {}; } },
@@ -3468,7 +3476,7 @@ try {
       if (f.hascf && !cfVal) return false;
       if (mmax != null && !(r.mult != null && r.mult <= mmax)) return false;
       if (f.since === "new" && !r.isNew) return false;
-      if (sinceDays != null && daysAgo(r.first_seen) > sinceDays) return false;
+      if (sinceDays != null && (sinceDays === 1 && r.found ? Date.now() - new Date(r.found) > 864e5 : daysAgo(r.first_seen) > sinceDays)) return false;
       return true;
     });
 
@@ -3480,13 +3488,14 @@ try {
       const xe = x == null || x === "", ye = y == null || y === "";
       if (xe || ye) return xe === ye ? a.ord - b.ord : xe ? 1 : -1;
       const c = typeof x === "string" ? x.localeCompare(y) : x - y;
+      if (!c && key === "first_seen" && a.found !== b.found) return (a.found > b.found ? 1 : -1) * sign;   // same day: by the minute
       return c * sign || a.ord - b.ord;
     };
     sortState = { key, dir };
     renderChips(f);
     if (key === "score") {   // best match first needs an open client; "All listings" falls back to newest
       const of = r => { const m = boxRes && boxRes.get(r.key); return m ? (m.conf ?? -1) * 1000 + m.fit : 0; };
-      filtered.sort((a, b) => of(b) - of(a) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")) || a.ord - b.ord);
+      filtered.sort((a, b) => of(b) - of(a) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")) || (b.found || "").localeCompare(a.found || "") || a.ord - b.ord);
     } else filtered.sort(by);
     if (brokOn()) filtered.sort((a, b) => brokRank(a.src) - brokRank(b.src));   // High-priority sites first; stable sort keeps the chosen order inside each group
     shown = PAGE;
@@ -3637,7 +3646,7 @@ try {
           ${why ? `<div class="why">${why}</div>` : ""}
         </td>
         ${cell(r.price, "Asking")}${cell(r.revenue, "Revenue")}${cfCell}${multCell(r.mult)}
-        <td data-k="Seen" class="seen">${ago(r.first_seen)}</td>
+        <td data-k="Seen" class="seen" title="${esc(seenTip(r))}">${seenAgo(r)}</td>
       </tr>`;
     }).join("");
 
@@ -3693,6 +3702,7 @@ try {
   const textFiles = new Map();
   function listingPage(r) {
     if (!TEXT_SOURCES.includes(r.src)) return Promise.resolve(null);
+    if (r.src === "bfs" && justIn?.details?.[r.path]) return Promise.resolve(justIn.details[r.path]);
     const f = `text/${r.src}-${textShard(r.path)}.json`;
     if (!textFiles.has(f)) textFiles.set(f, fetchData(f).then(d => { if (!d) textFiles.delete(f); return d; }));
     return textFiles.get(f).then(d => (d && d[r.path]) || null);
@@ -3852,7 +3862,7 @@ try {
               <div class="ic-sub">
                 <span>${esc(r.location || "Location not listed")}</span>
                 ${r.category ? `<span>| ${esc(r.category)}</span>` : ""}
-                <span>| Seen ${ago(r.first_seen)}</span>
+                <span title="${esc(seenTip(r))}">| Seen ${seenAgo(r)}</span>
               </div>
             </div>
             ${bannerHtml}
@@ -3891,7 +3901,7 @@ try {
           <div class="ic-sub">
             <span>${esc(r.location || "Location not listed")}</span>
             ${r.category ? `<span>| ${esc(r.category)}</span>` : ""}
-            <span>| Seen ${ago(r.first_seen)}</span>
+            <span title="${esc(seenTip(r))}">| Seen ${seenAgo(r)}</span>
           </div>
           <div class="ic-kstrip">
             <div><span>Asking</span><strong>${money(r.price) || "—"}</strong></div>
@@ -5239,7 +5249,7 @@ try {
   function statusLine() {
     const list = Object.entries(metas);
     if (!list.length) return;
-    const ages = list.map(([k, m]) => [k, m.updated_utc ? (Date.now() - new Date(m.updated_utc)) / 6e4 : Infinity]);
+    const ages = list.map(([k, m]) => [k, m.updated_utc ? (Date.now() - Math.max(new Date(m.updated_utc), m.checked_utc ? new Date(m.checked_utc) : 0)) / 6e4 : Infinity]);
     const newest = Math.min(...ages.map(a => a[1])), oldest = Math.max(...ages.map(a => a[1]));
     const fmt = mins => !isFinite(mins) ? "never" : mins < 2 ? "just now" : mins < 60 ? `${Math.round(mins)}m ago` : mins < 1440 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
     const stale = oldest > 8 * 60;
@@ -5257,8 +5267,21 @@ try {
     return null;
   }
 
-  async function load() {
-    const blobs = await Promise.all(SOURCES.map(x => fetchData(x.file)));
+  // New BusinessesForSale listings the 15-minute watcher found since the last big sweep (bfs/watch_new.py).
+  const JUST_IN = "just_in.json";
+  let justIn = null, allBlobs = [];
+  function withJustIn(blob, just) {
+    if (!blob || !just?.rows) return blob;
+    const meta = { ...blob.meta, found: { ...blob.meta?.found }, checked_utc: just.meta?.checked_utc };
+    for (const [p, t] of Object.entries(just.found || {})) if (!meta.found[p] || t < meta.found[p]) meta.found[p] = t;
+    const pi = blob.fields.indexOf("path"), ji = just.fields.indexOf("path");
+    const have = new Set(blob.rows.map(a => a[pi]));
+    const extra = just.rows.filter(a => !have.has(a[ji])).map(a => blob.fields.map(f => a[just.fields.indexOf(f)] ?? null));
+    return { ...blob, meta, rows: [...extra, ...blob.rows] };
+  }
+
+  function buildRows() {
+    const blobs = SOURCES.map((x, i) => x.key === "bfs" ? withJustIn(allBlobs[i], justIn) : allBlobs[i]);
     rows = []; metas = {};
     const savedKeys = new Set(Object.keys(triage.notes || {}));
     for (const m of Object.values(decisions || {})) if (m && typeof m === "object") for (const k of Object.keys(m)) savedKeys.add(k);
@@ -5331,28 +5354,104 @@ try {
         const effProfit = r.cash_flow || r.ebitda;
         r.mult = r.price && effProfit ? r.price / effProfit : null;
         r.isNew = meta.baseline_date ? r.first_seen > meta.baseline_date : false;
+        r.found = meta.found?.[r.path] || "";
         rows.push(r);
       });
     });
 
     if (!rows.length) $("status").textContent = "Listings couldn't be loaded. Check your connection and refresh.";
-    const srcCounts = {};
-    rows.forEach(r => { srcCounts[r.src] = (srcCounts[r.src] || 0) + 1; });
-    $("src").insertAdjacentHTML("beforeend", SOURCES.filter(x => srcCounts[x.key])
-      .map(x => `<option value="${x.key}">${x.label} (${srcCounts[x.key].toLocaleString()})</option>`).join(""));
-    const counts = {};
-    rows.forEach(r => { if (r.state) counts[r.state] = (counts[r.state] || 0) + 1; });
-    $("state").insertAdjacentHTML("beforeend", Object.keys(counts).sort()
-      .map(s => `<option value="${s}">${s} (${counts[s].toLocaleString()})</option>`).join(""));
+    byPath = new Map(rows.map(r => [r.key, r]));
+  }
+
+  function fillFilterCounts() {
+    const fill = (id, html) => {
+      const el = $(id), was = el.value;
+      while (el.options.length > 1) el.remove(1);
+      el.insertAdjacentHTML("beforeend", html);
+      el.value = was;
+      if (el.selectedIndex < 0) el.value = "";
+    };
+    const srcCounts = {}, counts = {};
+    rows.forEach(r => { srcCounts[r.src] = (srcCounts[r.src] || 0) + 1; if (r.state) counts[r.state] = (counts[r.state] || 0) + 1; });
+    fill("src", SOURCES.filter(x => srcCounts[x.key]).map(x => `<option value="${x.key}">${x.label} (${srcCounts[x.key].toLocaleString()})</option>`).join(""));
+    fill("state", Object.keys(counts).sort().map(s => `<option value="${s}">${s} (${counts[s].toLocaleString()})</option>`).join(""));
+  }
+
+  async function load() {
+    [justIn, ...allBlobs] = await Promise.all([fetchData(JUST_IN), ...SOURCES.map(x => fetchData(x.file))]);
+    buildRows();
+    fillFilterCounts();
 
     const saved = store.get();
     if (saved.sort && !saved.sort.includes(":")) delete saved.sort;
     writeFilters(saved);
-    byPath = new Map(rows.map(r => [r.key, r]));
     runBoxes();
     if (rows.length) statusLine();
     apply();
     cloudLoad();
+    lastFull = lastQuick = Date.now();
+    setInterval(tick, 20_000);
+    document.addEventListener("visibilitychange", tick);
+  }
+
+  /* ---------- Staying up to date without a page refresh ----------
+     The small just-in file is checked every 2 minutes, the big source files every 10 (unchanged files cost next to
+     nothing: the server answers "not modified"). New data is only put on screen when nobody is typing or clicking. */
+  const QUICK_MS = 2 * 60_000, FULL_MS = 10 * 60_000, QUIET_MS = 4_000;
+  let lastQuick = 0, lastFull = 0, lastTouch = 0, checking = false, waiting = false;
+  for (const ev of ["pointerdown", "pointermove", "keydown", "wheel", "touchmove"]) document.addEventListener(ev, e => { if (ev !== "pointermove" || e.buttons) lastTouch = Date.now(); }, { passive: true, capture: true });
+  const inUse = () => Date.now() - lastTouch < QUIET_MS || !!document.querySelector("dialog[open], .pslide-overlay.open, .pslide-overlay.show")
+    || !!document.activeElement?.closest("input:not([type=radio]):not([type=checkbox]), textarea, select, [contenteditable=true]");
+
+  const stampOf = b => b?.meta?.updated_utc || "";
+  const justStamp = j => j ? JSON.stringify([j.rows.length, Object.keys(j.found || {}).length, j.rows[0]]) : "";
+  async function tick() {
+    if (document.hidden || checking || !rows.length) return;
+    document.querySelectorAll("#out tr[data-key]").forEach(tr => {
+      const r = byPath.get(tr.dataset.key), td = r?.found && tr.querySelector("td.seen");
+      if (td) td.textContent = seenAgo(r);
+    });
+    const full = Date.now() - lastFull >= FULL_MS;
+    if (full || Date.now() - lastQuick >= QUICK_MS) {
+      checking = true;
+      try {
+        const [j, ...big] = await Promise.all([fetchData(JUST_IN), ...(full ? SOURCES.map(x => fetchData(x.file)) : [])]);
+        lastQuick = Date.now();
+        if (full) lastFull = lastQuick;
+        if (j) { waiting = waiting || justStamp(j) !== justStamp(justIn); justIn = j; if (metas.bfs) metas.bfs.checked_utc = j.meta?.checked_utc; }
+        big.forEach((b, i) => { if (b && stampOf(b) !== stampOf(allBlobs[i])) { allBlobs[i] = b; waiting = true; } });
+        if (big.length) textFiles.clear();
+      } finally { checking = false; }
+      if (!$("status").textContent.includes("Sync")) statusLine();
+    }
+    if (waiting && !inUse()) { waiting = false; showFresh(); }
+  }
+
+  // Put new data on screen; the open deal, filters, "Show more" and scroll position stay as they are.
+  function showFresh() {
+    const before = byPath, pane = $("icPane"), paneTop = pane.scrollTop, keepShown = shown;
+    const anchor = [...document.querySelectorAll("#out tr[data-key]")].find(tr => tr.getBoundingClientRect().bottom > 120);
+    const reading = anchor && anchor !== document.querySelector("#out tr[data-key]");
+    const anchorTop = anchor?.getBoundingClientRect().top;
+    buildRows();
+    for (const r of rows) { const o = before.get(r.key); if (o?.fullText) { r.fullText = o.fullText; r.textAsked = true; } }
+    fillFilterCounts();
+    runBoxes();
+    apply();
+    if (keepShown > shown) { shown = keepShown; render(); }
+    pane.scrollTop = paneTop;
+    if (reading) {
+      const now = document.querySelector(`#out tr[data-key="${CSS.escape(anchor.dataset.key)}"]`);
+      let box = now?.parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      if (now) (box || window).scrollBy({ top: now.getBoundingClientRect().top - anchorTop, behavior: "instant" });
+    }
+    if (view === "bb") renderBuyBoxView();
+    statusLine();
+    const fresh = rows.filter(r => r.isNew && !before.has(r.key) && !r.gone);
+    if (!fresh.length || $("toast")?.classList.contains("show")) return;
+    const ab = boxes.find(b => b.id === activeBox), fits = ab ? fresh.filter(r => results.get(ab.id)?.has(r.key)).length : 0;
+    showToast(`${fresh.length} new ${fresh.length === 1 ? "listing" : "listings"}${ab ? `, ${fits || "none"} for ${ab.name}` : ""}`);
   }
 
   /* ---------- Event Wiring ---------- */
