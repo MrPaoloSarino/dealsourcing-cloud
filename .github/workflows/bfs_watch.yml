@@ -5,7 +5,7 @@ name: BusinessesForSale watcher
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "probe/just-in"]
     paths: ["bfs/watch_new.py", "bfs/just_in.py", ".github/workflows/bfs_watch.yml"]
 
 permissions:
