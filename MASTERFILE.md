@@ -184,6 +184,15 @@ site's RSS feed `/us/search/businesses-for-sale.rss`, 25 newest items with pubDa
   name. **Cross-inquiry check** (locked or not): accepting a deal another client already has asks for confirmation.
 - **Notes** stay in localStorage `dealscreen-triage` (`{starred, passed, notes:{key:text}}`); the old
   starred/passed sets are no longer shown but are kept and still included in Back up.
+- **Brokerage sites: rating + priority (added 2026-12-19).** "★ Brokerages" button next to Sort opens a dialog listing the
+  7 sites (sites only, not the broker firms named on listings). Each site: 1–5 stars (click the same star again to clear) and
+  priority High / Normal / Low; checkbox "List high-priority sites first" (default on). The deal list puts High sites first, then
+  Normal, then Low; the chosen Sort (incl. Best match) still orders deals inside each group (stable second sort in `apply()`).
+  Ratings show in the dialog only. Buy-box matching, scores and the script API `getQueue` are untouched (no parity change).
+  Saved in localStorage `dealscreen-brokerages` (`{sortFirst, sites:{<src>:{rating, priority}}, updated}`) and, signed in, in the
+  Supabase table `user_settings` (key `brokerages`, one row per login, RLS owner-only; SQL `18_brokerage_settings.sql` on the PC),
+  so every Chrome profile gets the same settings. On sign-in the newer of cloud and browser (`updated`) wins; a browser with settings
+  uploads them if the cloud has none. If the table is missing the dialog says to run the SQL. Back up / Import include it.
 
 - **Filters:** search (title, location, teaser), state, **deal stage** (default "Active deals only" = for sale; or All, Under LOI,
   Exploring interest, Under contract; Baton rows show a stage tag; mandate counts and the Client Buy Box tab follow it), type (all / listings / M&A Vault), asking
@@ -315,6 +324,8 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
   Under contract, Passed, Axed, Closed.
 - Security: RLS on all tables; policies allow only users in `app_admins` (via `is_admin()`); anon revoked; public
   sign-ups turned off. Only the user's account is an admin.
+- `user_settings(owner_id default auth.uid(), key, value jsonb, updated_at; pk(owner_id, key))` (added 2026-12-19,
+  `18_brokerage_settings.sql`): per-login screen settings, RLS `is_admin() and owner_id = auth.uid()`, anon revoked.
 - Clients: the user's five active clients (names kept out of this public repo). Imported
   2026-11-19 from desktop `deals.db`: 2,324 inquiries (two duplicate Tupelo links merged); 784 have a deal-screen
   `listing_key` (BFS + Tupelo). `06_baton_listing_keys.sql` (2026-11-23) fills `baton:<id>` keys for past Baton inquiries. Setup SQL lives only on the user's PC in `dealsourcing/backups/cloud_setup/`
@@ -387,3 +398,4 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
 | 2026-12-15 | **Timed runs moved to Supabase** (pg_cron → GitHub workflow_dispatch): GitHub was skipping ~70% of scheduled runs. `schedule:` removed from all 7 sweep workflows. |
 | 2026-12-15 | **BFS quick check moved to pages 1–5 and 45–110**: new listings appear after the promoted ones, mostly on pages 51–100, so the old 20-page check missed ~80% until the weekly crawl. **Possibly gone**: listings missing from their site's latest full crawl (`last_seen < meta.gone_before`) are tagged and hidden from "Active deals only"; they stay in the file for 21 days and come back on their own if seen again. Mid-crawl, blocked and unusually short crawls (<90% of the last one) never mark anything as gone. |
 | 2026-12-16 | **Feedback round.** (1) BFS prices: cards are read label by label; an undisclosed price used to take the next figure (836 listings had price = revenue, 211 price = cash flow, 453 revenue = cash flow). `fix_old_prices()` blanks the old ones once (`meta.price_reader` = 2). Price ranges use the high end. (2) Industry words rank, never hide: fit 100 (title/industry), 90 (neighbouring trade, `FAMILIES`), 80 (description only), 60 (none). (3) Dead deals: "IN CONTRACT" and similar in title or description, BFS "Under Offer", 404 pages = `gone`, BFS full crawl daily (`scrape_bfs.py` turns a quick check into a full crawl when the last is 20 h+ old; the workflow file is unchanged), FCBB marks gone on every run. (4) Score = stress test x fit; caps: 84 figures from ad text, 69 too good to be true (under 1x, or margin 60%+), 60 cash-only. Excluded industries, banned brokers and ticked deal types never score; "restaurant"/"food" covers all food. "deli" no longer matches DELIVERY. (5) `bfs/fetch_details.py` opens up to 400 BFS listing pages per run (backlog ~14,500, about a week): text, broker, industry, stage, figures, flags. Full texts in `docs/data/text/` (`bfs/text_store.py`), also for FCBB and BizBen. Flags `franchise, cash_only, licence, food` (`bfs/listing_flags.py`). New row fields `broker`, `flags`; new buy-box keys `skip_franchise, skip_cash_only, skip_licence, skip_food_legal, banned_brokers`. (6) API v1.4.0 / `ds_api.py` 1.2.0: searchListings, getListing, checkDeals, saveInquiries. Sort "Best match first" is the default inside a client tab. Tests: `bfs/test_bfs.py`; parity 64 queue calls + 64 searches + 582 link checks, 0 differences. |
+| 2026-12-19 | **Brokerage rating + priority** for the 7 sites: "★ Brokerages" dialog next to Sort, High sites listed first (chosen sort applies inside each group), saved in Supabase `user_settings` (`18_brokerage_settings.sql`) with a browser fallback. Headless test: 41 checks (signed in/out, fresh profile, table missing, cloud down, 1440/1000/390 px, dark theme). |

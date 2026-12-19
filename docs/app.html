@@ -2100,6 +2100,37 @@ try {
     .cd-table tbody td[data-lbl]::before { content: attr(data-lbl); display: block; font-size: 11px; color: var(--muted); }
   }
 }
+
+/* ---------- Brokerage sites: rating + priority ---------- */
+.brok-btn { display: inline-flex; align-items: center; gap: 6px; height: 31px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--panel); color: var(--ink-2); font: 600 12px var(--body); cursor: pointer; white-space: nowrap; }
+.brok-btn:hover { border-color: var(--line-hover); background: var(--pe-tint); }
+.brok-btn .st { color: var(--gold); font-size: 13px; }
+.brok-btn.on { border-color: var(--pe); color: var(--pe); background: var(--pe-soft); }
+.brok-btn .pill { font-size: 10.5px; font-weight: 700; background: var(--pe); color: var(--on-accent); border-radius: 4px; padding: 1px 5px; }
+#brokDlg { width: min(660px, 95vw); }
+.brok-list { padding: 8px 24px 2px; max-height: 62vh; overflow-y: auto; }
+.brok-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--line-2); }
+.brok-row:last-child { border-bottom: 0; }
+.brok-name strong { display: block; font-size: 13.5px; color: var(--ink); }
+.brok-name span { font-size: 11.5px; color: var(--muted); }
+.brok-stars { display: inline-flex; gap: 0; }
+.brok-stars button { border: 0; background: none; padding: 2px 3px; font-size: 20px; line-height: 1; color: var(--line-hover); cursor: pointer; border-radius: var(--r-s); }
+.brok-stars button.on { color: var(--gold); }
+.brok-stars button:hover { background: var(--gold-soft); }
+.brok-pri { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; }
+.brok-pri button { border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--panel); padding: 5px 11px; height: auto; font: 600 12px var(--body); color: var(--muted); cursor: pointer; }
+.brok-pri button:last-child { border-right: 0; }
+.brok-pri button:hover { background: var(--hover); }
+.brok-pri button[aria-pressed="true"][data-p="high"] { background: var(--pe); color: var(--on-accent); }
+.brok-pri button[aria-pressed="true"][data-p="normal"] { background: var(--wash); color: var(--ink); }
+.brok-pri button[aria-pressed="true"][data-p="low"] { background: var(--rust-soft); color: var(--rust); }
+.brok-foot { padding: 6px 24px 12px; border-top: 1px solid var(--line-2); }
+.brok-save { font-size: 11.5px; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+.brok-save.warn { color: var(--rust); }
+@media (max-width: 560px) {
+  .brok-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .brok-pri { grid-column: 1 / -1; justify-self: start; }
+}
 </style>
 </head>
 <body>
@@ -2258,6 +2289,7 @@ try {
       <div class="kpi-inline" id="summary"></div>
     </div>
     <div class="controls-right">
+      <button type="button" class="brok-btn" id="brokBtn" title="Rate brokerage sites and choose which come first"><span class="st" aria-hidden="true">★</span>Brokerages</button>
       <div class="sortbox">
         <label for="sort">Sort</label>
         <select id="sort">
@@ -2740,6 +2772,22 @@ try {
   </div>
   <div class="actions">
     <button type="button" class="primary" id="keysClose">Close</button>
+  </div>
+</dialog>
+
+<dialog id="brokDlg" aria-labelledby="brokDlgTitle">
+  <div class="dlg-head">
+    <h2 id="brokDlgTitle">Brokerage sites</h2>
+    <p>Rate each site and pick its priority. High-priority sites are listed first, then Normal, then Low; your Sort choice still orders the deals inside each group.</p>
+  </div>
+  <div class="brok-list" id="brokList"></div>
+  <div class="brok-foot">
+    <label class="check"><input type="checkbox" id="brokFirst"> List high-priority sites first</label>
+    <p class="brok-save" id="brokSave" role="status" aria-live="polite"></p>
+  </div>
+  <div class="actions">
+    <button type="button" class="danger" id="brokReset">Reset all</button>
+    <button type="button" class="primary" id="brokClose">Done</button>
   </div>
 </dialog>
 
@@ -3418,6 +3466,7 @@ try {
       const of = r => { const m = boxRes && boxRes.get(r.key); return m ? (m.conf ?? -1) * 1000 + m.fit : 0; };
       filtered.sort((a, b) => of(b) - of(a) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")) || a.ord - b.ord);
     } else filtered.sort(by);
+    if (brokOn()) filtered.sort((a, b) => brokRank(a.src) - brokRank(b.src));   // High-priority sites first; stable sort keeps the chosen order inside each group
     shown = PAGE;
 
     if (!filtered.some(r => r.key === selectedKey)) {
@@ -4019,6 +4068,110 @@ try {
   let localDecisions = decisions;
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch { return d; } };
   const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  /* ---------- Brokerage sites: rating (1-5 stars) + priority (High / Normal / Low) ----------
+     Saved in this browser (localStorage dealscreen-brokerages) and, when signed in, in Supabase table
+     user_settings (key "brokerages", one row per login; SQL: backups/cloud_setup/18_brokerage_settings.sql).
+     High-priority sites are listed first, then Normal, then Low; the chosen Sort orders deals inside each group.
+     Only the deal list order changes: buy-box matching and the script API (getQueue) are untouched. */
+  const BROK_LS = "dealscreen-brokerages";
+  const BROK_PRI = ["high", "normal", "low"];
+  const BROK_PRI_LABEL = { high: "High", normal: "Normal", low: "Low" };
+  function brokClean(v) {
+    const out = { sortFirst: v?.sortFirst !== false, sites: {}, updated: typeof v?.updated === "string" ? v.updated : "" };
+    const given = v && typeof v.sites === "object" && v.sites ? v.sites : {};
+    for (const k of new Set([...SOURCES.map(s => s.key), ...Object.keys(given)])) {
+      const x = given[k] || {}, n = Math.round(+x.rating || 0);
+      out.sites[k] = { rating: n >= 1 && n <= 5 ? n : 0, priority: BROK_PRI.includes(x.priority) ? x.priority : "normal" };
+    }
+    return out;
+  }
+  let brok = brokClean(lsGet(BROK_LS, null));
+  const brokCloud = { state: "off", msg: "" };   // off | loading | saving | ok | missing | error
+  let brokTimer = null;
+  const brokRank = src => BROK_PRI.indexOf(brok.sites[src]?.priority || "normal");
+  const brokOn = () => brok.sortFirst && SOURCES.some(s => brok.sites[s.key].priority !== "normal");
+  const brokIsDefault = v => v.sortFirst && !Object.values(v.sites).some(x => x.rating || x.priority !== "normal");
+
+  function brokChanged() {
+    brok.updated = new Date().toISOString();
+    lsSet(BROK_LS, brok);
+    renderBrokBtn(); renderBrokDlg();
+    if (rows.length) apply();
+    clearTimeout(brokTimer);
+    brokTimer = setTimeout(brokCloudSave, 500);
+  }
+  function brokCloudFail(e) {
+    const m = String(e?.message || e);
+    if (/user_settings|schema cache|does not exist/i.test(m)) { brokCloud.state = "missing"; brokCloud.msg = ""; }
+    else { brokCloud.state = "error"; brokCloud.msg = m; }
+  }
+  async function brokCloudSave() {
+    if (!cloud.ready || brokCloud.state === "missing") { renderBrokSave(); return; }
+    brokCloud.state = "saving"; renderBrokSave();
+    try {
+      await sb("user_settings?on_conflict=owner_id,key", { method: "POST", body: { key: "brokerages", value: brok }, prefer: "resolution=merge-duplicates,return=minimal" });
+      brokCloud.state = "ok"; brokCloud.msg = "";
+    } catch (e) { brokCloudFail(e); }
+    renderBrokSave();
+  }
+  async function brokCloudLoad() {
+    if (!cloud.ready) return;
+    brokCloud.state = "loading"; renderBrokSave();
+    try {
+      const got = await sb("user_settings?key=eq.brokerages&select=value");
+      const v = got && got[0] && got[0].value;
+      brokCloud.state = "ok";
+      if (v && typeof v === "object") {
+        const c = brokClean(v);
+        if ((brok.updated || "") > (c.updated || "")) await brokCloudSave();   // changed in this browser since the last cloud save
+        else { brok = c; lsSet(BROK_LS, brok); renderBrokBtn(); renderBrokDlg(); if (rows.length) apply(); }
+      } else if (!brokIsDefault(brok)) await brokCloudSave();                 // first time: upload this browser's settings
+    } catch (e) { brokCloudFail(e); }
+    renderBrokSave();
+  }
+
+  function renderBrokBtn() {
+    const b = $("brokBtn"); if (!b) return;
+    const on = brokOn();
+    b.classList.toggle("on", on);
+    b.innerHTML = `<span class="st" aria-hidden="true">★</span>Brokerages${on ? '<span class="pill">Priority</span>' : ""}`;
+    const pick = p => SOURCES.filter(s => brok.sites[s.key].priority === p).map(s => s.short);
+    const hi = pick("high"), lo = pick("low");
+    b.title = on
+      ? `Listed first: ${hi.join(", ") || "(none)"}${lo.length ? ` · Listed last: ${lo.join(", ")}` : ""}. Click to change ratings and priority.`
+      : "Rate brokerage sites and choose which come first";
+  }
+  function renderBrokSave() {
+    const p = $("brokSave"); if (!p) return;
+    p.textContent = !cloud.ready
+      ? (cloud.session ? "Saved in this browser. The cloud isn't connected right now; it will catch up when sync works." : "Saved in this browser only. Sign in to keep them in the cloud for every Chrome profile.")
+      : brokCloud.state === "missing" ? "Saved in this browser only: the cloud table isn't set up yet. Run 18_brokerage_settings.sql in Supabase › SQL Editor, then reload this page."
+      : brokCloud.state === "error" ? `Saved in this browser. Cloud save failed: ${brokCloud.msg}`
+      : brokCloud.state === "loading" ? "Loading your settings from the cloud…"
+      : brokCloud.state === "saving" ? "Saving to the cloud…"
+      : "Saved to the cloud: the same settings in every Chrome profile you sign in from.";
+    p.classList.toggle("warn", cloud.ready && (brokCloud.state === "missing" || brokCloud.state === "error"));
+  }
+  function renderBrokDlg() {
+    const list = $("brokList"); if (!list) return;
+    const a = document.activeElement, keep = a && list.contains(a) ? [a.dataset.brokStar || a.dataset.brokPri, a.dataset.v || a.dataset.p] : null;
+    const counts = {};
+    for (const r of rows) if (r.dstat === "for_sale") counts[r.src] = (counts[r.src] || 0) + 1;
+    list.innerHTML = SOURCES.map(s => {
+      const x = brok.sites[s.key], n = counts[s.key] || 0;
+      const stars = [1, 2, 3, 4, 5].map(i => `<button type="button" data-brok-star="${s.key}" data-v="${i}" class="${i <= x.rating ? "on" : ""}" aria-pressed="${i === x.rating}" aria-label="${esc(s.label)}: ${i} star${i > 1 ? "s" : ""}" title="${i === x.rating ? "Click again to clear the rating" : `${i} of 5`}">★</button>`).join("");
+      const pri = BROK_PRI.map(p => `<button type="button" data-brok-pri="${s.key}" data-p="${p}" aria-pressed="${x.priority === p}">${BROK_PRI_LABEL[p]}</button>`).join("");
+      return `<div class="brok-row">
+        <div class="brok-name"><strong>${esc(s.label)}</strong><span>${n ? `${n.toLocaleString()} active deal${n === 1 ? "" : "s"}` : (rows.length ? "No active deals right now" : "Loading…")}${x.rating ? ` · ${x.rating} of 5` : ""}</span></div>
+        <div class="brok-stars" role="group" aria-label="${esc(s.label)} rating">${stars}</div>
+        <div class="brok-pri" role="group" aria-label="${esc(s.label)} priority">${pri}</div>
+      </div>`;
+    }).join("");
+    if ($("brokFirst")) $("brokFirst").checked = brok.sortFirst;
+    if (keep) list.querySelector(`[data-brok-star="${keep[0]}"][data-v="${keep[1]}"], [data-brok-pri="${keep[0]}"][data-p="${keep[1]}"]`)?.focus();
+    renderBrokSave();
+  }
   cloud.session = lsGet("dealscreen-sb-session", null);
   cloud.undo = lsGet("dealscreen-cloud-undo", {});
 
@@ -4340,6 +4493,7 @@ try {
       if (view === "pipe") renderPipe();
       if (view === "pres") renderPres();
       if (typeof syncClientPortal === "function") syncClientPortal();
+      brokCloudLoad();
       const n = cloud.allInq.length;
       alertMsg(`Synced ${n.toLocaleString()} inquiries${added ? `, added ${added} buy-box${added === 1 ? "" : "es"}` : ""}${moved ? `, uploaded ${moved} decision${moved === 1 ? "" : "s"} from this browser` : ""}.`);
     } catch (e) {
@@ -4386,6 +4540,7 @@ try {
     cloud.allClients = new Map(); cloud.allInq = []; cloud.byId = new Map();
     lsSet("dealscreen-sb-session", null);
     rebuildDecisions(); renderCloudBtn(); updatePipeTabCount();
+    brokCloud.state = "off"; renderBrokSave();
     if (typeof updatePresTabCount === "function") updatePresTabCount();
     updateTriageButtons(); apply();
     if (view === "pipe") renderPipe();
@@ -5007,7 +5162,9 @@ try {
       }
       decStore.set(decisions);
     }
-    if (!incoming.length && !data.triage && !decAdded) { alertMsg("No buy-boxes found in that file."); return; }
+    const brokIn = !!(data.brokerages && typeof data.brokerages === "object" && data.brokerages.sites);
+    if (brokIn) { brok = brokClean(data.brokerages); brokChanged(); }
+    if (!incoming.length && !data.triage && !decAdded && !brokIn) { alertMsg("No buy-boxes found in that file."); return; }
     if (!incoming.length) { updateTriageButtons(); apply(); alertMsg(`Imported ${decAdded} Accept/Axe decision${decAdded === 1 ? "" : "s"} and notes.`); return; }
     const names = new Set(boxes.map(b => b.name.toLowerCase()));
     let added = 0, replaced = 0;
@@ -5026,6 +5183,7 @@ try {
       buyboxes: boxes,
       triage: { starred: [...triage.starred], passed: [...triage.passed], notes: triage.notes },
       decisions,
+      brokerages: brok,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -5242,6 +5400,21 @@ try {
   });
   $("keysBtn")?.addEventListener("click", () => $("keysDlg")?.showModal());
   $("keysClose")?.addEventListener("click", () => $("keysDlg")?.close());
+  $("brokBtn").addEventListener("click", () => { renderBrokDlg(); $("brokDlg").showModal(); });
+  $("brokClose").addEventListener("click", () => $("brokDlg").close());
+  $("brokDlg").addEventListener("click", e => {
+    if (e.target === $("brokDlg")) { $("brokDlg").close(); return; }   // click on the backdrop
+    const st = e.target.closest("[data-brok-star]");
+    if (st) { const x = brok.sites[st.dataset.brokStar], v = +st.dataset.v; x.rating = x.rating === v ? 0 : v; brokChanged(); return; }
+    const pr = e.target.closest("[data-brok-pri]");
+    if (pr && brok.sites[pr.dataset.brokPri].priority !== pr.dataset.p) { brok.sites[pr.dataset.brokPri].priority = pr.dataset.p; brokChanged(); }
+  });
+  $("brokFirst").addEventListener("change", e => { brok.sortFirst = e.target.checked; brokChanged(); });
+  $("brokReset").addEventListener("click", () => {
+    if (!confirm("Clear every rating and set all brokerage sites back to Normal priority?")) return;
+    brok = brokClean({ sortFirst: true }); brokChanged();
+  });
+  renderBrokBtn();
   setTheme(document.documentElement.dataset.theme || "sovereign");
   setLayoutMode(layoutMode, false);
 
@@ -6392,7 +6565,7 @@ try {
 
   // Keyboard power navigation (1/2/3/4 tabs, /, J/K, A/S, X, Z, V, Enter, O, ?, Esc)
   document.addEventListener("keydown", e => {
-    if ($("boxDlg").open || $("signDlg").open) return;
+    if ($("boxDlg").open || $("signDlg").open || $("brokDlg")?.open) return;
     if ($("keysDlg")?.open) {
       if (e.key === "Escape") $("keysDlg").close();
       return;
