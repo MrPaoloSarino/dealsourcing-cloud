@@ -2718,8 +2718,8 @@ try {
       <div class="field"><label for="bxName">Client / Mandate Name</label><input type="text" id="bxName" required></div>
       <div class="field"><label for="bxStates">Target States</label><input type="text" id="bxStates" placeholder="FL, TN, Louisiana">
         <p class="hint">State codes or full names, comma-separated. Leave empty for anywhere.</p></div>
-      <div class="field"><label for="bxPlaces">Also match these places</label><textarea id="bxPlaces" placeholder="Tampa, Pinellas, Nashville, Online, Remote"></textarea>
-        <p class="hint">Cities, counties, or Online / Remote / Relocatable.</p></div>
+      <div class="field"><label for="bxPlaces">Preferred places</label><textarea id="bxPlaces" placeholder="Tampa, Pinellas, Nashville, Online, Remote"></textarea>
+        <p class="hint">Cities, counties, or Online / Remote / Relocatable. They rank deals first; the states above are the limit.</p></div>
       <div class="field"><label for="bxInd">Industry keywords</label><textarea id="bxInd" placeholder="hvac, plumb, clean, saas"></textarea>
         <p class="hint">Ranks deals, never hides them: a match in the title or industry comes first, then neighbouring trades (hvac also lifts roofing, pest, septic), then the rest.</p></div>
       <div class="field"><label for="bxEx">Skip listings mentioning</label><input type="text" id="bxEx" placeholder="restaurant, startup">
@@ -2986,7 +2986,7 @@ try {
   const LENDER_FLOOR = 1.5, MIN_DSCR = 1.5 * 1.6;
   const REMOTE = ["RELOCATABLE", "ONLINE", "REMOTE"];
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const FOOD_LEGAL = new RegExp("\\b(?:RESTAURANTS?|FOOD|CAFES?|BAKER(?:Y|IES)|DELIS?|PIZZAS?|PIZZERIAS?|GRILLS?|PUBS?|BAR\\s*&|EATER(?:Y|IES)|DINERS?|CATER(?:ER|ING)|COFFEE\\s+(?:SHOP|BAR)|LIQUOR|TAVERNS?|BISTROS?|BREWER(?:Y|IES)|" + "CHEESE\\s?STEAKS?|STEAK\\s?HOUSES?|SANDWICH(?:ES)?|HOAGIES?|SUB\\s+SHOPS?|SUBWAY|BURGERS?|HOT\\s?DOGS?|WINGS|WING\\s+(?:SHOP|RESTAURANT|FRANCHISE)|TACOS?|TAQUERIAS?|BURRITOS?|SUSHI|RAMEN|NOODLES?|POKE|BBQ|BARBE[CQ]UE|DONUTS?|DOUGHNUTS?|BAGELS?|CREAMER(?:Y|IES)|ICE\\s+CREAM|GELATO|(?:FROZEN\\s+)?YOGURT|FROYO|BOBA|BUBBLE\\s+TEA|SMOOTHIES?|JUICE\\s+(?:BAR|SHOP|FRANCHISE)|PRETZELS?|CUPCAKES?|COFFEE\\s?HOUSES?|ESPRESSO|GASTROPUBS?|BREWPUBS?|TAPROOMS?|WINERY|WINERIES|(?:WINE|SPORTS?|COCKTAIL|DIVE)\\s+BARS?|FAST[-\\s]CASUAL|QSR|" + "LAW\\s+FIRMS?|LAWYERS?|ATTORNEYS?|LAW\\s+PRACTICES?)\\b");
+  const FOOD_LEGAL = new RegExp("\\b(?:RESTAURANTS?|FOOD|CAFES?|BAKER(?:Y|IES)|DELIS?|PIZZAS?|PIZZERIAS?|GRILLS?|PUBS?|BAR\\s*&|EATER(?:Y|IES)|DINERS?|CATER(?:ER|ING)|COFFEE\\s+(?:SHOP|BAR)|LIQUOR|TAVERNS?|BISTROS?|BREWER(?:Y|IES)|CHEESE\\s?STEAKS?|STEAK\\s?HOUSES?|SANDWICH(?:ES)?|HOAGIES?|SUB\\s+SHOPS?|SUBWAY|(?:HAM|CHEESE)?BURGERS?|HAMBERGERS?|SUBS|FRIED\\s+CHICKEN|CHICKEN\\s+(?:WINGS?|FINGERS?|FRANCHISE|JOINT|SHOP|SANDWICH\\w*|RESTAURANT)|SEAFOOD|BREAKFAST|BRUNCH|DINING|DESSERTS?|COOKIES?|PASTR(?:Y|IES)|CREPES?|WAFFLES?|PANCAKES?|GYROS?|KEBABS?|KABOBS?|SHAWARMA|FALAFEL|TERIYAKI|HIBACHI|DIM\\s+SUM|EMPANADAS?|CUISINE|CANTINA|COFFEE(?!\\s+(?:ROUTES?|SERVICES?|VENDING|DISTRIBUT\\w*|EQUIPMENT|MACHINES?))|BASKIN[-\\s]ROBBINS|CRUMBL|DAIRY\\s+QUEEN|MC\\s?DONALD\\W?S|WENDY\\W?S|DENNY\\W?S|DUNKIN\\W?|QUIZNOS|JERSEY\\s+MIKE\\W?S|PAPA\\s+JOHN\\W?S|DOMINO\\W?S|LITTLE\\s+CAESARS?|POPEYES|WINGSTOP|KONA\\s+ICE|HOT\\s?DOGS?|WINGS|WING\\s+(?:SHOP|RESTAURANT|FRANCHISE)|TACOS?|TAQUERIAS?|BURRITOS?|SUSHI|RAMEN|NOODLES?|POKE|BBQ|BARBE[CQ]UE|DONUTS?|DOUGHNUTS?|BAGELS?|CREAMER(?:Y|IES)|ICE\\s+CREAM|GELATO|(?:FROZEN\\s+)?YOGURT|FROYO|BOBA|BUBBLE\\s+TEA|SMOOTHIES?|JUICE\\s+(?:BAR|SHOP|FRANCHISE)|PRETZELS?|CUPCAKES?|COFFEE\\s?HOUSES?|ESPRESSO|GASTROPUBS?|BREWPUBS?|TAPROOMS?|WINERY|WINERIES|(?:WINE|SPORTS?|COCKTAIL|DIVE)\\s+BARS?|FAST[-\\s]CASUAL|QSR|LAW\\s+FIRMS?|LAWYERS?|ATTORNEYS?|LAW\\s+PRACTICES?)\\b");
   const PREREVENUE = /\b(?:pre[-\s]?revenue|pre[-\s]?launch|pre[-\s]?seed|concept\s+stage|ready[-\s]?to[-\s]?market|not\s+yet\s+(?:operational|profitable|launched|generating)|no\s+revenue|zero\s+revenue|development\s+stage|early[-\s]stage|business\s+plan\s+included)\b/i;
   const PE_SCALE = /\b(?:add[-\s]?on(?:\s+or\s+platform)?|platform\s+or\s+add[-\s]?on|enterprise\s+saas|national\s+platform|institutional\s+scale)\b/i;
   const HIGH_MULT_IND = /\b(?:saas|software|app|media|tech(?:nology)?|healthcare|medical|med\s*spa)\b/i;
@@ -3118,14 +3118,27 @@ try {
   // "Morgan & Westfield, Inc." and "morgan and westfield" are the same broker.
   const brokerKey = s => " " + String(s || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").replace(/\b(?:inc|llc|ltd|co|corp|the)\b/g, " ").replace(/\s+/g, " ").trim() + " ";
 
-  function compileBox(b) {
+  // A remote / relocatable deal, said in the title, industry or description (same as ds_api.py).
+  const REMOTE_HEAD = /\b(?:RELOCATABLE|REMOTE|ONLINE\s+(?:BUSINESS\w*|STORES?|RETAIL\w*|BRANDS?|COMPAN\w+|SHOPS?|MARKETPLACE|PLATFORM|EDUCATION|SERVICES?)|E-?COMMERCE)\b/;
+  const REMOTE_TEXT = /\b(?:RELOCATABLE|CAN\s+BE\s+(?:EASILY\s+)?RELOCATED|(?:FULLY|100%|COMPLETELY)\s+(?:REMOTE|ONLINE)|REMOTE(?:LY)?[-\s]+(?:RUN|OPERATED|MANAGED|BUSINESS)|(?:RUN|OPERATED?|MANAGED?)\s+REMOTELY|ONLINE\s+(?:BUSINESS|STORE|RETAILER|BRAND))\b/;
+  /* Where a client buys: the states are the limit; the places (cities, counties, areas) only rank deals inside them.
+     A client with no states is limited to the states written in their places ("Oakland, CA"). */
+  function geoOf(b) {
     const places = (b.places || []).filter(Boolean);
+    const pref = places.filter(p => !REMOTE.includes(p.trim().toUpperCase()));
+    let states = [...(b.states || [])];
+    if (!states.length) for (const p of pref) { const code = p.includes(",") ? toCode(p.split(",").pop()) : ""; if (code && !states.includes(code)) states.push(code); }
+    return { states, pref, remote: places.some(p => REMOTE.includes(p.trim().toUpperCase())) };
+  }
+
+  function compileBox(b) {
+    const places = (b.places || []).filter(Boolean), geo = geoOf(b);
     const ind = (b.industry || []).filter(Boolean).map(k => k.trim().toUpperCase());
     const ex = (b.exclude || []).filter(Boolean).map(k => k.trim().toUpperCase());
     return {
       ...b,
-      stateSet: new Set(b.states || []),
-      placeRes: places.map(placeRe),
+      stateSet: new Set(geo.states),
+      placeRes: geo.pref.map(placeRe),
       indRes: (b.industry || []).filter(Boolean).map(k => [k, kwRe(k)]),
       exRes: (b.exclude || []).filter(Boolean).map(k => [k, kwRe(k)]),
       exAlso: EXCLUDE_ALSO.filter(([on]) => ex.some(k => on.test(k))).map(([, re]) => re),
@@ -3133,8 +3146,8 @@ try {
       families: FAMILIES.filter(([on]) => ind.some(k => on.test(k))).map(([, re]) => re),
       skipFlags: [b.skipFranchise && "franchise", b.skipCashOnly && "cash_only", b.skipLicence && "licence"].filter(Boolean),
       banned: (b.bannedBrokers || []).map(n => [n, brokerKey(n)]).filter(([, k]) => k.trim()),
-      remote: places.some(p => REMOTE.includes(p.trim().toUpperCase())),
-      hasGeo: (b.states || []).length > 0 || places.length > 0,
+      remote: geo.remote,
+      hasGeo: geo.states.length > 0 || places.length > 0,
     };
   }
 
@@ -3158,11 +3171,19 @@ try {
     }
     const skip = c.skipFlags.find(f => flags.includes(f));
     if (skip) return no(skip, `Skipped deal type: ${FLAG_LABEL[skip]}`);
-    // 2. Where
-    let geo = !c.hasGeo || (r.state && c.stateSet.has(r.state));
-    if (!geo && c.remote && REMOTE.some(m => loc.includes(m) || text.includes(m))) geo = true;
-    if (!geo && c.placeRes.some(re => re.test(loc))) geo = true;
-    if (!geo) return no("location", `Outside target area: ${r.location || "location not listed"}`);
+    // 2. Where: the client's states are the limit. Their places only rank deals: location fit 100 in a preferred
+    //    place (or a remote / relocatable deal), 80 elsewhere in the states. A place's name never brings in another state.
+    let locFit = 100;
+    if (c.hasGeo) {
+      const remoteDeal = c.remote && (REMOTE.some(m => loc.includes(m)) || REMOTE_HEAD.test(head) || REMOTE_TEXT.test(text));
+      const inPlace = c.placeRes.some(re => re.test(loc));
+      let geo;
+      if (c.stateSet.size) {
+        geo = (r.state ? c.stateSet.has(r.state) : inPlace) || remoteDeal;
+        if (geo && c.placeRes.length && !inPlace && !remoteDeal) locFit = 80;
+      } else geo = inPlace || remoteDeal;     // places with no state named anywhere: they stay the limit
+      if (!geo) return no("location", `Outside target ${c.stateSet.size ? "states" : "area"}: ${r.location || "location not listed"}`);
+    }
     // 3. Industry words rank, they don't hide: 100 named in title or industry, 90 neighbouring trade, 80 only in the description, 60 none.
     let kw = "", fit = 100;
     if (c.indRes.length) {
@@ -3174,6 +3195,7 @@ try {
     const notes = [];
     if (fit === 90) notes.push("Related industry");
     if (fit === 60) notes.push("Outside industry words");
+    if (locFit < 100) notes.push("Outside preferred areas");
     for (const f of flags) if (FLAG_LABEL[f]) notes.push(FLAG_LABEL[f]);
     // 4. Money
     const minE = c.minEbitda || 0, maxP = c.maxPrice || Infinity, free = c.freeCash || 0;
@@ -3201,7 +3223,7 @@ try {
         if (!imp) return no("figures", "No price, revenue or profit listed");
         if (imp.lo > maxP) return no("price", "Likely priced above the maximum");
       }
-      return { decision: "Figures missing", cls: "tbd", kw, fit, notes, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
+      return { decision: "Figures missing", cls: "tbd", kw, fit, locFit, notes, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
     }
     const def = profit - mgr;
     if (def < minE) return no("profit", mgr ? "Profit after the manager's salary is below the minimum" : "Profit is below the minimum");
@@ -3213,7 +3235,7 @@ try {
         if (r.peScale && maxP <= 1500000) return no("price", "Likely priced above the maximum");
         if (imp && imp.lo > maxP) return no("price", "Likely priced above the maximum");
       }
-      return { decision: "Price not listed", cls: "tbd", kw, fit, notes, maxSupport, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
+      return { decision: "Price not listed", cls: "tbd", kw, fit, locFit, notes, maxSupport, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
     }
     const ds = price * DS_FACTOR;
     if (price > maxP) return no("price", "Asking price above the maximum");
@@ -3223,14 +3245,14 @@ try {
     const req = Math.max(minE, LENDER_FLOOR * ds, ds + free, isFinite(maxMult) && maxMult > 0 ? price / maxMult : 0);
     const sba = triSurvival(1 - (req + mgr) / profit);
     if (sba < 40) return no("debt", "Fails the stress test");
-    // 5. Score = stress test x industry fit, then capped when the numbers can't be taken at face value.
+    // 5. Score = stress test x industry fit x location fit, then capped when the numbers can't be taken at face value.
     let cap = 100;
     if (fromText) cap = 84;                                   // read from ad text: never Fast-track
     if (price / profit < 1 || (rev && profit / rev >= 0.6)) { cap = 69; notes.push("Figures look too good, verify"); }
     if (flags.includes("cash_only")) cap = 60;                // the score assumes an SBA loan
-    const conf = Math.min(sba * fit / 100, cap);
+    const conf = Math.min(sba * fit / 100 * locFit / 100, cap);
     const decision = conf >= 85 ? "Fast-track" : conf >= 70 ? "Pursue" : "Conditional";
-    return { decision, cls: conf >= 85 ? "fast" : conf >= 70 ? "pursue" : "cond", kw, fit, notes, conf, sba, maxSupport: isFinite(maxSupport) ? maxSupport : price, dscr: def / ds, after: def - ds, fromText };
+    return { decision, cls: conf >= 85 ? "fast" : conf >= 70 ? "pursue" : "cond", kw, fit, locFit, notes, conf, sba, maxSupport: isFinite(maxSupport) ? maxSupport : price, dscr: def / ds, after: def - ds, fromText };
   }
 
   const boxStore = {
@@ -7393,6 +7415,7 @@ try {
         confidence: match.conf ?? null,
         stress_test: match.sba ?? null,
         industry_fit: match.fit,
+        location_fit: match.locFit ?? 100,
         keyword: match.kw || "",
         notes: match.notes,
         max_supportable_price: match.maxSupport ? Math.round(match.maxSupport) : null,
@@ -7402,9 +7425,10 @@ try {
     };
   }
 
-  // "confidence": score, then industry fit, then newest. "newest": newest, then score.
+  // "confidence": score, then industry x location fit, then newest. "newest": newest, then score.
   function sortOut(out, sortBy) {
-    const conf = x => (x.match && x.match.confidence) || -1, fit = x => (x.match && x.match.industry_fit) || 0;
+    const conf = x => (x.match && x.match.confidence) || -1;
+    const fit = x => x.match ? (x.match.industry_fit || 0) * (x.match.location_fit ?? 100) / 100 : 0;
     const seen = (a, b) => String(b.first_seen || "").localeCompare(String(a.first_seen || ""));
     out.sort(sortBy === "newest"
       ? (a, b) => seen(a, b) || conf(b) - conf(a) || fit(b) - fit(a)
@@ -7461,7 +7485,7 @@ try {
   }
 
   window.DealSourcingAPI = {
-    version: "1.4.0",
+    version: "1.4.1",
 
     /** Wait until listings (and cloud session, if signed in) finish loading. */
     async ready(timeoutMs = 15000) {
