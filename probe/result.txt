@@ -1,0 +1,115 @@
+2026-12-22 23:59:02.774694+00:00
+
+BIZBEN california-state-ca 1 200 588750 {'age': '149', 'cache-control': 'public, max-age=0, must-revalidate', 'x-vercel-cache': 'HIT', 'etag': 'W/"23hijfmhpmcma6"', 'date': 'Tue, 22 Dec 2026 23:56:33 GMT'} 2933 74
+ first upd 12-22 20:39 last upd 12-21 12:01
+  pos 11 created 11-15 02:20 upd 12-22 12:00 stat 11-15 02:20 commercialForLease found None 8,000 SF Pediatric Therapy Facility | Lease &
+  pos 17 created 12-21 20:25 upd 12-21 20:25 stat 12-21 20:25 forSale found 2026-12-21T21:05+00:00 Central California Tree Nursery - Real Estate
+
+BIZBEN california-state-ca 2 200 551991 {'age': '0', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', 'x-vercel-cache': 'MISS', 'date': 'Tue, 22 Dec 2026 23:59:06 GMT'} 2933 74
+ first upd 12-21 12:01 last upd 12-21 12:01
+
+BIZBEN california-state-ca 3 200 837532 {'age': '0', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', 'x-vercel-cache': 'MISS', 'date': 'Tue, 22 Dec 2026 23:59:09 GMT'} 2933 74
+ first upd 12-21 12:01 last upd 12-20 12:00
+  pos 5 created 07-24 23:01 upd 12-21 12:01 stat 07-24 23:01 commercialForLease found None CAR WASH + 3 BAYS AUTOMOTIVE CENETR FOR LEASE
+
+BIZBEN california-state-ca 4 200 594041 {'age': '0', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', 'x-vercel-cache': 'MISS', 'date': 'Tue, 22 Dec 2026 23:59:13 GMT'} 2933 74
+ first upd 12-20 12:00 last upd 12-16 12:01
+
+BIZBEN california-state-ca 5 200 673554 {'age': '0', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', 'x-vercel-cache': 'MISS', 'date': 'Tue, 22 Dec 2026 23:59:16 GMT'} 2933 74
+ first upd 12-16 12:01 last upd 12-16 12:01
+  pos 34 created 02-26 17:31 upd 12-16 12:01 stat None commercialForSale found None Historical Restaurant with assets, Hotel and 
+
+BIZBEN california-state-ca 6 200 527470 {'age': '0', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', 'x-vercel-cache': 'MISS', 'date': 'Tue, 22 Dec 2026 23:59:19 GMT'} 2933 74
+ first upd 12-16 12:01 last upd 12-16 12:01
+
+BIZBEN california-state-ca 7 200 691172 {'age': '0', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', 'x-vercel-cache': 'MISS', 'date': 'Tue, 22 Dec 2026 23:59:23 GMT'} 2933 74
+ first upd 12-16 12:01 last upd 12-16 12:01
+  pos 21 created 10-27 07:46 upd 12-16 12:01 stat 10-27 07:46 commercialForSale found None Vacant Lot 26,470SF Potential Use - Truck Sto
+
+BIZBEN california-state-ca 8 200 678997 {'age': '0', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', 'x-vercel-cache': 'MISS', 'date': 'Tue, 22 Dec 2026 23:59:26 GMT'} 2933 74
+ first upd 12-16 12:01 last upd 12-22 20:37
+  pos 23 created 12-22 23:23 upd 12-22 23:23 stat 12-22 23:23 forSale found None Market Sushi
+  pos 24 created 12-22 22:53 upd 12-22 22:53 stat 12-22 22:53 franchiseResale found 2026-12-22T23:05+00:00 Wendy's - California
+  pos 25 created 12-22 22:49 upd 12-22 22:49 stat 12-22 22:49 forSale found 2026-12-22T23:05+00:00 Heavy Duty Fabrication Machine Shop
+  pos 26 created 12-22 22:21 upd 12-22 22:21 stat 12-22 22:21 forSale found 2026-12-22T23:05+00:00 Established Asian and Indian Restaurant with 
+  pos 28 created 12-22 22:18 upd 12-22 22:18 stat 12-22 22:18 forSale found 2026-12-22T23:05+00:00 Busy Shopping Mall Japanese Ramen Restaurant 
+  pos 29 created 12-22 22:10 upd 12-22 22:16 stat 12-22 22:13 forSale found 2026-12-22T23:05+00:00 Prime Location Japanese Teriyaki Restaurant f
+  pos 30 created 12-22 21:36 upd 12-22 21:36 stat 12-22 21:36 forSale found 2026-12-22T23:05+00:00 10 Corporate Restaurant Locations | $10M+ Sal
+  pos 32 created 12-22 21:16 upd 12-22 21:16 stat 12-22 21:16 businessAndCommercialRealEstateForSale found 2026-12-22T23:05+00:00 Real Estate located on Main Street, Placervil
+
+BIZBEN texas-state-tx 1 200 400276 {'age': '71', 'cache-control': 'public, max-age=0, must-revalidate', 'x-vercel-cache': 'HIT', 'etag': 'W/"i2pdvrnwzu8kus"', 'date': 'Tue, 22 Dec 2026 23:58:18 GMT'} 317 8
+ first upd 12-16 12:01 last upd 12-10 08:27
+  pos 12 created 10-01 23:35 upd 12-19 00:00 stat None forSale found None iOS App | Business
+  pos 13 created 10-01 23:34 upd 12-19 00:00 stat None forSale found None iOS App | Food and Drink
+
+BIZBEN florida-state-fl 1 200 405766 {'age': '505', 'cache-control': 'public, max-age=0, must-revalidate', 'x-vercel-cache': 'STALE', 'etag': 'W/"10z7cwdsdk18p3a"', 'date': 'Tue, 22 Dec 2026 23:51:07 GMT'} 353 9
+ first upd 12-22 17:07 last upd 10-24 06:07
+  pos 2 created 10-01 23:34 upd 12-19 00:00 stat None forSale found None SaaS | Internet
+  pos 3 created 10-01 23:34 upd 12-19 00:00 stat None forSale found None Ecommerce Store | Health and Beauty
+
+bizben sitemap {'age': '0', 'cache-control': 'private, max-age=3600', 'x-vercel-cache': 'MISS', 'date': 'Tue, 22 Dec 2026 23:59:36 GMT'} 5322
+
+fcbb sitemap {'cache-control': 'no-cache, must-revalidate', 'etag': '"1543219998"', 'date': 'Tue, 22 Dec 2026 23:59:36 GMT'} 4058936
+
+baton sitemap {'cache-control': 'public, max-age=3600', 'date': 'Tue, 22 Dec 2026 23:59:38 GMT'} 310866
+ unknown ['https://www.baton.com/market/businesses-for-sale/candle-shops-sc/7ee0bc47-4d3b-4dfd-81e0-9543eedf8c68', 'https://www.baton.com/market/businesses-for-sale/cosmetics-store-wy/e33099a3-fa43-4d3c-8e2f-e9844deac2a4']
+
+BATON  200 65201 {'date': 'Tue, 22 Dec 2026 23:59:41 GMT'} 0 None
+  loaders ['root', 'features/search/Layout', 'features/search/Search']
+
+BATON category/businesses-in-texas 200 181061 {'date': 'Tue, 22 Dec 2026 23:59:44 GMT'} 14 109
+   2026-11-23 None for_sale Established Residential Framing Contractor, High-E
+   2026-11-23 None for_sale Established Sand Hauling Carrier with Staff-Run Op
+   2026-11-23 None for_sale Established Multi-Location Car Audio, Auto Service
+   2026-12-04 None for_sale Profitable Home Staging Business, Strong Revenue G
+   2026-12-10 None for_sale Established Solar, Roofing & Electrical Contractor
+   2026-11-23 None loi Established Sign & Graphics Shop, 20+ Years in Bus
+   2026-11-25 None for_sale Established Greek Fast-Casual Restaurant Franchise
+   2026-12-22 2026-12-22T20:16+00:00 for_sale Established Outdoor Construction Business, Scalabl
+   2026-12-08 None for_sale Established Chicken Wing Restaurant, SBA Eligible
+   2026-11-23 None for_sale Established Dual-Focus Real Estate Brokerage, Texa
+   2026-12-03 None for_sale Established Youth Sports Video Production Business
+   2026-11-23 None for_sale Profitable New-Construction Cleaning Business, Rel
+   2026-11-23 None under_contract Semiconductor Process Piping Contractor, $28M Reve
+   2026-11-23 None exploring Holistic Wellness Solutions: Versatile Health & Fi
+  loaders ['root', 'features/search/SearchSEO', 'features/search/Layout']
+  key features/search/SearchSEO ["searchBusinesses", {"filters": {"locations": [{"state": "TX"}], "name": null}, "first": 14, "order": {"field": "ADJUSTED_CASH_FLOW", "order": "DESC"}}, null]
+  lkeys ['additional_asset_value', 'asking_price', 'asking_price_withheld', 'business_id', 'display_region', 'filters', 'financials', 'id', 'image_url', 'industries', 'listed_at', 'locations', 'name', 'offer_submission_deadline', 'public_updated_at', 'recent_price_change_dollars', 'representation', 'slug', 'status', 'status_tags', 'template']
+
+BATON category/businesses-in-illinois 200 176205 {'date': 'Tue, 22 Dec 2026 23:59:48 GMT'} 14 51
+   2026-11-23 None for_sale Established Child Care Center, SBA-Eligible, Absen
+   2026-12-09 None for_sale Established Branding Agency Serving Mission-Led Or
+   2026-11-23 None exploring Diversified industrial machinery and equipment who
+   2026-11-23 None exploring Turnkey Textbook Distributor
+   2026-11-23 None exploring Thriving Multigenerational Farm Equipment Retailer
+   2026-11-23 None exploring Established Midwest Cabinet Wholesaler With Strong
+   2026-11-23 None under_contract Established Environmental Drilling & Sampling Comp
+   2026-11-23 None exploring Marketing & Loyalty Solutions
+   2026-11-23 None exploring Innovative Solar Financing
+   2026-11-23 None exploring Pioneering Industrial & Civil Surveying Firm with 
+   2026-11-23 None exploring Personal injury law firm with over 60 years of his
+   2026-11-23 None exploring Turnkey Commercial Cleaning Company With Long Term
+   2026-11-23 None exploring Licensed Apparel and Branded Merchandise Business
+   2026-11-23 None exploring Pioneering Bathroom Renovation Solutions
+  loaders ['root', 'features/search/SearchSEO', 'features/search/Layout']
+  key features/search/SearchSEO ["searchBusinesses", {"filters": {"locations": [{"state": "IL"}], "name": null}, "first": 14, "order": {"field": "ADJUSTED_CASH_FLOW", "order": "DESC"}}, null]
+  lkeys ['additional_asset_value', 'asking_price', 'asking_price_withheld', 'business_id', 'display_region', 'filters', 'financials', 'id', 'image_url', 'industries', 'listed_at', 'locations', 'name', 'offer_submission_deadline', 'public_updated_at', 'recent_price_change_dollars', 'representation', 'slug', 'status', 'status_tags', 'template']
+
+BATON category/businesses-in-florida 200 176034 {'date': 'Tue, 22 Dec 2026 23:59:51 GMT'} 14 111
+   2026-11-23 None for_sale Established telecom contractor specializing in fib
+   2026-11-23 None for_sale Established Formaldehyde-Free Hair Smoothing Brand
+   2026-11-25 None for_sale Profitable Streaming Distribution Platform, 10 Yea
+   2026-11-23 None for_sale Established Full-Service Roofing Contractor, Multi
+   2026-12-17 None for_sale Established Fine Jewelry Store, 3rd-Generation Leg
+   2026-11-23 None for_sale Established AV Rental & Staging Firm with Strong E
+   2026-11-23 None for_sale Established Med Spa with Two Locations, 90% Recurr
+   2026-11-23 None for_sale Established No-Fee Ticket Resale Marketplace, Abse
+   2026-11-23 None for_sale Established Tampa Bay stone countertop fabricator 
+   2026-11-25 None for_sale Established Residential Painting Contractor, Absen
+   2026-11-25 None for_sale Consumer products manufacturer focused on vision e
+   2026-11-25 None for_sale Profitable Amazon Supplement Brand with Growing Su
+   2026-11-23 None for_sale Exclusive Importer of German 2-Cycle Engines for D
+   2026-12-08 None for_sale Established Custom Window Treatment Business, Foun
+  loaders ['root', 'features/search/SearchSEO', 'features/search/Layout']
+  key features/search/SearchSEO ["searchBusinesses", {"filters": {"locations": [{"state": "FL"}], "name": null}, "first": 14, "order": {"field": "ADJUSTED_CASH_FLOW", "order": "DESC"}}, null]
+  lkeys ['additional_asset_value', 'asking_price', 'asking_price_withheld', 'business_id', 'display_region', 'filters', 'financials', 'id', 'image_url', 'industries', 'listed_at', 'locations', 'name', 'offer_submission_deadline', 'public_updated_at', 'recent_price_change_dollars', 'representation', 'slug', 'status', 'status_tags', 'template']
