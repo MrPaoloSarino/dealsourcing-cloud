@@ -104,8 +104,8 @@ Z = wl.bizben.BASE
 t = lambda hours: int((NOW - timedelta(hours=hours)).timestamp() * 1000)  # noqa: E731
 
 
-def ca(n, *items):
-    res = [{"entityId": f"#POST#{i}", "urlPath": f"biz-{i}", "title": f"Biz {i}", "status": "active", "postingType": kind, "askingPrice": 250000,
+def ca(n, *items, extra=""):
+    res = [{"entityId": f"#POST#{i}", "urlPath": f"biz-{i}", "title": f"Biz {i}" + extra, "status": "active", "postingType": kind, "askingPrice": 250000,
             "cashFlow": 90000, "city": "Fresno", "state": "California", "description": "A shop.", "updatedAt": t(h), "createdAt": t(h)} for i, h, kind in items]
     s = json.dumps('"categoryPageResult":' + json.dumps({"results": res, "itemCount": 400, "pageCount": 10}))
     return {wl.CA_PAGE + (f"?page={n}" if n > 1 else ""): (200, f'self.__next_f.push([1,{s}])')}
@@ -137,5 +137,11 @@ w, asked = check("bizben", d, paid, later(60))
 assert w.added == 0 and len(asked) <= wl.CA_SEARCH + 1
 w, asked = check("bizben", d, paid, later(75))
 assert len(asked) == 2 and not w.changed, "lost: one full look, then only the usual page for two hours"
+
+# Half an emoji in an ad must not stop the save (it crashed the BizBen sweep on 23 Dec 2026).
+d = setup("bizben", known)
+w, asked = check("bizben", d, {**paid, **ca(8, (8000, 170, S), (77020, 0.6, S), extra=" \ud83d deal \U0001F525")})
+saved = just_in.load(w.file)["rows"]
+assert w.added == 1 and "deal \U0001F525" in saved[0]["title"] and "\ud83d" not in saved[0]["title"], saved
 
 print("all quick-check checks passed")

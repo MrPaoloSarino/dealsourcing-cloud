@@ -164,6 +164,17 @@ def extract_next_f(html: str) -> str:
     return "".join(out)
 
 
+def fix_text(v):
+    """Ads sometimes contain half an emoji (a cut-off character), which can't be saved to a file: replace it."""
+    if isinstance(v, str):
+        return v.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+    if isinstance(v, list):
+        return [fix_text(x) for x in v]
+    if isinstance(v, dict):
+        return {k: fix_text(x) for k, x in v.items()}
+    return v
+
+
 def parse_category_page(html: str) -> tuple[list[dict], int | None, int | None]:
     """Return (results, itemCount, pageCount) from a BizBen state search page."""
     nf = extract_next_f(html)
@@ -177,7 +188,7 @@ def parse_category_page(html: str) -> tuple[list[dict], int | None, int | None]:
         return [], None, None
     if not isinstance(obj, dict):
         return [], None, None
-    results = obj.get("results") or []
+    results = fix_text(obj.get("results") or [])
     item_count = obj.get("itemCount")
     page_count = obj.get("pageCount")
     return results if isinstance(results, list) else [], item_count, page_count
