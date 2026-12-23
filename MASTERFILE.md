@@ -236,13 +236,17 @@ Matching mirrors desktop `matcher.py`:
    **Limitation:** only title/teaser are available (no description or category yet).
 4. Profit: EBITDA if present (no deduction), else cash flow (treated as SDE) minus `managerSalary`.
    Missing profit → only kept if `allowTbd` (revenue ≥ min, asking between 2× min and max) → "Figures missing".
-5. SBA underwriting: debt-service factor = 80% SBA @ 10.5%/10y + 10% seller note @ 8%/5y (≈0.1539 per $ of price).
-   Gates: price ≤ max price; DSCR ≥ 2.4 (lender floor 1.5 × safety 1.6); cash left after debt ≥ target;
-   price ÷ adjusted profit ≤ max multiple. Missing price → "Price not listed" with max supportable price.
-6. Stress test: haircut h ~ Triangular(0, 0.35, mode 0.10); confidence = P(profit survives the haircut
-   and still meets min profit, 1.5× lender floor, target free cash, max multiple). ≥85 Fast-track,
-   ≥70 Pursue, ≥40 Conditional, else excluded.
-Rule of thumb from these settings: asking price must be under ~2.7× (cash flow − manager salary).
+5. Underwriting (changed 2026-12-23). Each buy-box has a loan type (`LOANS` in `app.html`, same table in `ds_api.py`), which sets the
+   yearly debt payments per $1 of price: `sba` 0.131 (75% SBA loan with fees, 15% seller note on hold, 10% buyer; the default),
+   `sba80` 0.151 (80% SBA, 10% seller note paid over 5 years, 10% buyer), `unsecured` 0.324 (4-year loan, no SBA).
+   Gates: price ≤ max price; price ≤ highest multiple (default 4×) × profit after the manager (or × listed profit when
+   `multOnListed`); debt coverage ≥ `minDscr` (default 1.5, 0 = no minimum); cash left after debt ≥ target.
+   Missing price → "Price not listed" with the highest price the rules allow (`priceLimit()`).
+6. Stress test: haircut h ~ Triangular(0, 0.35, mode 0.10); stress score = P(the deal still passes every rule in 5 after the haircut).
+   It ranks and never hides. Score = stress × industry fit × location fit, with caps. ≥85 Fast-track, ≥70 Pursue,
+   stress ≥40 Conditional, stress under 40 "Tighter numbers" (passes the rules at the listed figures, little room for error).
+   Cloud buy-box keys: `loan_type`, `min_dscr`, `max_multiple`, `max_multiple_on_listed`. On sign-in the cloud copy of a buy-box
+   replaces the browser's (the old copy is kept in localStorage `dealscreen-buyboxes-prev`).
 Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left after debt".
 
 ---
@@ -371,6 +375,7 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
 
 | Date (Manila) | Change |
 |---|---|
+| 2026-12-23 | **Matching follows the user's own valuation rules** (screen API 1.5.0): loan type per buy-box, 4× price cap, 1.5× debt coverage; the old 2.4× coverage and the stress-test cut-off hid deals that pass. New tag "Tighter numbers". Tearsheet, Client Desk and Presentation use the same loan math. Sign-in now refreshes buy-boxes already in the browser; before, it only added missing ones, so number changes never reached them. |
 | 2026-12-23 | **Quick checks every 15 minutes for BizBen, FCBB and Baton** (`bfs/watch_lists.py`, `list_watch.yml`, tests in `bfs/test_watch_lists.py`): one to four page loads per site, new listings saved to `docs/data/just_in_<site>.json` until the 2-hour sweep has them. Tupelo's quick sweep moves to every 15 minutes too (timer only). **A client's deals open newest first**, then the older ones by score. Listings that were on a site before we tracked it show "Before <date>" and no longer count as recent. |
 | 2026-12-18 | **Faster updates.** (1) BusinessesForSale watcher every 15 minutes (`bfs/watch_new.py`, `just_in.json`); first live test found 29 listings the screen didn't have. (2) `publish.py` takes over the watcher's date, time and page details, and every source now records when a new listing was first seen to the minute (`meta.found`, last 3 days). (3) The deal screen updates itself: `just_in.json` every 2 minutes, the big files every 10, shown only when nobody is typing or clicking; open deal, filters and scroll position are kept. "Seen" shows "12 min ago"; "Last 24h" is a real 24 hours where the time is known; same-day listings sort by the minute. |
 | 2026-11-19 | Repo `dealsourcing-cloud` created (public). BusinessesForSale plain-HTTP scraper tested from GitHub Actions: not blocked. |

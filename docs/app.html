@@ -837,6 +837,7 @@ try {
   .dec.fast { background: var(--pe); color: var(--on-accent); }
   .dec.pursue { background: var(--pe-soft); color: var(--pe); }
   .dec.cond { background: var(--gold-soft); color: var(--gold-ink); }
+  .dec.tight { background: var(--panel); color: var(--gold-ink); border: 1px solid var(--gold-bright); }
   .dec.tbd { background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
 
   .nil { color: var(--faint); }
@@ -927,6 +928,7 @@ try {
   }
   .ic-banner.fast { background: var(--pe-soft); border-color: var(--pe); color: var(--pe); }
   .ic-banner.pursue { background: var(--pe-tint); border-color: var(--line); color: var(--pe); }
+  .ic-banner.tight { background: var(--panel); border-color: var(--gold-bright); color: var(--gold-ink); }
   .ic-banner.cond { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
   .ic-banner.warn { background: var(--rust-soft); border-color: var(--rust); color: var(--rust); }
 
@@ -2350,7 +2352,7 @@ try {
     <!-- RIGHT: STICKY INVESTMENT COMMITTEE (IC) ONE-PAGER -->
     <div class="ic-backdrop" id="icBackdrop"></div>
     <aside class="ic-pane" id="icPane" aria-label="Investment Committee Tearsheet">
-      <div class="ic-empty">Select any listing to model 80/10/10 SBA debt service, equity check, and Year-1 Cash-on-Cash ROI.</div>
+      <div class="ic-empty">Select any listing to model its loan payments, buyer cash and first-year return.</div>
     </aside>
   </div>
 </main>
@@ -2712,7 +2714,7 @@ try {
   <form method="dialog" id="boxForm" autocomplete="off">
     <div class="dlg-head">
       <h2 id="boxDlgTitle">Buy-box</h2>
-      <p>Stored locally in your browser only — never committed or uploaded.</p>
+      <p>Saved in this browser, and in your private client database when you're signed in.</p>
     </div>
     <div class="dlg-body">
       <div class="field"><label for="bxName">Client / Mandate Name</label><input type="text" id="bxName" required></div>
@@ -2729,11 +2731,17 @@ try {
           <p class="hint">After manager salary deduction.</p></div>
         <div class="field"><label for="bxMaxP">Maximum asking price</label><input type="text" id="bxMaxP" placeholder="1.2m"></div>
         <div class="field"><label for="bxFree">Target free cash after debt</label><input type="text" id="bxFree" placeholder="150k">
-          <p class="hint">Yearly, after SBA + seller note.</p></div>
+          <p class="hint">Yearly, after all loan payments.</p></div>
         <div class="field"><label for="bxMgr">Manager salary to deduct</label><input type="text" id="bxMgr" placeholder="100k">
           <p class="hint">Deducted from seller SDE/cash flow.</p></div>
-        <div class="field"><label for="bxMult">Highest multiple</label><input type="text" id="bxMult" placeholder="Any"></div>
+        <div class="field"><label for="bxMult">Highest multiple</label><input type="text" id="bxMult" placeholder="4">
+          <p class="hint">Asking price ÷ profit after the manager. Blank = 4.</p></div>
+        <div class="field"><label for="bxLoan">Loan</label><select id="bxLoan"></select>
+          <p class="hint">Sets the yearly loan payments.</p></div>
+        <div class="field"><label for="bxDscr">Lowest debt coverage</label><input type="text" id="bxDscr" placeholder="1.5">
+          <p class="hint">Blank = the usual for that loan. 0 = no minimum.</p></div>
       </div>
+      <div class="field"><label class="check"><input type="checkbox" id="bxListed"> Measure the multiple on the seller's listed profit, before the manager</label></div>
       <div class="field"><label class="check"><input type="checkbox" id="bxTbd"> Include listings with missing figures</label>
         <p class="hint">When a max asking price is set, blank listings and deals whose revenue or profit imply a price above your cap are filtered out.</p></div>
       <div class="field"><label class="check"><input type="checkbox" id="bxFood" checked> Skip restaurants, food and law firms</label>
@@ -2987,13 +2995,31 @@ try {
     $("hascf").checked = !!f.hascf;
   }
 
-  /* ================= Buy-Boxes & SBA 80/10/10 Underwriting ================= */
+  /* ================= Buy-Boxes & Underwriting ================= */
   const STATE_NAMES = { alabama:"AL",alaska:"AK",arizona:"AZ",arkansas:"AR",california:"CA",colorado:"CO",connecticut:"CT",delaware:"DE","district of columbia":"DC",florida:"FL",georgia:"GA",hawaii:"HI",idaho:"ID",illinois:"IL",indiana:"IN",iowa:"IA",kansas:"KS",kentucky:"KY",louisiana:"LA",maine:"ME",maryland:"MD",massachusetts:"MA",michigan:"MI",minnesota:"MN",mississippi:"MS",missouri:"MO",montana:"MT",nebraska:"NE",nevada:"NV","new hampshire":"NH","new jersey":"NJ","new mexico":"NM","new york":"NY","north carolina":"NC","north dakota":"ND",ohio:"OH",oklahoma:"OK",oregon:"OR",pennsylvania:"PA","rhode island":"RI","south carolina":"SC","south dakota":"SD",tennessee:"TN",texas:"TX",utah:"UT",vermont:"VT",virginia:"VA",washington:"WA","west virginia":"WV",wisconsin:"WI",wyoming:"WY","puerto rico":"PR" };
   const CODES = new Set(Object.values(STATE_NAMES));
   const toCode = s => { const t = String(s || "").trim(); const u = t.toUpperCase(); return CODES.has(u) ? u : STATE_NAMES[t.toLowerCase()] || ""; };
   const pmt = (rate, years) => { const r = rate / 12, n = years * 12; return (r / (1 - (1 + r) ** -n)) * 12; };
-  const DS_FACTOR = 0.80 * pmt(0.105, 10) + 0.10 * pmt(0.08, 5);
-  const LENDER_FLOOR = 1.5, MIN_DSCR = 1.5 * 1.6;
+  /* How each client pays. `ds` = yearly debt payments per $1 of price; `dscr` = lowest debt coverage unless the buy-box
+     sets its own (0 = no minimum). Same numbers in ds_api.py: change both.
+     `ds` for sba and unsecured includes financed loan fees; their seller note has no payments. */
+  const LOANS = {
+    sba: { label: "SBA loan, seller waits 10 years", stack: "75/15/10", bankPct: 0.75, sellerPct: 0.15, ds: 0.131003, dscr: 1.5,
+      bank: "SBA 7(a) loan (75%, 10% over 10y plus fees)", seller: "Seller note (15%, no payments for 10y)" },
+    sba80: { label: "SBA loan, seller paid over 5 years", stack: "80/10/10", bankPct: 0.80, sellerPct: 0.10, ds: 0.80 * pmt(0.10, 10) + 0.10 * pmt(0.08, 5), dscr: 1.5,
+      bank: "SBA 7(a) loan (80%, 10% over 10y)", seller: "Seller note (10%, 8% over 5y)" },
+    unsecured: { label: "Unsecured loan, no SBA", stack: "85/15/0", bankPct: 0.85, sellerPct: 0.15, ds: 0.324104, dscr: 0,
+      bank: "Unsecured loan (85%, 13.5% over 4y plus fees)", seller: "Seller note (15%, no payments for 10y)" },
+  };
+  const DEFAULT_MULT = 4;      // highest asking price / profit after the manager, unless the buy-box sets its own
+  function termsOf(b) {
+    const loan = LOANS[b?.loanType] || LOANS.sba;
+    const minDscr = b?.minDscr ?? loan.dscr;
+    return { loan, ds: loan.ds, minDscr, goal: minDscr || 1.5, maxMult: b?.maxMultiple || DEFAULT_MULT, onListed: !!b?.multOnListed, cap: b?.maxPrice || Infinity };
+  }
+  // Highest price the client's rules allow. adj = profit after the manager, listed = profit as the seller lists it.
+  const priceLimit = (t, adj, listed, free) => Math.min(t.cap, t.minDscr ? adj / (t.minDscr * t.ds) : Infinity, (adj - free) / t.ds, (t.onListed ? listed : adj) * t.maxMult);
+  const dscrClass = (m, mid) => m.dscr == null ? "" : m.dscr >= m.terms.goal ? "good" : m.dscr >= 1.25 ? mid : "bad";
   const REMOTE = ["RELOCATABLE", "ONLINE", "REMOTE"];
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const FOOD_LEGAL = new RegExp("\\b(?:RESTAURANTS?|FOOD|CAFES?|BAKER(?:Y|IES)|DELIS?|PIZZAS?|PIZZERIAS?|GRILLS?|PUBS?|BAR\\s*&|EATER(?:Y|IES)|DINERS?|CATER(?:ER|ING)|COFFEE\\s+(?:SHOP|BAR)|LIQUOR|TAVERNS?|BISTROS?|BREWER(?:Y|IES)|CHEESE\\s?STEAKS?|STEAK\\s?HOUSES?|SANDWICH(?:ES)?|HOAGIES?|SUB\\s+SHOPS?|SUBWAY|(?:HAM|CHEESE)?BURGERS?|HAMBERGERS?|SUBS|FRIED\\s+CHICKEN|CHICKEN\\s+(?:WINGS?|FINGERS?|FRANCHISE|JOINT|SHOP|SANDWICH\\w*|RESTAURANT)|SEAFOOD|BREAKFAST|BRUNCH|DINING|DESSERTS?|COOKIES?|PASTR(?:Y|IES)|CREPES?|WAFFLES?|PANCAKES?|GYROS?|KEBABS?|KABOBS?|SHAWARMA|FALAFEL|TERIYAKI|HIBACHI|DIM\\s+SUM|EMPANADAS?|CUISINE|CANTINA|COFFEE(?!\\s+(?:ROUTES?|SERVICES?|VENDING|DISTRIBUT\\w*|EQUIPMENT|MACHINES?))|BASKIN[-\\s]ROBBINS|CRUMBL|DAIRY\\s+QUEEN|MC\\s?DONALD\\W?S|WENDY\\W?S|DENNY\\W?S|DUNKIN\\W?|QUIZNOS|JERSEY\\s+MIKE\\W?S|PAPA\\s+JOHN\\W?S|DOMINO\\W?S|LITTLE\\s+CAESARS?|POPEYES|WINGSTOP|KONA\\s+ICE|HOT\\s?DOGS?|WINGS|WING\\s+(?:SHOP|RESTAURANT|FRANCHISE)|TACOS?|TAQUERIAS?|BURRITOS?|SUSHI|RAMEN|NOODLES?|POKE|BBQ|BARBE[CQ]UE|DONUTS?|DOUGHNUTS?|BAGELS?|CREAMER(?:Y|IES)|ICE\\s+CREAM|GELATO|(?:FROZEN\\s+)?YOGURT|FROYO|BOBA|BUBBLE\\s+TEA|SMOOTHIES?|JUICE\\s+(?:BAR|SHOP|FRANCHISE)|PRETZELS?|CUPCAKES?|COFFEE\\s?HOUSES?|ESPRESSO|GASTROPUBS?|BREWPUBS?|TAPROOMS?|WINERY|WINERIES|(?:WINE|SPORTS?|COCKTAIL|DIVE)\\s+BARS?|FAST[-\\s]CASUAL|QSR|LAW\\s+FIRMS?|LAWYERS?|ATTORNEYS?|LAW\\s+PRACTICES?)\\b");
@@ -3146,7 +3172,7 @@ try {
     const ind = (b.industry || []).filter(Boolean).map(k => k.trim().toUpperCase());
     const ex = (b.exclude || []).filter(Boolean).map(k => k.trim().toUpperCase());
     return {
-      ...b,
+      ...b, terms: termsOf(b),
       stateSet: new Set(geo.states),
       placeRes: geo.pref.map(placeRe),
       indRes: (b.industry || []).filter(Boolean).map(k => [k, kwRe(k)]),
@@ -3209,7 +3235,7 @@ try {
     for (const f of flags) if (FLAG_LABEL[f]) notes.push(FLAG_LABEL[f]);
     // 4. Money
     const minE = c.minEbitda || 0, maxP = c.maxPrice || Infinity, free = c.freeCash || 0;
-    const maxMult = c.maxMultiple || Infinity;
+    const t = c.terms;
     const est = r.est || {};
     const price = r.price || est.price || 0;
     const rev = r.revenue || est.rev || 0;
@@ -3237,7 +3263,7 @@ try {
     }
     const def = profit - mgr;
     if (def < minE) return no("profit", mgr ? "Profit after the manager's salary is below the minimum" : "Profit is below the minimum");
-    const maxSupport = Math.min(maxP, def / (MIN_DSCR * DS_FACTOR), (def - free) / DS_FACTOR, isFinite(maxMult) ? def * maxMult : Infinity);
+    const maxSupport = priceLimit(t, def, profit, free);
     if (!price) {
       if (maxSupport <= 0) return no("debt", "Can't leave the target cash after debt at any price");
       const imp = impliedPriceRange(r, ebitda, cf, rev);
@@ -3247,22 +3273,23 @@ try {
       }
       return { decision: "Price not listed", cls: "tbd", kw, fit, locFit, notes, maxSupport, estRange: imp ? [imp.lo, imp.hi] : null, fromText };
     }
-    const ds = price * DS_FACTOR;
+    const ds = price * t.ds;
     if (price > maxP) return no("price", "Asking price above the maximum");
-    if (def / ds < MIN_DSCR) return no("debt", `Debt coverage ${(def / ds).toFixed(2)}x, needs ${MIN_DSCR.toFixed(1)}x`);
+    if (price > (t.onListed ? profit : def) * t.maxMult) return no("price", `Price is ${(price / (t.onListed ? profit : def)).toFixed(2)}x profit, highest is ${t.maxMult}x`);
+    if (def / ds < t.minDscr) return no("debt", `Debt coverage ${(def / ds).toFixed(2)}x, needs ${t.minDscr}x`);
     if (def - ds < free) return no("debt", "Too little cash left after debt");
-    if (isFinite(maxMult) && price / def > maxMult) return no("price", "Multiple above the maximum");
-    const req = Math.max(minE, LENDER_FLOOR * ds, ds + free, isFinite(maxMult) && maxMult > 0 ? price / maxMult : 0);
-    const sba = triSurvival(1 - (req + mgr) / profit);
-    if (sba < 40) return no("debt", "Fails the stress test");
+    // Stress test: how likely the deal still passes these rules if the seller's profit is overstated (0-35%, usually 10%).
+    // It ranks, it never hides: under 40 is "Tighter numbers".
+    const req = Math.max(Math.max(minE, t.minDscr * ds, ds + free, t.onListed ? 0 : price / t.maxMult) + mgr, t.onListed ? price / t.maxMult : 0);
+    const sba = triSurvival(1 - req / profit);
     // 5. Score = stress test x industry fit x location fit, then capped when the numbers can't be taken at face value.
     let cap = 100;
     if (fromText) cap = 84;                                   // read from ad text: never Fast-track
     if (price / profit < 1 || (rev && profit / rev >= 0.6)) { cap = 69; notes.push("Figures look too good, verify"); }
     if (flags.includes("cash_only")) cap = 60;                // the score assumes an SBA loan
     const conf = Math.min(sba * fit / 100 * locFit / 100, cap);
-    const decision = conf >= 85 ? "Fast-track" : conf >= 70 ? "Pursue" : "Conditional";
-    return { decision, cls: conf >= 85 ? "fast" : conf >= 70 ? "pursue" : "cond", kw, fit, locFit, notes, conf, sba, maxSupport: isFinite(maxSupport) ? maxSupport : price, dscr: def / ds, after: def - ds, fromText };
+    const decision = conf >= 85 ? "Fast-track" : conf >= 70 ? "Pursue" : sba >= 40 ? "Conditional" : "Tighter numbers";
+    return { decision, cls: conf >= 85 ? "fast" : conf >= 70 ? "pursue" : sba >= 40 ? "cond" : "tight", kw, fit, locFit, notes, conf, sba, maxSupport: isFinite(maxSupport) ? maxSupport : price, dscr: def / ds, after: def - ds, fromText };
   }
 
   const boxStore = {
@@ -3347,7 +3374,7 @@ try {
     } catch { return "deals"; }
   })();
   const DEC_MIX = [
-    ["Fast-track", "var(--pe)"], ["Pursue", "#4E8A6E"], ["Conditional", "var(--gold-bright)"],
+    ["Fast-track", "var(--pe)"], ["Pursue", "#4E8A6E"], ["Conditional", "var(--gold-bright)"], ["Tighter numbers", "var(--gold)"],
     ["Price not listed", "#B9C6BF"], ["Figures missing", "#DCE3DF"],
   ];
   function setView(v) {
@@ -3400,11 +3427,11 @@ try {
       const skips = [...(b.exclude || []), ...(b.skipFoodLegal !== false ? ["restaurants, food & law firms"] : []),
         ...(b.skipFranchise ? ["franchises"] : []), ...(b.skipCashOnly ? ["cash-only deals"] : []), ...(b.skipLicence ? ["licence needed"] : []),
         ...(b.bannedBrokers || []).map(n => `broker: ${n}`)];
-      const mgr = b.managerSalary ?? 100000, minE = b.minEbitda || 0, free = b.freeCash || 0;
+      const mgr = b.managerSalary ?? 100000, minE = b.minEbitda || 0, free = b.freeCash || 0, terms = termsOf(b);
       let rule = "";
       if (minE > 0) {
-        const sup = Math.min(b.maxPrice || Infinity, minE / (MIN_DSCR * DS_FACTOR), (minE - free) / DS_FACTOR, b.maxMultiple ? minE * b.maxMultiple : Infinity);
-        rule = sup > 0 ? `A business at the minimum ${moneyFull(minE)} adjusted profit supports an asking price up to about <strong>${moneyFull(Math.round(sup / 1000) * 1000)}</strong> under the SBA 80/10/10 test.`
+        const sup = priceLimit(terms, minE, minE + mgr, free);
+        rule = sup > 0 ? `A business at the minimum ${moneyFull(minE)} adjusted profit supports an asking price up to about <strong>${moneyFull(Math.round(sup / 1000) * 1000)}</strong>.`
           : `At the minimum profit, the cash-left-after-debt target can't be met. Raise minimum profit or lower the target.`;
       }
       const cc = typeof cloud !== "undefined" && cloudClient(b.name);
@@ -3428,7 +3455,9 @@ try {
           <dt>Max asking</dt><dd>${b.maxPrice ? moneyFull(b.maxPrice) : none("No cap")}</dd>
           <dt>Cash after debt</dt><dd>${free ? moneyFull(free) + " a year" : none("No target")}</dd>
           <dt>Manager salary</dt><dd>${moneyFull(mgr)} <span class="none">deducted from cash flow</span></dd>
-          <dt>Highest multiple</dt><dd>${b.maxMultiple ? b.maxMultiple + "×" : none("Any")}</dd>
+          <dt>Highest multiple</dt><dd>${terms.maxMult}× <span class="none">${terms.onListed ? "listed profit" : "profit after the manager"}</span></dd>
+          <dt>Loan</dt><dd>${esc(terms.loan.label)}</dd>
+          <dt>Debt coverage</dt><dd>${terms.minDscr ? "At least " + terms.minDscr + "×" : none("No minimum")}</dd>
           <dt>Missing figures</dt><dd>${b.allowTbd ? "Included" : none("Left out")}</dd>
         </dl>
         ${rule ? `<div class="bb-rule">${rule}</div>` : ""}
@@ -3585,7 +3614,7 @@ try {
     if (!filtered.length) {
       const ab = boxes.find(b => b.id === activeBox);
       if (ab && total && !(results.get(ab.id) || new Map()).size && !starOnly) {
-        $("out").innerHTML = `<div class="empty"><h2>No listings pass ${esc(ab.name)} yet</h2><p>The SBA screen deducts the manager salary (${money(ab.managerSalary ?? 100000) || "$0"}) from cash flow and requires 2.4× debt coverage (typically asking ≤ ~2.7× adjusted profit). Try adjusting criteria or allowing missing figures.</p><button type="button" class="primary" id="boxEdit2">Edit buy-box</button></div>`;
+        $("out").innerHTML = `<div class="empty"><h2>No listings pass ${esc(ab.name)} yet</h2><p>The screen takes the manager salary (${money(ab.managerSalary ?? 100000) || "$0"}) off cash flow, then allows up to ${termsOf(ab).maxMult}× profit${termsOf(ab).minDscr ? ` and needs ${termsOf(ab).minDscr}× debt coverage` : ""}. Try adjusting criteria or allowing missing figures.</p><button type="button" class="primary" id="boxEdit2">Edit buy-box</button></div>`;
         $("boxEdit2").addEventListener("click", () => openEditor(ab));
         $("moreBtn").hidden = true;
         return;
@@ -3672,7 +3701,7 @@ try {
     $("shownInfo").textContent = `Showing ${Math.min(shown, filtered.length).toLocaleString()} of ${filtered.length.toLocaleString()}`;
   }
 
-  /* ---------- Investment Committee (IC) One-Pager & Live 80/10/10 Model ---------- */
+  /* ---------- Investment Committee (IC) One-Pager & Live Loan Model ---------- */
   function getActiveMgrSalary(r) {
     if (r.ebitda) return 0;
     if (mgrOverride != null) return mgrOverride;
@@ -3687,17 +3716,16 @@ try {
     const isEbitda = !!r.ebitda;
     const mgr = isEbitda ? 0 : getActiveMgrSalary(r);
     const adj = profit - mgr;
-    const sba = offerPrice * 0.80;
-    const seller = offerPrice * 0.10;
-    const equity = offerPrice * 0.10;
-    const ds = offerPrice * DS_FACTOR;
+    const terms = termsOf(ab), { loan } = terms;
+    const sba = offerPrice * loan.bankPct;
+    const seller = offerPrice * loan.sellerPct;
+    const equity = Math.round(offerPrice - sba - seller);
+    const ds = offerPrice * terms.ds;
     const dscr = ds > 0 ? adj / ds : null;
     const after = adj - ds;
     const coc = equity > 0 ? (after / equity) * 100 : null;
-    const maxByDscr = adj > 0 ? adj / (MIN_DSCR * DS_FACTOR) : 0;
-    const maxByFree = (adj - freeGoal) > 0 ? (adj - freeGoal) / DS_FACTOR : 0;
-    const maxSupport = Math.max(0, Math.min(maxByDscr, freeGoal > 0 ? maxByFree : maxByDscr));
-    return { profit, isEbitda, mgr, adj, sba, seller, equity, ds, dscr, after, coc, maxSupport, freeGoal };
+    const maxSupport = Math.max(0, priceLimit(terms, adj, profit, freeGoal));
+    return { terms, profit, isEbitda, mgr, adj, sba, seller, equity, ds, dscr, after, coc, maxSupport, freeGoal };
   }
 
   /* Full listing texts: 32 small files per source, downloaded only when a deal is opened. */
@@ -3726,7 +3754,7 @@ try {
     const r = byPath.get(selectedKey);
     const isFocus = layoutMode === "focus";
     if (!r) {
-      pane.innerHTML = `<div class="ic-empty">Select any listing to inspect its 80/10/10 SBA capital stack, equity check, and Year-1 Cash-on-Cash ROI.</div>`;
+      pane.innerHTML = `<div class="ic-empty">Select any listing to model its loan payments, buyer cash and first-year return.</div>`;
       return;
     }
 
@@ -3758,12 +3786,12 @@ try {
       const bCls = bm.cls === "tbd" ? "" : bm.cls;
       bannerHtml = `<div class="ic-banner ${bCls}">
         <strong>${esc(ab.name)} — ${esc(bm.decision)}${bm.conf != null ? ` (score ${bm.conf.toFixed(0)})` : ""}</strong><br>
-        <span>${[bm.kw && `Matched “${esc(bm.kw)}”`, ...(bm.notes || []).map(esc), bm.maxSupport && isFinite(bm.maxSupport) && `Max SBA price ${money(bm.maxSupport)}`, bm.after != null && `${money(Math.max(0, bm.after))} free cash`].filter(Boolean).join(" | ")}</span>
+        <span>${[bm.kw && `Matched “${esc(bm.kw)}”`, ...(bm.notes || []).map(esc), bm.maxSupport && isFinite(bm.maxSupport) && `Highest price ${money(bm.maxSupport)}`, bm.after != null && `${money(Math.max(0, bm.after))} free cash`].filter(Boolean).join(" | ")}</span>
       </div>`;
     } else if (r.cfSuspect) {
       bannerHtml = `<div class="ic-banner warn"><strong>Data-Quality Flag (?):</strong> Seller entered cash flow (${money(r.cfRaw)}) looks impossible relative to revenue/asking price. Request P&amp;L &amp; tax returns before underwriting.</div>`;
     } else if (!r.cash_flow && !r.ebitda) {
-      bannerHtml = `<div class="ic-banner"><strong>Cash flow not listed on search card.</strong> Open the listing or request the CIM/P&amp;L to run SBA debt coverage.</div>`;
+      bannerHtml = `<div class="ic-banner"><strong>Cash flow not listed on search card.</strong> Open the listing or request the CIM/P&amp;L to check debt coverage.</div>`;
     }
 
     if (r.gone) {
@@ -3795,7 +3823,7 @@ try {
             `}
           </div>
           <div style="display:flex; gap:10px;">
-            ${m.maxSupport > 0 && Math.abs(offer - m.maxSupport) > 25000 ? `<button type="button" class="linkish" id="icSnapSba" title="Set offer to exact 2.4× DSCR SBA ceiling">Snap to SBA Max</button>` : ""}
+            ${m.maxSupport > 0 && Math.abs(offer - m.maxSupport) > 25000 ? `<button type="button" class="linkish" id="icSnapSba" title="Set the offer to the highest price this client's rules allow">Snap to max price</button>` : ""}
             ${r.price && offer !== r.price ? `<button type="button" class="linkish" id="icResetOffer">Reset</button>` : ""}
           </div>
         </div>
@@ -3804,11 +3832,11 @@ try {
 
       <div class="ic-box">
         <div class="ic-box-h" style="margin-bottom:8px;">
-          <span class="lbl">Capital Stack &amp; Cash Flow (80/10/10)</span>
+          <span class="lbl">Capital Stack &amp; Cash Flow (${m.terms.loan.stack})</span>
         </div>
         <div class="stack-rows" id="icStackRows">${renderStackHtml(m)}</div>
       </div>
-    ` : `<div class="ic-banner">SBA 80/10/10 underwriting requires reported cash flow or EBITDA.</div>`;
+    ` : `<div class="ic-banner">The loan model needs a reported cash flow or EBITDA.</div>`;
 
     const financialsBoxHtml = `
       <div class="ic-box" style="padding:10px 13px;">
@@ -3916,7 +3944,7 @@ try {
         </div>
         <div class="ic-tabs" role="tablist" aria-label="Tearsheet sections">
           <button type="button" role="tab" data-ic-tab="overview" aria-selected="${icTab === "overview"}">Overview</button>
-          <button type="button" role="tab" data-ic-tab="model" aria-selected="${icTab === "model"}">SBA Model</button>
+          <button type="button" role="tab" data-ic-tab="model" aria-selected="${icTab === "model"}">Loan Model</button>
           <button type="button" role="tab" data-ic-tab="notes" aria-selected="${icTab === "notes"}">Notes${hasNote ? " •" : ""}</button>
         </div>
         <div class="ic-body" id="icBodyScroll">${tabContent}</div>
@@ -3996,26 +4024,26 @@ try {
   }
 
   function renderKpi3Html(m) {
-    const dscrCls = m.dscr == null ? "" : m.dscr >= 2.4 ? "good" : m.dscr >= 1.5 ? "mid" : "bad";
+    const dscrCls = dscrClass(m, "mid");
     const cocCls = m.coc == null ? "" : m.coc >= 80 ? "good" : m.coc > 0 ? "mid" : "bad";
     return `
-      <div class="k"><div class="kl">10% Equity</div><div class="kv">${money(m.equity) || "—"}</div></div>
+      <div class="k"><div class="kl">Buyer cash</div><div class="kv">${money(m.equity) || "—"}</div></div>
       <div class="k"><div class="kl">Yr-1 CoC ROI</div><div class="kv ${cocCls}">${m.coc != null ? Math.round(m.coc) + "%" : "—"}</div></div>
-      <div class="k"><div class="kl">SBA DSCR</div><div class="kv ${dscrCls}">${m.dscr != null ? m.dscr.toFixed(2) + "×" : "—"}</div></div>
+      <div class="k"><div class="kl">DSCR</div><div class="kv ${dscrCls}">${m.dscr != null ? m.dscr.toFixed(2) + "×" : "—"}</div></div>
     `;
   }
 
   function renderStackHtml(m) {
     const afterCls = m.after >= m.freeGoal ? "color:var(--pe)" : m.after >= 0 ? "color:var(--gold)" : "color:var(--rust)";
     return `
-      <div class="srow"><span>SBA 7(a) Senior (80% @ 10.5%/10y)</span><strong>${moneyFull(m.sba)}</strong></div>
-      <div class="srow"><span>Seller Note (10% @ 8%/5y)</span><strong>${moneyFull(m.seller)}</strong></div>
-      <div class="srow"><span>Buyer Equity Injection (10%)</span><strong style="color:var(--pe)">${moneyFull(m.equity)}</strong></div>
+      <div class="srow"><span>${m.terms.loan.bank}</span><strong>${moneyFull(m.sba)}</strong></div>
+      <div class="srow"><span>${m.terms.loan.seller}</span><strong>${moneyFull(m.seller)}</strong></div>
+      <div class="srow"><span>Buyer cash</span><strong style="color:var(--pe)">${moneyFull(m.equity)}</strong></div>
       <div class="sdiv"></div>
       <div class="srow"><span>Adjusted Profit${m.isEbitda ? " (EBITDA)" : ` (less ${money(m.mgr) || "$0"} mgr)`}</span><strong>${moneyFull(m.adj)}/yr</strong></div>
       <div class="srow"><span>Est. Annual Debt Service</span><strong>−${moneyFull(m.ds)}/yr</strong></div>
       <div class="srow total"><span>Free Cash to Equity</span><strong style="${afterCls}">${moneyFull(m.after)}/yr</strong></div>
-      <div class="srow" style="margin-top:3px;"><span>Max SBA Supportable Price (2.4×)</span><strong>${m.maxSupport > 0 ? moneyFull(m.maxSupport) : "Below floor"}</strong></div>
+      <div class="srow" style="margin-top:3px;"><span>Highest price within the rules</span><strong>${m.maxSupport > 0 ? moneyFull(m.maxSupport) : "Below floor"}</strong></div>
     `;
   }
 
@@ -4512,11 +4540,18 @@ try {
       cloud.allInq = inqs.map(normalizeInq);
       cloud.byId = new Map(cloud.allInq.map(r => [r.id, r]));
       rebuildCloudInqMap();
-      let added = 0;
+      // The cloud copy of a client's buy-box wins, so every browser screens with the same numbers.
+      // The copy it replaces is kept in dealscreen-buyboxes-prev.
+      let added = 0, refreshed = 0;
+      const before = JSON.stringify(boxes), bare = b => JSON.stringify(Object.entries({ ...b, id: "" }).sort(([a], [z]) => a < z ? -1 : 1));
       for (const c of cloud.clients.values()) {
-        if (c.buybox && !boxes.some(b => b.name.toLowerCase() === c.name.toLowerCase())) { boxes.push({ ...fromDesktop(c.buybox), name: c.name }); added++; }
+        if (!c.buybox) continue;
+        const i = boxes.findIndex(b => b.name.toLowerCase() === c.name.toLowerCase()), fresh = { ...fromDesktop(c.buybox), name: c.name };
+        if (i < 0) { boxes.push(fresh); added++; }
+        else if (bare(boxes[i]) !== bare(fresh)) { boxes[i] = { ...fresh, id: boxes[i].id }; refreshed++; }
       }
-      if (added) { boxStore.set(boxes); runBoxes(); }
+      if (refreshed) { try { localStorage.setItem("dealscreen-buyboxes-prev", before); } catch {} }
+      if (added || refreshed) { boxStore.set(boxes); runBoxes(); }
       cloud.ready = true; cloud.loading = false;
       const moved = await migrateLocal();
       rebuildDecisions();
@@ -4532,7 +4567,7 @@ try {
       if (typeof syncClientPortal === "function") syncClientPortal();
       brokCloudLoad();
       const n = cloud.allInq.length;
-      alertMsg(`Synced ${n.toLocaleString()} inquiries${added ? `, added ${added} buy-box${added === 1 ? "" : "es"}` : ""}${moved ? `, uploaded ${moved} decision${moved === 1 ? "" : "s"} from this browser` : ""}.`);
+      alertMsg(`Synced ${n.toLocaleString()} inquiries${added ? `, added ${added} buy-box${added === 1 ? "" : "es"}` : ""}${refreshed ? `, updated ${refreshed} buy-box${refreshed === 1 ? "" : "es"} from the cloud` : ""}${moved ? `, uploaded ${moved} decision${moved === 1 ? "" : "s"} from this browser` : ""}.`);
     } catch (e) {
       cloud.ready = false; cloud.loading = false; rebuildDecisions(); renderCloudBtn(); updatePipeTabCount();
       if (typeof updatePresTabCount === "function") updatePresTabCount();
@@ -4627,6 +4662,10 @@ try {
     $("bxFree").value = fmtAmt(v.freeCash);
     $("bxMgr").value = fmtAmt(v.managerSalary ?? 100000);
     $("bxMult").value = v.maxMultiple || "";
+    $("bxLoan").innerHTML = Object.entries(LOANS).map(([k, l]) => `<option value="${k}">${esc(l.label)}</option>`).join("");
+    $("bxLoan").value = LOANS[v.loanType] ? v.loanType : "sba";
+    $("bxDscr").value = v.minDscr ?? "";
+    $("bxListed").checked = !!v.multOnListed;
     $("bxTbd").checked = !!v.allowTbd;
     $("bxFood").checked = v.skipFoodLegal !== false;
     $("bxFran").checked = !!v.skipFranchise; $("bxCash").checked = !!v.skipCashOnly; $("bxLic").checked = !!v.skipLicence;
@@ -4646,6 +4685,8 @@ try {
     if (!name) throw new Error("Give the buy-box a name");
     const mult = $("bxMult").value.trim();
     if (mult && !(+mult > 0)) throw new Error("Highest multiple: type a number like 4");
+    const cover = $("bxDscr").value.trim();
+    if (cover && !(+cover >= 0)) throw new Error("Lowest debt coverage: type a number like 1.5");
     return {
       id: editing ? editing.id : "bx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name, states,
@@ -4654,7 +4695,8 @@ try {
       maxPrice: amt("bxMaxP", "Maximum asking price"),
       freeCash: amt("bxFree", "Cash left after debt") || 0,
       managerSalary: amt("bxMgr", "Manager salary") ?? 0,
-      maxMultiple: mult ? +mult : null,
+      maxMultiple: mult ? +mult : null, multOnListed: $("bxListed").checked,
+      loanType: $("bxLoan").value, minDscr: cover ? +cover : null,
       allowTbd: $("bxTbd").checked, skipFoodLegal: $("bxFood").checked,
       skipFranchise: $("bxFran").checked, skipCashOnly: $("bxCash").checked, skipLicence: $("bxLic").checked,
       bannedBrokers: list($("bxBan").value),
@@ -4673,7 +4715,8 @@ try {
       max_price: b.maxPrice ?? null,
       target_free_cash: b.freeCash || 0,
       manager_salary: b.managerSalary ?? 100000,
-      max_multiple: b.maxMultiple ?? null,
+      max_multiple: b.maxMultiple ?? null, max_multiple_on_listed: !!b.multOnListed,
+      loan_type: b.loanType || "sba", min_dscr: b.minDscr ?? null,
       allow_tbd_financials: !!b.allowTbd,
       skip_food_legal: b.skipFoodLegal !== false,
       skip_franchise: !!b.skipFranchise, skip_cash_only: !!b.skipCashOnly, skip_licence: !!b.skipLicence,
@@ -5170,7 +5213,9 @@ try {
       places, industry: c.industry_keywords || [], exclude: c.exclude_keywords || [],
       minEbitda: +c.min_ebitda || 0, maxPrice: +c.max_price || null, freeCash: +c.target_free_cash || 0,
       managerSalary: c.manager_salary == null ? 100000 : +c.manager_salary,
-      maxMultiple: +c.max_multiple || null, allowTbd: !!c.allow_tbd_financials, skipFoodLegal: c.skip_food_legal !== false,
+      maxMultiple: +c.max_multiple || null, multOnListed: !!c.max_multiple_on_listed,
+      loanType: LOANS[c.loan_type] ? c.loan_type : "sba", minDscr: c.min_dscr == null || c.min_dscr === "" ? null : +c.min_dscr,
+      allowTbd: !!c.allow_tbd_financials, skipFoodLegal: c.skip_food_legal !== false,
       skipFranchise: !!c.skip_franchise, skipCashOnly: !!c.skip_cash_only, skipLicence: !!c.skip_licence, bannedBrokers: c.banned_brokers || [],
     };
   }
@@ -5825,14 +5870,13 @@ try {
     const mgr = isEbitda ? 0 : mgrDefault;
     const adj = profit > 0 ? Math.max(0, profit - mgr) : 0;
     const mult = (price > 0 && profit > 0) ? price / profit : null;
-    const ds = price > 0 ? price * DS_FACTOR : 0;
+    const terms = termsOf(box);
+    const ds = price > 0 ? price * terms.ds : 0;
     const dscr = (ds > 0 && adj > 0) ? adj / ds : null;
     const after = (ds > 0 && adj > 0) ? adj - ds : null;
-    const maxByDscr = adj > 0 ? adj / (MIN_DSCR * DS_FACTOR) : 0;
-    const maxByFree = (adj - freeGoal) > 0 ? (adj - freeGoal) / DS_FACTOR : 0;
-    const maxOffer = adj > 0 ? Math.max(0, Math.min(maxByDscr, freeGoal > 0 ? maxByFree : maxByDscr)) : 0;
+    const maxOffer = adj > 0 ? Math.max(0, priceLimit(terms, adj, profit, freeGoal)) : 0;
     const marginPct = (revenue > 0 && profit > 0) ? (profit / revenue) * 100 : null;
-    return { price, revenue, sde, ebitda, profit, isEbitda, mgr, adj, mult, ds, dscr, after, maxOffer, marginPct };
+    return { terms, price, revenue, sde, ebitda, profit, isEbitda, mgr, adj, mult, ds, dscr, after, maxOffer, marginPct };
   }
 
   function fmtSignedDollars(n) {
@@ -6000,7 +6044,7 @@ try {
       const cfLabel = m.isEbitda ? "EBITDA" : "SDE";
       const multStr = m.mult != null ? m.mult.toFixed(2) + "×" : "TBD";
       const dscrStr = m.dscr != null ? m.dscr.toFixed(2) + "×" : "TBD";
-      const dscrCls = m.dscr == null ? "" : (m.dscr >= MIN_DSCR ? "good" : m.dscr >= LENDER_FLOOR ? "warn" : "bad");
+      const dscrCls = dscrClass(m, "warn");
       const offerCls = (m.maxOffer > 0 && m.price > 0) ? (m.maxOffer >= m.price ? "good" : "warn") : "";
       const fcfCls = m.after == null ? "" : (m.after >= 0 ? "good" : "bad");
 
@@ -6265,7 +6309,7 @@ try {
 
     const multStr = m.mult != null ? m.mult.toFixed(2) + "×" : "TBD";
     const dscrStr = m.dscr != null ? m.dscr.toFixed(2) + "×" : "TBD";
-    const dscrCls = m.dscr == null ? "" : (m.dscr >= MIN_DSCR ? "good" : "warn");
+    const dscrCls = m.dscr == null ? "" : (m.dscr >= m.terms.goal ? "good" : "warn");
     const offerCls = (m.maxOffer > 0 && m.price > 0) ? (m.maxOffer >= m.price ? "good" : "warn") : "";
     const fcfCls = m.after == null ? "" : (m.after >= 0 ? "good" : "bad");
     const highlights = presParseBullets(p.highlights);
@@ -6361,9 +6405,9 @@ try {
             <span class="pslide-fin-sub">on ${m.isEbitda ? "EBITDA" : "SDE"}</span>
           </div>
           <div class="pslide-fin-cell sba">
-            <span class="pslide-fin-lbl">SBA DSCR at ask</span>
+            <span class="pslide-fin-lbl">DSCR at ask</span>
             <span class="pslide-fin-val ${dscrCls}">${dscrStr}</span>
-            <span class="pslide-fin-sub">Target min ${MIN_DSCR.toFixed(2)}×</span>
+            <span class="pslide-fin-sub">Target min ${m.terms.goal.toFixed(2)}×</span>
           </div>
           <div class="pslide-fin-cell sba">
             <span class="pslide-fin-lbl">Max supportable offer</span>
@@ -6909,12 +6953,12 @@ try {
     const offer = customOffer ?? cdOfferMap.get(d.id) ?? (base.price > 0 ? base.price : (base.maxOffer > 0 ? Math.round(base.maxOffer / 25000) * 25000 : 1000000));
     const mgr = base.isEbitda ? 0 : (cdMgrMap.has(d.id) ? cdMgrMap.get(d.id) : (box?.managerSalary ?? 100000));
     const adj = base.profit > 0 ? base.profit - mgr : null;
-    const sba = offer * 0.80, seller = offer * 0.10, equity = offer * 0.10;
-    const ds = offer * DS_FACTOR;
+    const { terms } = base, sba = offer * terms.loan.bankPct, seller = offer * terms.loan.sellerPct, equity = Math.round(offer - sba - seller);
+    const ds = offer * terms.ds;
     const dscr = (adj != null && ds > 0) ? adj / ds : null;
     const after = adj != null ? adj - ds : null;
     const coc = (after != null && equity > 0) ? (after / equity) * 100 : null;
-    const maxSba = (adj != null && adj > 0) ? adj / (MIN_DSCR * DS_FACTOR) : 0;
+    const maxSba = (adj != null && adj > 0) ? Math.max(0, priceLimit(terms, adj, base.profit, freeGoal)) : 0;
     return { ...base, offer, mgr, adj, sba, seller, equity, ds, dscr, after, coc, maxSba, freeGoal };
   }
 
@@ -6996,12 +7040,12 @@ try {
   function cdSbaModelHtml(d) {
     const m = cdCalcSba(d);
     if (!m.profit || m.profit <= 0) {
-      return `<div class="ic-banner">SBA 80/10/10 underwriting requires reported cash flow or EBITDA on this deal.</div>`;
+      return `<div class="ic-banner">The loan model needs a reported cash flow or EBITDA on this deal.</div>`;
     }
     const baseP = m.price > 0 ? m.price : m.offer;
     const min = Math.max(50000, Math.round(Math.min(baseP, m.maxSba || baseP) * 0.5 / 25000) * 25000);
     const max = Math.max(min + 50000, Math.round(Math.max(baseP, m.maxSba || baseP) * 1.15 / 25000) * 25000);
-    const dscrCls = m.dscr == null ? "" : m.dscr >= MIN_DSCR ? "good" : m.dscr >= LENDER_FLOOR ? "mid" : "bad";
+    const dscrCls = dscrClass(m, "mid");
     const cocCls = m.coc == null ? "" : m.coc >= 80 ? "good" : m.coc > 0 ? "mid" : "bad";
     const diffPct = m.price > 0 ? Math.round((m.offer / m.price - 1) * 100) : 0;
     return `
@@ -7023,27 +7067,27 @@ try {
               </select>`}
           </div>
           <div style="display:flex;gap:10px">
-            ${m.maxSba > 0 ? `<button type="button" class="linkish" data-cd-snap="${d.id}">Snap to SBA Max</button>` : ""}
+            ${m.maxSba > 0 ? `<button type="button" class="linkish" data-cd-snap="${d.id}">Snap to max price</button>` : ""}
             ${m.price > 0 && m.offer !== m.price ? `<button type="button" class="linkish" data-cd-reset="${d.id}">Reset</button>` : ""}
           </div>
         </div>
         <div class="kpi3" id="cdKpi3_${d.id}">
-          <div class="k"><div class="kl">10% Equity</div><div class="kv">${money(m.equity) || "—"}</div></div>
+          <div class="k"><div class="kl">Buyer cash</div><div class="kv">${money(m.equity) || "—"}</div></div>
           <div class="k"><div class="kl">Yr-1 CoC ROI</div><div class="kv ${cocCls}">${m.coc != null ? Math.round(m.coc) + "%" : "—"}</div></div>
-          <div class="k"><div class="kl">SBA DSCR</div><div class="kv ${dscrCls}">${m.dscr != null ? m.dscr.toFixed(2) + "×" : "—"}</div></div>
+          <div class="k"><div class="kl">DSCR</div><div class="kv ${dscrCls}">${m.dscr != null ? m.dscr.toFixed(2) + "×" : "—"}</div></div>
         </div>
       </div>
       <div class="ic-box">
-        <div class="ic-box-h" style="margin-bottom:6px"><span class="lbl">Capital Stack &amp; Cash Flow (80/10/10)</span></div>
+        <div class="ic-box-h" style="margin-bottom:6px"><span class="lbl">Capital Stack &amp; Cash Flow (${m.terms.loan.stack})</span></div>
         <div class="stack-rows" id="cdStack_${d.id}">
-          <div class="srow"><span>SBA 7(a) Senior (80% @ 10.5%/10y)</span><strong>${moneyFull(m.sba)}</strong></div>
-          <div class="srow"><span>Seller Note (10% @ 8%/5y)</span><strong>${moneyFull(m.seller)}</strong></div>
-          <div class="srow"><span>Buyer Equity (10%)</span><strong style="color:var(--pe)">${moneyFull(m.equity)}</strong></div>
+          <div class="srow"><span>${m.terms.loan.bank}</span><strong>${moneyFull(m.sba)}</strong></div>
+          <div class="srow"><span>${m.terms.loan.seller}</span><strong>${moneyFull(m.seller)}</strong></div>
+          <div class="srow"><span>Buyer cash</span><strong style="color:var(--pe)">${moneyFull(m.equity)}</strong></div>
           <div class="sdiv"></div>
           <div class="srow"><span>Adjusted Profit${m.isEbitda ? " (EBITDA)" : ` (less ${money(m.mgr) || "$0"} mgr)`}</span><strong>${moneyFull(m.adj)}/yr</strong></div>
           <div class="srow"><span>Est. Annual Debt Service</span><strong>−${moneyFull(m.ds)}/yr</strong></div>
           <div class="srow total"><span>Free Cash After Debt</span><strong style="color:${m.after >= m.freeGoal ? "var(--pe)" : m.after >= 0 ? "var(--gold)" : "var(--rust)"}">${moneyFull(m.after)}/yr</strong></div>
-          <div class="srow"><span>Max SBA Supportable Price (2.4×)</span><strong>${m.maxSba > 0 ? moneyFull(m.maxSba) : "Below floor"}</strong></div>
+          <div class="srow"><span>Highest price within the rules</span><strong>${m.maxSba > 0 ? moneyFull(m.maxSba) : "Below floor"}</strong></div>
         </div>
       </div>`;
   }
@@ -7056,7 +7100,7 @@ try {
     const risks = presParseBullets(p.risks);
     const cimHref = safeHref(p.cim_url);
     const listHref = safeHref(openableLink(d));
-    const dscrCls = m.dscr == null ? "" : m.dscr >= MIN_DSCR ? "good" : m.dscr >= LENDER_FLOOR ? "mid" : "bad";
+    const dscrCls = dscrClass(m, "mid");
     const cocCls = m.coc == null ? "" : m.coc >= 80 ? "good" : m.coc > 0 ? "mid" : "bad";
 
     let bodyHtml = "";
@@ -7081,11 +7125,11 @@ try {
         </div>`;
     } else {
       bodyHtml = `
-        ${descObj.text ? `<p class="ic-teaser">${esc(descObj.text)}</p>` : `<p class="ic-teaser" style="color:var(--muted)">Review the financials and CIM folder, or switch to SBA Offer Model to test pricing scenarios.</p>`}
+        ${descObj.text ? `<p class="ic-teaser">${esc(descObj.text)}</p>` : `<p class="ic-teaser" style="color:var(--muted)">Review the financials and CIM folder, or switch to Offer Model to test pricing scenarios.</p>`}
         ${m.profit > 0 ? `<div class="kpi3">
-          <div class="k"><div class="kl">10% Equity</div><div class="kv">${money(m.equity) || "—"}</div></div>
+          <div class="k"><div class="kl">Buyer cash</div><div class="kv">${money(m.equity) || "—"}</div></div>
           <div class="k"><div class="kl">Yr-1 CoC ROI</div><div class="kv ${cocCls}">${m.coc != null ? Math.round(m.coc) + "%" : "—"}</div></div>
-          <div class="k"><div class="kl">SBA DSCR</div><div class="kv ${dscrCls}">${m.dscr != null ? m.dscr.toFixed(2) + "×" : "—"}</div></div>
+          <div class="k"><div class="kl">DSCR</div><div class="kv ${dscrCls}">${m.dscr != null ? m.dscr.toFixed(2) + "×" : "—"}</div></div>
         </div>` : ""}
         <div class="ic-box" style="padding:10px 13px">
           <div class="stack-rows">
@@ -7126,7 +7170,7 @@ try {
       </div>
       <div class="cd-ictabs" role="tablist">
         <button type="button" role="tab" data-cd-ictab="overview" aria-selected="${cdIcTab === "overview"}">Overview</button>
-        <button type="button" role="tab" data-cd-ictab="model" aria-selected="${cdIcTab === "model"}">SBA Offer Model</button>
+        <button type="button" role="tab" data-cd-ictab="model" aria-selected="${cdIcTab === "model"}">Offer Model</button>
         <button type="button" role="tab" data-cd-ictab="notes" aria-selected="${cdIcTab === "notes"}">Notes${d.notes && d.notes.trim() ? " •" : ""}</button>
       </div>
       <div class="cd-body">${bodyHtml}</div>
@@ -7156,14 +7200,14 @@ try {
       <div class="cd-head">
         <div>
           <h1>My Buy Box</h1>
-          <p>Active acquisition criteria used to screen opportunities and underwrite SBA debt coverage on your mandate.</p>
+          <p>Active acquisition criteria used to screen opportunities and check debt coverage on your mandate.</p>
         </div>
       </div>
       <section class="cd-card cd-bb-card">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
           <div>
             <h2 style="font:600 24px/1.15 var(--serif);margin:0">${esc(b.name)}</h2>
-            <div style="font-size:13px;color:var(--muted);margin-top:3px">Buy-Side Acquisition Mandate · 80/10/10 SBA Underwriting</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:3px">Buy-Side Acquisition Mandate · ${esc(termsOf(b).loan.label)}</div>
           </div>
           <span class="cd-pill is-yes">Active Mandate</span>
         </div>
@@ -7203,7 +7247,7 @@ try {
     if (!cloud.ready) {
       host.innerHTML = `<div class="cd-gate">
         <h1>${cloud.loading ? "Syncing your Deal Desk…" : "Sign in to open Client Desk"}</h1>
-        <p>${cloud.loading ? "Loading your curated deals, SBA models, and presentation briefs." : "Sign in with your account to review curated opportunities, test target offers on the 80/10/10 SBA model, and record Interested, Maybe, or Axe votes."}</p>
+        <p>${cloud.loading ? "Loading your curated deals, offer models, and presentation briefs." : "Sign in with your account to review curated opportunities, test target offers on the offer model, and record Interested, Maybe, or Axe votes."}</p>
         <div class="cd-gate-acts">
           <button type="button" class="primary" id="cdGateSignIn"${cloud.loading ? " disabled" : ""}>${cloud.loading ? "Syncing…" : "Sign in"}</button>
           <button type="button" data-wmode-set="source">Open Source Mode</button>
@@ -7239,7 +7283,7 @@ try {
       <div class="cd-head">
         <div>
           <h1>${esc(clientName ? `${clientName} Desk` : "Client Deal Desk")}</h1>
-          <p>Review curated opportunities side by side, test target offers on the 80/10/10 SBA model, and record your vote.</p>
+          <p>Review curated opportunities side by side, test target offers on the offer model, and record your vote.</p>
         </div>
         <div class="cd-head-acts">
           <button type="button" class="primary" id="cdSlideBtn"${bks.review.length ? "" : " disabled"}>Slide Mode</button>
@@ -7281,7 +7325,7 @@ try {
           </div>
         </section>
         <aside class="cd-card cd-ic" id="cdTearsheet" aria-label="Selected deal tearsheet">
-          ${sel ? renderCdTearsheet(sel, selIdx, rowsList.length, false) : `<div style="padding:52px 20px;text-align:center;color:var(--muted)">Select a deal to review its overview, 80/10/10 SBA offer model, and notes.</div>`}
+          ${sel ? renderCdTearsheet(sel, selIdx, rowsList.length, false) : `<div style="padding:52px 20px;text-align:center;color:var(--muted)">Select a deal to review its overview, offer model, and notes.</div>`}
         </aside>
       </div>`;
 
@@ -7413,24 +7457,24 @@ try {
         const diffPct = m.price > 0 ? Math.round((m.offer / m.price - 1) * 100) : 0;
         if ($(`cdOfferVal_${id}`)) $(`cdOfferVal_${id}`).textContent = moneyFull(val);
         if ($(`cdOfferDiff_${id}`)) $(`cdOfferDiff_${id}`).textContent = m.price > 0 ? (val === m.price ? "(Asking)" : `(${diffPct > 0 ? "+" : ""}${diffPct}%)`) : "(Modeled)";
-        const dscrCls = m.dscr == null ? "" : m.dscr >= MIN_DSCR ? "good" : m.dscr >= LENDER_FLOOR ? "mid" : "bad";
+        const dscrCls = dscrClass(m, "mid");
         const cocCls = m.coc == null ? "" : m.coc >= 80 ? "good" : m.coc > 0 ? "mid" : "bad";
         if ($(`cdKpi3_${id}`)) {
           $(`cdKpi3_${id}`).innerHTML = `
-            <div class="k"><div class="kl">10% Equity</div><div class="kv">${money(m.equity) || "—"}</div></div>
+            <div class="k"><div class="kl">Buyer cash</div><div class="kv">${money(m.equity) || "—"}</div></div>
             <div class="k"><div class="kl">Yr-1 CoC ROI</div><div class="kv ${cocCls}">${m.coc != null ? Math.round(m.coc) + "%" : "—"}</div></div>
-            <div class="k"><div class="kl">SBA DSCR</div><div class="kv ${dscrCls}">${m.dscr != null ? m.dscr.toFixed(2) + "×" : "—"}</div></div>`;
+            <div class="k"><div class="kl">DSCR</div><div class="kv ${dscrCls}">${m.dscr != null ? m.dscr.toFixed(2) + "×" : "—"}</div></div>`;
         }
         if ($(`cdStack_${id}`)) {
           $(`cdStack_${id}`).innerHTML = `
-            <div class="srow"><span>SBA 7(a) Senior (80% @ 10.5%/10y)</span><strong>${moneyFull(m.sba)}</strong></div>
-            <div class="srow"><span>Seller Note (10% @ 8%/5y)</span><strong>${moneyFull(m.seller)}</strong></div>
-            <div class="srow"><span>Buyer Equity (10%)</span><strong style="color:var(--pe)">${moneyFull(m.equity)}</strong></div>
+            <div class="srow"><span>${m.terms.loan.bank}</span><strong>${moneyFull(m.sba)}</strong></div>
+            <div class="srow"><span>${m.terms.loan.seller}</span><strong>${moneyFull(m.seller)}</strong></div>
+            <div class="srow"><span>Buyer cash</span><strong style="color:var(--pe)">${moneyFull(m.equity)}</strong></div>
             <div class="sdiv"></div>
             <div class="srow"><span>Adjusted Profit${m.isEbitda ? " (EBITDA)" : ` (less ${money(m.mgr) || "$0"} mgr)`}</span><strong>${moneyFull(m.adj)}/yr</strong></div>
             <div class="srow"><span>Est. Annual Debt Service</span><strong>−${moneyFull(m.ds)}/yr</strong></div>
             <div class="srow total"><span>Free Cash After Debt</span><strong style="color:${m.after >= m.freeGoal ? "var(--pe)" : m.after >= 0 ? "var(--gold)" : "var(--rust)"}">${moneyFull(m.after)}/yr</strong></div>
-            <div class="srow"><span>Max SBA Supportable Price (2.4×)</span><strong>${m.maxSba > 0 ? moneyFull(m.maxSba) : "Below floor"}</strong></div>`;
+            <div class="srow"><span>Highest price within the rules</span><strong>${m.maxSba > 0 ? moneyFull(m.maxSba) : "Below floor"}</strong></div>`;
         }
       }
     }
@@ -7610,7 +7654,7 @@ try {
   }
 
   window.DealSourcingAPI = {
-    version: "1.4.2",
+    version: "1.5.0",
 
     /** Wait until listings (and cloud session, if signed in) finish loading. */
     async ready(timeoutMs = 15000) {
@@ -7644,7 +7688,7 @@ try {
     },
 
     /**
-     * Return SBA-scored, un-inquired deals from the 5 loaded sources for a client buy-box.
+     * Return scored, un-inquired deals from the 5 loaded sources for a client buy-box.
      * Automatically inherits the active Chrome profile's Supabase account and Profile Lock.
      */
     getQueue({
