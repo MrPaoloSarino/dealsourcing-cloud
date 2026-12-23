@@ -11,7 +11,7 @@ on:
         type: choice
         options: [bizben, fcbb, baton]
   push:
-    branches: [main]
+    branches: [quick-checks-test]
     paths: ["bfs/watch_lists.py", ".github/workflows/list_watch.yml"]
 
 permissions:
