@@ -13,7 +13,8 @@ git config user.email "dealsourcing-bot@users.noreply.github.com"
 git add docs/data/*.json
 [ -d docs/data/text ] && git add docs/data/text
 if git diff --cached --quiet; then echo "No data changes"; exit 0; fi
-git commit -q -m "$msg"
+# [skip render]: the page reads its data from GitHub, so Render needn't rebuild (500 free build minutes a month).
+git commit -q -m "[skip render] $msg"
 for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i * 5)); done
 echo "::error::Push failed after 4 tries; the deal screen was not updated" >&2
 exit 1

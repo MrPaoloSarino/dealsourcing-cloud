@@ -8,7 +8,8 @@ git config user.name "dealsourcing-bot"
 git config user.email "dealsourcing-bot@users.noreply.github.com"
 git add "$file" 2>/dev/null
 if git diff --cached --quiet; then echo "Nothing new to save"; exit 0; fi
-git commit -q -m "Just in: new ${2:-BusinessesForSale} listings"
+# [skip render]: see save_data.sh
+git commit -q -m "[skip render] Just in: new ${2:-BusinessesForSale} listings"
 for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i * 5)); done
 echo "::error::Push failed after 4 tries; the new listings were not saved" >&2
 exit 1
