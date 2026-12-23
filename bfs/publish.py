@@ -239,11 +239,12 @@ def main() -> int:
                 details[path] = entry
                 new_text = True
 
-    # What the 15-minute watcher (watch_new.py) already found: keep its time, and the listing page it read.
-    early: dict[str, str] = {}
+    # What the 15-minute checks (watch_new.py, watch_lists.py) already found: keep their time, and for
+    # BusinessesForSale the listing page they read.
+    just_file = "just_in.json" if is_bfs else f"just_in_{src_key}.json"
+    watcher = just_in.load(os.path.join(os.path.dirname(data_path), just_file))
+    early: dict[str, str] = watcher["found"]
     if is_bfs:
-        watcher = just_in.load(os.path.join(os.path.dirname(data_path), "just_in.json"))
-        early = watcher["found"]
         here = set(existing) | {row["url"].replace(prefix, "") for row in scraped}
         for path, d in watcher["details"].items():
             if path in here and path not in details:

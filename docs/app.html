@@ -2903,13 +2903,15 @@ try {
     return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 30 ? d + "d ago" : new Date(iso + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
   };
 
+  const shortDay = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
   // "12 min ago" for listings whose exact time is known (the last 3 days), else the day.
   const seenAgo = r => {
+    if (r.early) return `Before ${shortDay(r.first_seen)}`;
     const mins = r.found ? (Date.now() - new Date(r.found)) / 6e4 : NaN;
     if (!(mins < 1440)) return ago(r.first_seen);
     return mins < 1.5 ? "Just now" : mins < 60 ? `${Math.round(mins)} min ago` : `${Math.round(mins / 60)}h ago`;
   };
-  const seenTip = r => r.found ? `First seen ${new Date(r.found).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "";
+  const seenTip = r => r.early ? `Listed before we started tracking ${SRC[r.src].label} on ${shortDay(r.first_seen)}, so it could be months old` : r.found ? `First seen ${new Date(r.found).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "";
 
   /* ---------- localStorage stores (filters, buy-boxes, personal triage) ---------- */
   const store = {
@@ -3272,11 +3274,10 @@ try {
   let boxes = boxStore.get(), activeBox = boxStore.getActive(), results = new Map();
   let byPath = new Map();
 
-  // A client's deals open ranked, best match first. A sort the user picked (price, cash flow…) is kept.
+  // A client's deals open newest first (see apply()). A sort the user picked (best match, price…) is kept.
   function sortForBox() {
     const el = $("sort");
-    if (activeBox && el.value === "first_seen:desc") el.value = "score:desc";
-    else if (!activeBox && el.value === "score:desc") el.value = "first_seen:desc";
+    if (!activeBox && el.value === "score:desc") el.value = "first_seen:desc";
   }
 
   function runBoxes() {
@@ -3476,7 +3477,7 @@ try {
       if (f.hascf && !cfVal) return false;
       if (mmax != null && !(r.mult != null && r.mult <= mmax)) return false;
       if (f.since === "new" && !r.isNew) return false;
-      if (sinceDays != null && (sinceDays === 1 && r.found ? Date.now() - new Date(r.found) > 864e5 : daysAgo(r.first_seen) > sinceDays)) return false;
+      if (sinceDays != null && (r.early || (sinceDays === 1 && r.found ? Date.now() - new Date(r.found) > 864e5 : daysAgo(r.first_seen) > sinceDays))) return false;
       return true;
     });
 
@@ -3487,14 +3488,17 @@ try {
       const x = a[key], y = b[key];
       const xe = x == null || x === "", ye = y == null || y === "";
       if (xe || ye) return xe === ye ? a.ord - b.ord : xe ? 1 : -1;
+      if (key === "first_seen" && a.early !== b.early) return (a.early ? -1 : 1) * sign;   // listed before we tracked the site: older than anything new
       const c = typeof x === "string" ? x.localeCompare(y) : x - y;
       if (!c && key === "first_seen" && a.found !== b.found) return (a.found > b.found ? 1 : -1) * sign;   // same day: by the minute
       return c * sign || a.ord - b.ord;
     };
     sortState = { key, dir };
     renderChips(f);
-    if (key === "score") {   // best match first needs an open client; "All listings" falls back to newest
-      const of = r => { const m = boxRes && boxRes.get(r.key); return m ? (m.conf ?? -1) * 1000 + m.fit : 0; };
+    const of = r => { const m = boxRes && boxRes.get(r.key); return m ? (m.conf ?? -1) * 1000 + m.fit : 0; };
+    if (boxRes && key === "first_seen" && dir === "desc") {   // a client's deals: new ones by time, then the older ones by score
+      filtered.sort((a, b) => a.early && b.early ? of(b) - of(a) || by(a, b) : by(a, b));
+    } else if (key === "score") {   // best match first needs an open client; "All listings" falls back to newest
       filtered.sort((a, b) => of(b) - of(a) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")) || (b.found || "").localeCompare(a.found || "") || a.ord - b.ord);
     } else filtered.sort(by);
     if (brokOn()) filtered.sort((a, b) => brokRank(a.src) - brokRank(b.src));   // High-priority sites first; stable sort keeps the chosen order inside each group
@@ -3702,7 +3706,8 @@ try {
   const textFiles = new Map();
   function listingPage(r) {
     if (!TEXT_SOURCES.includes(r.src)) return Promise.resolve(null);
-    if (r.src === "bfs" && justIn?.details?.[r.path]) return Promise.resolve(justIn.details[r.path]);
+    const early = justIn[r.src]?.details?.[r.path];
+    if (early) return Promise.resolve(early);
     const f = `text/${r.src}-${textShard(r.path)}.json`;
     if (!textFiles.has(f)) textFiles.set(f, fetchData(f).then(d => { if (!d) textFiles.delete(f); return d; }));
     return textFiles.get(f).then(d => (d && d[r.path]) || null);
@@ -5267,21 +5272,30 @@ try {
     return null;
   }
 
-  // New BusinessesForSale listings the 15-minute watcher found since the last big sweep (bfs/watch_new.py).
-  const JUST_IN = "just_in.json";
-  let justIn = null, allBlobs = [];
-  function withJustIn(blob, just) {
+  // Listings the 15-minute checks found since the last big sweep, one small file per site
+  // (bfs/watch_new.py for BusinessesForSale, bfs/watch_lists.py for the others).
+  const JUST_IN = { bfs: "just_in.json", baton: "just_in_baton.json", fcbb: "just_in_fcbb.json", bizben: "just_in_bizben.json" };
+  const JUST_KEYS = Object.keys(JUST_IN);
+  const fetchJustIn = () => Promise.all(JUST_KEYS.map(k => fetchData(JUST_IN[k])));
+  let justIn = {}, allBlobs = [];
+  // The part of a listing's link that never changes. Baton deals are keyed by their ID alone (older inquiry links have
+  // no name part: …/businesses-for-sale/<id>), LINK deals by their listing ID (e.g. NYC00138).
+  const pathId = (src, path) => src === "baton" ? path.split("/").pop()
+    : src === "sunbelt" ? ((/-(\d{4,6})\/?$/.exec(path) || [])[1] || path)
+    : src === "bizben" ? ((/-(\d{4,10})\/?$/.exec(path) || [])[1] || path)
+    : src === "link" ? path.split("/")[0].toUpperCase() : path;
+  function withJustIn(src, blob, just) {
     if (!blob || !just?.rows) return blob;
     const meta = { ...blob.meta, found: { ...blob.meta?.found }, checked_utc: just.meta?.checked_utc };
     for (const [p, t] of Object.entries(just.found || {})) if (!meta.found[p] || t < meta.found[p]) meta.found[p] = t;
     const pi = blob.fields.indexOf("path"), ji = just.fields.indexOf("path");
-    const have = new Set(blob.rows.map(a => a[pi]));
-    const extra = just.rows.filter(a => !have.has(a[ji])).map(a => blob.fields.map(f => a[just.fields.indexOf(f)] ?? null));
+    const have = new Set(blob.rows.map(a => pathId(src, a[pi])));
+    const extra = just.rows.filter(a => !have.has(pathId(src, a[ji]))).map(a => blob.fields.map(f => a[just.fields.indexOf(f)] ?? null));
     return { ...blob, meta, rows: [...extra, ...blob.rows] };
   }
 
   function buildRows() {
-    const blobs = SOURCES.map((x, i) => x.key === "bfs" ? withJustIn(allBlobs[i], justIn) : allBlobs[i]);
+    const blobs = SOURCES.map((x, i) => withJustIn(x.key, allBlobs[i], justIn[x.key]));
     rows = []; metas = {};
     const savedKeys = new Set(Object.keys(triage.notes || {}));
     for (const m of Object.values(decisions || {})) if (m && typeof m === "object") for (const k of Object.keys(m)) savedKeys.add(k);
@@ -5310,12 +5324,7 @@ try {
         }
         // Treat placeholder broker prices ($1-$999, e.g. "Contact for Pricing") as unlisted
         if (r.price != null && r.price > 0 && r.price < 1000) r.price = null;
-        // Baton deals are keyed by their ID alone: older inquiry links have no name part (…/businesses-for-sale/<id>).
-        r.key = src.key + ":" + (src.key === "baton" ? r.path.split("/").pop()
-          : src.key === "sunbelt" ? ((/-(\d{4,6})\/?$/.exec(r.path) || [])[1] || r.path)
-          : src.key === "bizben" ? ((/-(\d{4,10})\/?$/.exec(r.path) || [])[1] || r.path)
-          // LINK deals are keyed by their listing ID (e.g. NYC00138); the name part of the link can change.
-          : src.key === "link" ? r.path.split("/")[0].toUpperCase() : r.path);
+        r.key = src.key + ":" + pathId(src.key, r.path);
         // Missing from its site's latest full crawl (meta.gone_before): probably sold or withdrawn.
         r.gone = !!meta.gone_before && !!r.last_seen && r.last_seen < meta.gone_before && !["sold", "under_contract"].includes(r.status);
         const sig = `${src.key}|${r.title.trim().toLowerCase()}|${r.price ?? ""}|${r.location.trim().toLowerCase()}${r.gone ? "|gone" : ""}`;
@@ -5355,6 +5364,8 @@ try {
         r.mult = r.price && effProfit ? r.price / effProfit : null;
         r.isNew = meta.baseline_date ? r.first_seen > meta.baseline_date : false;
         r.found = meta.found?.[r.path] || "";
+        // Already on the site when tracking began: we don't know how old it is, only that it isn't new.
+        r.early = !!meta.baseline_date && !r.isNew;
         rows.push(r);
       });
     });
@@ -5378,12 +5389,21 @@ try {
   }
 
   async function load() {
-    [justIn, ...allBlobs] = await Promise.all([fetchData(JUST_IN), ...SOURCES.map(x => fetchData(x.file))]);
+    const [js, ...blobs] = await Promise.all([fetchJustIn(), ...SOURCES.map(x => fetchData(x.file))]);
+    JUST_KEYS.forEach((k, i) => { justIn[k] = js[i]; });
+    allBlobs = blobs;
     buildRows();
     fillFilterCounts();
 
     const saved = store.get();
     if (saved.sort && !saved.sort.includes(":")) delete saved.sort;
+    // Once per browser: "Best match first" used to be set by opening a client, not picked. Newest first is the start now.
+    try {
+      if (!localStorage.getItem("dealscreen-newest-first")) {
+        if (saved.sort === "score:desc") saved.sort = "first_seen:desc";
+        localStorage.setItem("dealscreen-newest-first", "1");
+      }
+    } catch {}
     writeFilters(saved);
     runBoxes();
     if (rows.length) statusLine();
@@ -5395,7 +5415,7 @@ try {
   }
 
   /* ---------- Staying up to date without a page refresh ----------
-     The small just-in file is checked every 2 minutes, the big source files every 10 (unchanged files cost next to
+     The small just-in files are checked every 2 minutes, the big source files every 10 (unchanged files cost next to
      nothing: the server answers "not modified"). New data is only put on screen when nobody is typing or clicking. */
   const QUICK_MS = 2 * 60_000, FULL_MS = 10 * 60_000, QUIET_MS = 4_000;
   let lastQuick = 0, lastFull = 0, lastTouch = 0, checking = false, waiting = false;
@@ -5415,10 +5435,16 @@ try {
     if (full || Date.now() - lastQuick >= QUICK_MS) {
       checking = true;
       try {
-        const [j, ...big] = await Promise.all([fetchData(JUST_IN), ...(full ? SOURCES.map(x => fetchData(x.file)) : [])]);
+        const [js, ...big] = await Promise.all([fetchJustIn(), ...(full ? SOURCES.map(x => fetchData(x.file)) : [])]);
         lastQuick = Date.now();
         if (full) lastFull = lastQuick;
-        if (j) { waiting = waiting || justStamp(j) !== justStamp(justIn); justIn = j; if (metas.bfs) metas.bfs.checked_utc = j.meta?.checked_utc; }
+        js.forEach((j, i) => {
+          if (!j) return;
+          const k = JUST_KEYS[i];
+          waiting = waiting || justStamp(j) !== justStamp(justIn[k]);
+          justIn[k] = j;
+          if (metas[k]) metas[k].checked_utc = j.meta?.checked_utc;
+        });
         big.forEach((b, i) => { if (b && stampOf(b) !== stampOf(allBlobs[i])) { allBlobs[i] = b; waiting = true; } });
         if (big.length) textFiles.clear();
       } finally { checking = false; }
@@ -7584,7 +7610,7 @@ try {
   }
 
   window.DealSourcingAPI = {
-    version: "1.4.1",
+    version: "1.4.2",
 
     /** Wait until listings (and cloud session, if signed in) finish loading. */
     async ready(timeoutMs = 15000) {

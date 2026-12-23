@@ -1,0 +1,51 @@
+name: Quick check (BizBen, FCBB, Baton)
+
+# Finds new listings within minutes (bfs/watch_lists.py): one to four page loads per run, plus the new listings.
+# Started every 15 minutes per site by Supabase (jobs sweep-watch-*, backups/cloud_setup/20_quick_checks.sql on the PC).
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: "bizben, fcbb or baton"
+        required: true
+        type: choice
+        options: [bizben, fcbb, baton]
+  push:
+    branches: [main]
+    paths: ["bfs/watch_lists.py", ".github/workflows/list_watch.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  watch:
+    strategy:
+      fail-fast: false
+      matrix:
+        site: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.site) || '["bizben","fcbb","baton"]') }}
+    name: ${{ matrix.site }}
+    concurrency:
+      group: list-watch-${{ matrix.site }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -q -r requirements.txt
+
+      - name: Look for new listings
+        run: python bfs/watch_lists.py "${{ matrix.site }}"
+
+      - name: Save what's new to the deal screen
+        env:
+          SITE: ${{ matrix.site }}
+        run: |
+          case "$SITE" in bizben) label=BizBen ;; fcbb) label=FCBB ;; baton) label=Baton ;; esac
+          bash scripts/save_just_in.sh "$SITE" "$label"
