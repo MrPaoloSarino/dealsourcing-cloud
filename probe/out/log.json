@@ -1,68 +1,79 @@
 [
  [
-  "vaid_sm.xml",
-  "https://v-aidgroup.com/listing-sitemap.xml",
+  "ibn_robots.txt",
+  "https://ibexbeyond.com/robots.txt",
   200,
-  20033
+  192,
+  "https://www.ibexbeyond.com/robots.txt"
  ],
  [
-  "ibex_sm.xml",
-  "https://www.ibexbeyond.com/buybusiness-sitemap.xml",
+  "ibn_sm.xml",
+  "https://ibexbeyond.com/sitemap_index.xml",
   200,
-  13875
+  927,
+  "https://ibexbeyond.com/sitemap_index.xml"
  ],
  [
-  "ibex_pages.xml",
-  "https://www.ibexbeyond.com/page-sitemap.xml",
+  "ibn_home.html",
+  "https://ibexbeyond.com/",
   200,
-  3927
+  206253,
+  "https://www.ibexbeyond.com/"
  ],
  [
-  "synergy_sm.xml",
-  "https://synergybb.com/listing-sitemap.xml",
+  "ibn_list.html",
+  "https://ibexbeyond.com/buy-a-business/",
   200,
-  105090
+  284658,
+  "https://www.ibexbeyond.com/buy-a-business/"
  ],
  [
-  "viking_sm.xml",
-  "https://www.vikingmergers.com/businesses-sitemap.xml",
+  "ibn_arch.html",
+  "https://ibexbeyond.com/buybusines/",
   200,
-  67923
+  213806,
+  "https://www.ibexbeyond.com/buybusines/"
  ],
  [
-  "vaid_p2.html",
-  "https://v-aidgroup.com/business-for-sale/?wpv_view_count=596016&wpv_paged=2",
+  "ibn_d.html",
+  "https://ibexbeyond.com/buybusines/74002ds-electrical-contracting-firm-texas/",
   200,
-  283756
+  156719,
+  "https://www.ibexbeyond.com/buybusines/74002ds-electrical-contracting-firm-texas/"
  ],
  [
-  "vaid_p2b.html",
-  "https://v-aidgroup.com/business-for-sale/?wpv_paged=7",
+  "ibn_dw.html",
+  "https://www.ibexbeyond.com/buybusines/73875ds-sand-gravel-timber-texas/",
   200,
-  285155
+  156024,
+  "https://www.ibexbeyond.com/buybusines/73875ds-sand-gravel-timber-texas/"
+ ],
+ [
+  "ibn_sm2.xml",
+  "https://ibexbeyond.com/buybusines-sitemap.xml",
+  404,
+  108371,
+  "https://ibexbeyond.com/buybusines-sitemap.xml"
  ],
  [
   "synergy_1.html",
   "https://synergybb.com/businesses-for-sale/",
   200,
-  525270
+  525270,
+  "https://synergybb.com/businesses-for-sale/"
  ],
  [
   "synergy_fw2.json",
-  "https://synergybb.com/wp-json/facetwp/v1/refresh",
+  "https://synergybb.com/businesses-for-sale/",
   200,
-  9360
+  228614,
+  "https://synergybb.com/businesses-for-sale/"
  ],
  [
   "synergy_fw19.json",
-  "https://synergybb.com/wp-json/facetwp/v1/refresh",
+  "https://synergybb.com/businesses-for-sale/",
   200,
-  9365
- ],
- [
-  "synergy_det.html",
-  "https://synergybb.com/listings/epc-services-company-community-solar-energy-storage/",
-  200,
-  188433
+  132657,
+  "https://synergybb.com/businesses-for-sale/"
  ]
 ]
