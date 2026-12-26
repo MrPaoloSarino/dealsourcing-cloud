@@ -1,0 +1,4 @@
+[22:19:00] page 1: 57 deals, 57 new (total 57)
+[22:22:43] opened 57 deal pages, 0 left for the next run
+[22:22:43] Viking: 57 deals, price 30, cash flow 39, EBITDA 17, revenue 56, state 40, text 57, full=True
+published 57 listings (57 new, 0 dropped) -> docs/data/viking.json

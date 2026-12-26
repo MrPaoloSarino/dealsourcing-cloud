@@ -1,0 +1,22 @@
+[22:22:43] page 1: 20 deals, 20 new (total 20)
+[22:22:47] page 2: 16 deals, 16 new (total 36)
+[22:22:52] page 3: 14 deals, 14 new (total 50)
+[22:22:56] page 4: 12 deals, 12 new (total 62)
+[22:23:00] page 5: 15 deals, 15 new (total 77)
+[22:23:04] page 6: 14 deals, 14 new (total 91)
+[22:23:09] page 7: 17 deals, 17 new (total 108)
+[22:23:14] page 8: 20 deals, 20 new (total 128)
+[22:23:19] page 9: 20 deals, 20 new (total 148)
+[22:23:24] page 10: 20 deals, 20 new (total 168)
+[22:23:29] page 11: 18 deals, 18 new (total 186)
+[22:23:33] page 12: 20 deals, 20 new (total 206)
+[22:23:38] page 13: 20 deals, 20 new (total 226)
+[22:23:43] page 14: 20 deals, 20 new (total 246)
+[22:23:47] page 15: 20 deals, 20 new (total 266)
+[22:23:52] page 16: 19 deals, 19 new (total 285)
+[22:23:56] page 17: 20 deals, 20 new (total 305)
+[22:24:00] page 18: 20 deals, 20 new (total 325)
+[22:24:05] page 19: 1 deals, 1 new (total 326)
+[22:45:07] opened 326 deal pages, 0 left for the next run
+[22:45:07] Synergy: 326 deals, price 305, cash flow 300, EBITDA 0, revenue 315, state 137, text 81, full=True
+published 326 listings (326 new, 0 dropped) -> docs/data/synergy.json

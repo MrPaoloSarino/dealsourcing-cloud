@@ -1,0 +1,4 @@
+[22:45:07] page 1: 40 deals, 40 new (total 40)
+[22:52:57] opened 40 deal pages, 0 left for the next run
+[22:52:57] IBEX: 40 deals, price 14, cash flow 40, EBITDA 0, revenue 40, state 40, text 40, full=True
+published 40 listings (40 new, 0 dropped) -> docs/data/ibex.json

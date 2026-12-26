@@ -1,0 +1,10 @@
+[22:14:33] page 1: 10 deals, 10 new (total 10)
+[22:14:36] page 2: 10 deals, 10 new (total 20)
+[22:14:40] page 3: 10 deals, 10 new (total 30)
+[22:14:44] page 4: 10 deals, 10 new (total 40)
+[22:14:47] page 5: 10 deals, 9 new (total 49)
+[22:14:51] page 6: 10 deals, 10 new (total 59)
+[22:14:56] page 7: 7 deals, 7 new (total 66)
+[22:19:00] opened 66 deal pages, 0 left for the next run
+[22:19:00] V-AID: 66 deals, price 66, cash flow 65, EBITDA 0, revenue 65, state 4, text 66, full=True
+published 66 listings (66 new, 0 dropped) -> docs/data/vaid.json
