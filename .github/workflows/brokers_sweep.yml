@@ -1,0 +1,68 @@
+name: Single-broker sites sweep
+
+# V-AID, IBEX, Synergy and Viking, one after another. Starts after every Baton sweep, which the Supabase timer
+# runs every 2 hours, so it needs no timer of its own. A site read less than 5 hours ago is skipped:
+# in practice each site is read about every 6 hours.
+on:
+  workflow_run:
+    workflows: ["Baton sweep"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      sites:
+        description: "Which sites (space between them)"
+        required: false
+        default: "vaid ibex synergy viking"
+  push:
+    branches: [main]
+    paths: ["brokers/**", ".github/workflows/brokers_sweep.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: brokers-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # One site's problem doesn't stop the others; the run still fails at the end so GitHub emails.
+      - name: Read each site and save it to the deal screen
+        env:
+          SITES: ${{ github.event.inputs.sites || 'vaid ibex synergy viking' }}
+          MIN_HOURS: ${{ github.event_name == 'workflow_run' && '5' || '0' }}
+        run: |
+          declare -A BASE=([vaid]="https://v-aidgroup.com/listing/" [ibex]="https://www.ibexbeyond.com/buybusines/" [synergy]="https://synergybb.com/listings/" [viking]="https://www.vikingmergers.com/listing/")
+          declare -A NAME=([vaid]="V-AID Group" [ibex]="IBEX" [synergy]="Synergy" [viking]="Viking Mergers")
+          bad=0
+          for s in $SITES; do
+            echo "::group::${NAME[$s]}"
+            python brokers/scrape_brokers.py "$s" --min-hours "$MIN_HOURS" || bad=1
+            if [ -f "out_$s/listings.csv" ]; then
+              bash scripts/save_data.sh "Update ${NAME[$s]} data" "out_$s/listings.csv" --data "docs/data/$s.json" --prefix "${BASE[$s]}" --label "${NAME[$s]}" || bad=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $bad
+
+      - name: Upload run files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brokers-results
+          path: out_*/
+          retention-days: 7

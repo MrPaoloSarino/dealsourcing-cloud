@@ -2,19 +2,25 @@ name: probe brokers
 on:
   push:
     branches: ["probe/brokers"]
-    paths: ["probe/probe.py", ".github/workflows/probe_brokers.yml"]
+    paths: ["probe/go"]
 permissions:
   contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: pip install -r requirements.txt
-      - run: python probe/probe.py
+      - run: |
+          mkdir -p probe/runs
+          for x in "vaid https://v-aidgroup.com/listing/ V-AID" "viking https://www.vikingmergers.com/listing/ Viking" "synergy https://synergybb.com/listings/ Synergy" "ibex https://www.ibexbeyond.com/buybusines/ IBEX"; do
+            set -- $x
+            python brokers/scrape_brokers.py $1 --max-details 400 2>&1 | tee probe/runs/$1.log
+            python bfs/publish.py out_$1/listings.csv --data docs/data/$1.json --prefix $2 --label "$3" 2>&1 | tee -a probe/runs/$1.log
+          done
       - run: |
           git config user.name "dealsourcing-bot"; git config user.email "dealsourcing-bot@users.noreply.github.com"
-          git add -f probe/out && git commit -q -m "probe results" && git push -q
+          git add -f probe/runs docs/data && git commit -q -m "probe results" && git push -q
