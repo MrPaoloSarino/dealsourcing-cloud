@@ -1,194 +1,68 @@
 [
  [
-  "vaid_robots.txt",
-  "https://v-aidgroup.com/robots.txt",
+  "vaid_sm.xml",
+  "https://v-aidgroup.com/listing-sitemap.xml",
   200,
-  172,
-  "https://v-aidgroup.com/robots.txt",
-  "cloudflare"
+  20033
  ],
  [
-  "vaid_sitemap.xml",
-  "https://v-aidgroup.com/sitemap.xml",
+  "ibex_sm.xml",
+  "https://www.ibexbeyond.com/buybusiness-sitemap.xml",
   200,
-  1036,
-  "https://v-aidgroup.com/sitemap_index.xml",
-  "cloudflare"
+  13875
  ],
  [
-  "ibex_robots.txt",
-  "https://www.ibexbeyond.com/robots.txt",
+  "ibex_pages.xml",
+  "https://www.ibexbeyond.com/page-sitemap.xml",
   200,
-  192,
-  "https://www.ibexbeyond.com/robots.txt",
-  "cloudflare"
+  3927
  ],
  [
-  "ibex_sitemap.xml",
-  "https://www.ibexbeyond.com/sitemap.xml",
+  "synergy_sm.xml",
+  "https://synergybb.com/listing-sitemap.xml",
   200,
-  927,
-  "https://www.ibexbeyond.com/sitemap_index.xml",
-  "cloudflare"
+  105090
  ],
  [
-  "synergy_robots.txt",
-  "https://synergybb.com/robots.txt",
+  "viking_sm.xml",
+  "https://www.vikingmergers.com/businesses-sitemap.xml",
   200,
-  1157,
-  "https://synergybb.com/robots.txt",
-  "cloudflare"
+  67923
  ],
  [
-  "synergy_sitemap.xml",
-  "https://synergybb.com/sitemap.xml",
+  "vaid_p2.html",
+  "https://v-aidgroup.com/business-for-sale/?wpv_view_count=596016&wpv_paged=2",
   200,
-  1540,
-  "https://synergybb.com/sitemap_index.xml",
-  "cloudflare"
+  283756
  ],
  [
-  "viking_robots.txt",
-  "https://www.vikingmergers.com/robots.txt",
+  "vaid_p2b.html",
+  "https://v-aidgroup.com/business-for-sale/?wpv_paged=7",
   200,
-  187,
-  "https://www.vikingmergers.com/robots.txt",
-  "cloudflare"
- ],
- [
-  "viking_sitemap.xml",
-  "https://www.vikingmergers.com/sitemap.xml",
-  200,
-  1617,
-  "https://www.vikingmergers.com/sitemap_index.xml",
-  "cloudflare"
- ],
- [
-  "vaid_1.html",
-  "https://v-aidgroup.com/business-for-sale/",
-  200,
-  284912,
-  "https://v-aidgroup.com/business-for-sale/",
-  "cloudflare"
- ],
- [
-  "vaid_2.html",
-  "https://v-aidgroup.com/business-for-sale/?wpv_view_count=596016&#038;wpv_paged=2",
-  200,
-  286651,
-  "https://v-aidgroup.com/business-for-sale/?wpv_view_count=596016&#038;wpv_paged=2",
-  "cloudflare"
- ],
- [
-  "vaid_d0.html",
-  "https://v-aidgroup.com/listing/wholesale-business-for-sale-with-high-volume-001484/",
-  200,
-  208767,
-  "https://v-aidgroup.com/listing/wholesale-business-for-sale-with-high-volume-001484/",
-  "cloudflare"
- ],
- [
-  "vaid_d1.html",
-  "https://v-aidgroup.com/nda/?entry=%7B%22ListingInterest%22%3A%22Wholesale%20Business%20for%20sale%20with%20high%20volume%20001484%22,%22ListingID%22%3A%22001484%22,%22ListingURL%22%3A%22https://v-aidgroup.com/listing/wholesale-business-for-sale-with-high-volume-001484/%22%7D",
-  200,
-  143497,
-  "https://v-aidgroup.com/nda/?entry=%7B%22ListingInterest%22%3A%22Wholesale%20Business%20for%20sale%20with%20high%20volume%20001484%22,%22ListingID%22%3A%22001484%22,%22ListingURL%22%3A%22https://v-aidgroup.com/listing/wholesale-business-for-sale-with-high-volume-001484/%22%7D",
-  "cloudflare"
- ],
- [
-  "ibex_1.html",
-  "https://www.ibexbeyond.com/buy-a-business/",
-  200,
-  284658,
-  "https://www.ibexbeyond.com/buy-a-business/",
-  "cloudflare"
- ],
- [
-  "ibex_d0.html",
-  "https://www.ibexbeyond.com/buybusiness/73046fe-primary-location-automotive-service-restoration-texas/",
-  200,
-  126198,
-  "https://www.ibexbeyond.com/buybusiness/73046fe-primary-location-automotive-service-restoration-texas/",
-  "cloudflare"
- ],
- [
-  "ibex_d1.html",
-  "https://www.ibexbeyond.com/buybusiness/73178mm-custom-cabinet-manufacturer-texas/",
-  200,
-  121208,
-  "https://www.ibexbeyond.com/buybusiness/73178mm-custom-cabinet-manufacturer-texas/",
-  "cloudflare"
- ],
- [
-  "ibex_d2.html",
-  "https://www.ibexbeyond.com/buybusiness/73068ceh-ceramic-equipment-distributor-ft-worth-texas/",
-  200,
-  121453,
-  "https://www.ibexbeyond.com/buybusiness/73068ceh-ceramic-equipment-distributor-ft-worth-texas/",
-  "cloudflare"
+  285155
  ],
  [
   "synergy_1.html",
   "https://synergybb.com/businesses-for-sale/",
   200,
-  525270,
-  "https://synergybb.com/businesses-for-sale/",
-  "cloudflare"
+  525270
  ],
  [
-  "synergy_2.html",
-  "https://synergybb.com/businesses-for-sale/page/2/",
+  "synergy_fw2.json",
+  "https://synergybb.com/wp-json/facetwp/v1/refresh",
   200,
-  524011,
-  "https://synergybb.com/businesses-for-sale/page/2/",
-  "cloudflare"
+  9360
  ],
  [
-  "synergy_2b.html",
-  "https://synergybb.com/businesses-for-sale/?page=2",
+  "synergy_fw19.json",
+  "https://synergybb.com/wp-json/facetwp/v1/refresh",
   200,
-  525270,
-  "https://synergybb.com/businesses-for-sale/",
-  "cloudflare"
+  9365
  ],
  [
-  "synergy_d0.html",
-  "https://synergybb.com/businesses-for-sale/based-on-location/",
+  "synergy_det.html",
+  "https://synergybb.com/listings/epc-services-company-community-solar-energy-storage/",
   200,
-  335845,
-  "https://synergybb.com/businesses-for-sale/based-on-location/",
-  "cloudflare"
- ],
- [
-  "synergy_d1.html",
-  "https://synergybb.com/businesses-for-sale/by-price-cash-flow-revenue/",
-  200,
-  330907,
-  "https://synergybb.com/businesses-for-sale/by-price-cash-flow-revenue/",
-  "cloudflare"
- ],
- [
-  "viking_1.html",
-  "https://www.vikingmergers.com/businesses-for-sale/",
-  200,
-  1139212,
-  "https://www.vikingmergers.com/businesses-for-sale/",
-  "cloudflare"
- ],
- [
-  "viking_d0.html",
-  "https://www.vikingmergers.com/listing/tenured-profitable-southeastern-metal-distributor-2057/",
-  200,
-  308561,
-  "https://www.vikingmergers.com/listing/tenured-profitable-southeastern-metal-distributor-2057/",
-  "cloudflare"
- ],
- [
-  "viking_d1.html",
-  "https://www.vikingmergers.com/listing/highly-profitable-specialty-trucking-company-2013/",
-  200,
-  309444,
-  "https://www.vikingmergers.com/listing/highly-profitable-specialty-trucking-company-2013/",
-  "cloudflare"
+  188433
  ]
 ]
