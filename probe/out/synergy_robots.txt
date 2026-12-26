@@ -1,0 +1,43 @@
+# robots.txt for https://synergybb.com
+# Updated November 2026 by OuterBox
+
+# All crawlers
+User-agent: *
+# WordPress admin (keep admin-ajax open for front-end features)
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+# Internal site search results
+Disallow: /?s=
+Disallow: /*?s=
+Disallow: /*&s=
+# Listing filter and sort parameters (FacetWP, e.g. /businesses-for-sale/?_search=)
+Disallow: /*?_
+Disallow: /*&_
+# NDA form links pre-filled with listing parameters
+Disallow: /*?TitleOfListing=
+# Comment reply links
+Disallow: /*?replytocom=
+
+# AI search and assistant crawlers: same access as all crawlers
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /?s=
+Disallow: /*?s=
+Disallow: /*&s=
+Disallow: /*?_
+Disallow: /*&_
+Disallow: /*?TitleOfListing=
+Disallow: /*?replytocom=
+
+Sitemap: https://synergybb.com/sitemap_index.xml
