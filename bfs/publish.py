@@ -35,7 +35,8 @@ FIELDS = ["path", "title", "kind", "location", "state", "price", "revenue",
           "broker", "flags"]
 
 # Sources that are one brokerage: every listing on them is that broker's.
-HOUSE_BROKER = {"Sunbelt": "Sunbelt Business Brokers", "FCBB": "First Choice Business Brokers (FCBB)", "LINK": "LINK Business"}
+HOUSE_BROKER = {"Sunbelt": "Sunbelt Business Brokers", "FCBB": "First Choice Business Brokers (FCBB)", "LINK": "LINK Business",
+                "V-AID": "V-AID Group", "IBEX": "IBEX Business Exchange", "Synergy": "Synergy Business Brokers", "Viking": "Viking Mergers & Acquisitions"}
 
 STATES = {
     "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA",
@@ -142,7 +143,7 @@ def to_int(v: str):
 def teaser_of(row: dict) -> str:
     """M&A Vault cards carry no dollar figures; keep their one-line pitch instead.
     Sources with a short description on every card (Tupelo, Baton, FCBB, Sunbelt, BizBen) keep it for all rows."""
-    if row.get("source") in ("Tupelo", "Baton", "FCBB", "Sunbelt", "BizBen"):
+    if row.get("source") in ("Tupelo", "Baton", "FCBB", "Sunbelt", "BizBen", "V-AID", "IBEX", "Synergy", "Viking"):
         return " ".join((row.get("card_text") or "").split())[:240]
     if row.get("kind") != "mna_vault":   # BusinessesForSale cards: the card's own description
         return " ".join((row.get("description") or "").split())[:240]

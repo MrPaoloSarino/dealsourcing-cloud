@@ -3,7 +3,7 @@
 docs/data/text/<source>-<0..31>.json = {path: entry}. Entry keys (empty ones left out):
   d date read, t text (cut at TEXT_MAX), f flags (read from the uncut text), b broker, c industry,
   s stage, p / r / cf price / revenue / cash flow, x 1 = the page was gone (404).
-Sources with texts: bfs (from fetch_details.py), fcbb and bizben (their scrapers already read the full text).
+Sources with texts: bfs (from fetch_details.py), fcbb, bizben, vaid, ibex, synergy, viking (their scrapers read the full text).
 """
 
 from __future__ import annotations
