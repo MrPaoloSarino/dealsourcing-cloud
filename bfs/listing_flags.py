@@ -4,7 +4,8 @@ Used by publish.py (every source: title + industry + card description) and by fe
 (BusinessesForSale: the full listing text). Wording that says the opposite ("not a franchise",
 "no licence required") is removed first, so it never counts.
 
-Flags are a comma-separated string in the data files: "franchise,cash_only,licence,food".
+Flags are a comma-separated string in the data files: "franchise,cash_only,licence,food". DealLedger deals can also
+carry "undated": already for sale when DealLedger first read that broker's site, so first_seen is not a listing date.
 """
 
 from __future__ import annotations
@@ -81,4 +82,4 @@ def flags_of(title: str, category: str = "", text: str = "") -> str:
 def merge_flags(*parts: str) -> str:
     """Union, in a fixed order, so the data file doesn't change when nothing did."""
     have = {f for p in parts for f in (p or "").split(",") if f}
-    return ",".join(f for f in ("franchise", "cash_only", "licence", "food") if f in have)
+    return ",".join(f for f in ("franchise", "cash_only", "licence", "food", "undated") if f in have)

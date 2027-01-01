@@ -1,0 +1,55 @@
+name: DealLedger import
+
+# Downloads DealLedger's free daily file (brokers' own websites, see dealledger/import_dealledger.py), compares it with
+# the deals our other sources show, and saves what is new plus what fills our blanks. It opens no broker's website.
+# Starts after every Baton sweep, which the Supabase timer runs every 2 hours, so it needs no timer of its own.
+# An import younger than 5 hours is not repeated: in practice it runs about every 6 hours.
+on:
+  workflow_run:
+    workflows: ["Baton sweep"]
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["dealledger/**", ".github/workflows/dealledger_import.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dealledger-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # Only Python's own library is used: nothing to install.
+      - name: Test the importer
+        run: python dealledger/test_import_dealledger.py
+
+      - name: Import
+        run: python dealledger/import_dealledger.py --min-hours ${{ github.event_name == 'workflow_run' && '5' || '0' }}
+
+      - name: Save it to the deal screen
+        run: |
+          if [ -f out_dealledger/listings.csv ]; then
+            bash scripts/save_data.sh "Update DealLedger data" out_dealledger/listings.csv --data docs/data/dealledger.json --prefix "" --label "DealLedger"
+          fi
+
+      - name: Upload run files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dealledger-results
+          path: out_dealledger/
+          retention-days: 7

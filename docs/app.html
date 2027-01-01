@@ -2382,7 +2382,7 @@ try {
 <main class="pipe-view" id="pipeView" role="tabpanel" aria-labelledby="tabPipe" hidden>
   <div class="pipe-gate" id="pipeGate">
     <h1>Sign in to open your Cloud Pipeline</h1>
-    <p>Track every inquiry from first click to LOI &amp; Close across BusinessesForSale, Tupelo, Baton, FCBB, Sunbelt, BizBen, LINK Business, V-AID, IBEX, Synergy, Viking, Deal Capture, and off-market broker emails. Your private client pipeline lives only in your Supabase database.</p>
+    <p>Track every inquiry from first click to LOI &amp; Close across BusinessesForSale, Tupelo, Baton, FCBB, Sunbelt, BizBen, LINK Business, V-AID, IBEX, Synergy, Viking, DealLedger, Deal Capture, and off-market broker emails. Your private client pipeline lives only in your Supabase database.</p>
     <button type="button" class="primary" id="pipeSignInBtn">Sign in to Cloud</button>
   </div>
 
@@ -2830,6 +2830,7 @@ try {
     { key: "ibex", label: "IBEX", short: "IBEX", file: "ibex.json", base: "https://www.ibexbeyond.com/buybusines/" },
     { key: "synergy", label: "Synergy", short: "Synergy", file: "synergy.json", base: "https://synergybb.com/listings/" },
     { key: "viking", label: "Viking Mergers", short: "Viking", file: "viking.json", base: "https://www.vikingmergers.com/listing/" },
+    { key: "dealledger", label: "DealLedger", short: "DealLedger", note: "600+ broker sites", file: "dealledger.json", base: "" },
   ];
   const SRC = Object.fromEntries(SOURCES.map(x => [x.key, x]));
   let metas = {};
@@ -2939,7 +2940,8 @@ try {
     if (!(mins < 1440)) return ago(r.first_seen);
     return mins < 1.5 ? "Just now" : mins < 60 ? `${Math.round(mins)} min ago` : `${Math.round(mins / 60)}h ago`;
   };
-  const seenTip = r => r.early ? `Listed before we started tracking ${SRC[r.src].label} on ${shortDay(r.first_seen)}, so it could be months old` : r.found ? `First seen ${new Date(r.found).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "";
+  const seenTip = r => r.early && r.src === "dealledger" ? `Already for sale when DealLedger first read this broker's site on ${shortDay(r.first_seen)}, so it could be months old`
+    : r.early ? `Listed before we started tracking ${SRC[r.src].label} on ${shortDay(r.first_seen)}, so it could be months old` : r.found ? `First seen ${new Date(r.found).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "";
 
   /* ---------- localStorage stores (filters, buy-boxes, personal triage) ---------- */
   const store = {
@@ -3615,8 +3617,8 @@ try {
     ["cash_flow", "Cash Flow"], ["mult", "Multiple", "Asking price ÷ cash flow"], ["first_seen", "Seen"],
   ];
 
-  function cell(v, label, cls = "") {
-    return `<td data-k="${label}"${cls ? ` class="${cls}"` : ""}>${v == null ? '<span class="nil">—</span>' : money(v)}</td>`;
+  function cell(v, label, cls = "", tip = "") {
+    return `<td data-k="${label}"${cls ? ` class="${cls}"` : ""}${tip ? ` title="${tip}"` : ""}>${v == null ? '<span class="nil">—</span>' : money(v)}</td>`;
   }
   function multCell(m) {
     if (m == null) return `<td data-k="Multiple"><span class="nil">—</span></td>`;
@@ -3660,13 +3662,14 @@ try {
         m.fromText && "figures from text",
       ].filter(Boolean).join(" · ") : "";
       const cfDisp = r.cash_flow ?? r.ebitda;
+      const from = k => r.filled?.includes(k) ? "From the broker's own site, read by DealLedger" : "";
       const cfCell = (r.cfSuspect && !r.ebitda)
         ? `<td data-k="Cash Flow"><span class="suspect" title="Looks like a seller typo (≥ revenue or equals asking price). Excluded from multiples.">${money(r.cfRaw)} ?</span></td>`
         : (r.ebSuspect && !r.cash_flow)
         ? `<td data-k="Cash Flow"><span class="suspect" title="Reported EBITDA looks like a seller typo (≥ revenue or >2× asking price). Excluded from multiples.">${money(r.ebRaw)} ?</span></td>`
         : (!r.cash_flow && r.ebitda)
         ? `<td data-k="Cash Flow" class="cf-strong" title="Reported EBITDA">${money(r.ebitda)}</td>`
-        : cell(cfDisp, "Cash Flow", cfDisp ? "cf-strong" : "");
+        : cell(cfDisp, "Cash Flow", cfDisp ? "cf-strong" : "", from("cash_flow"));
       const client = currentClient();
       const dobj = decisionMap(client)[r.key] || null;
       const dcur = dobj?.s || "";
@@ -3698,7 +3701,7 @@ try {
           ${r.category ? `<div class="cat">${esc(r.category)}</div>` : ""}
           ${why ? `<div class="why">${why}</div>` : ""}
         </td>
-        ${cell(r.price, "Asking")}${cell(r.revenue, "Revenue")}${cfCell}${multCell(r.mult)}
+        ${cell(r.price, "Asking", "", from("price"))}${cell(r.revenue, "Revenue", "", from("revenue"))}${cfCell}${multCell(r.mult)}
         <td data-k="Seen" class="seen" title="${esc(seenTip(r))}">${seenAgo(r)}</td>
       </tr>`;
     }).join("");
@@ -3760,7 +3763,19 @@ try {
     if (!textFiles.has(f)) textFiles.set(f, fetchData(f).then(d => { if (!d) textFiles.delete(f); return d; }));
     return textFiles.get(f).then(d => (d && d[r.path]) || null);
   }
+  // What the broker's own site adds to this card, in one line.
+  function ownNote(r) {
+    const names = { price: "asking price", revenue: "revenue", cash_flow: "cash flow", broker: "broker" };
+    const got = (r.filled || []).map(k => names[k]), theirs = r.own?.sure && !r.filled.includes("cash_flow") ? r.own.cash_flow : 0, ours = r.cfRaw || r.ebRaw;
+    const list = got.length > 1 ? `${got.slice(0, -1).join(", ")} and ${got.at(-1)}` : got[0];
+    const lines = [
+      list && `The ${list} ${got.length > 1 ? "come" : "comes"} from the broker's own site (read by DealLedger). ${esc(SRC[r.src].label)} leaves ${got.length > 1 ? "them" : "it"} out.`,
+      theirs && ours && Math.abs(theirs - ours) > 0.05 * Math.max(theirs, ours) && `The broker's own site gives a cash flow of ${moneyFull(theirs)}. Ask the broker which one is right.`,
+    ].filter(Boolean);
+    return lines.map(x => `<p class="hint" style="margin-top:8px;">${x}</p>`).join("");
+  }
   function teaserHtml(r) {
+    if (r.src === "dealledger" && !r.teaser) return `<p class="ic-teaser">DealLedger gives the figures, not the description. <a href="${esc(r.url)}" target="_blank" rel="noopener">Read it on the broker's own page ↗</a></p>`;
     if (r.fullText) return `<p class="ic-teaser ic-full">${esc(r.fullText)}</p>`;
     if (TEXT_SOURCES.includes(r.src) && !r.textAsked) {
       r.textAsked = true;
@@ -3815,7 +3830,7 @@ try {
     }
 
     if (r.gone) {
-      bannerHtml = `<div class="ic-banner warn"><strong>Possibly gone.</strong> Last seen on ${esc(SRC[r.src].label)} on ${esc(r.last_seen)} and missing from its latest full check. Open the listing to confirm before you inquire.</div>` + bannerHtml;
+      bannerHtml = `<div class="ic-banner warn"><strong>Possibly gone.</strong> Last seen on ${esc(SRC[r.src].label)} on ${esc(r.last_seen)} and missing from its latest full check. ${r.own?.sure ? `The broker's own site still showed it in the last 14 days: <a href="${esc(r.own.url)}" target="_blank" rel="noopener">check there ↗</a>` : "Open the listing to confirm before you inquire."}</div>` + bannerHtml;
     }
 
     const canModel = !r.cfSuspect && (r.ebitda || r.cash_flow);
@@ -3866,7 +3881,9 @@ try {
           <div class="srow"><span>${r.ebitda ? "Reported EBITDA" : "Reported Cash Flow / SDE"}</span><strong>${r.cfSuspect ? `${moneyFull(r.cfRaw)} (flagged ?)` : moneyFull(r.ebitda || r.cash_flow)}</strong></div>
           ${r.broker ? `<div class="srow"><span>Broker</span><strong>${esc(r.broker)}</strong></div>` : ""}
           ${r.mult != null ? `<div class="srow"><span>Asking Multiple</span><strong>${r.mult.toFixed(2)}×</strong></div>` : ""}
+          ${r.own ? `<div class="srow"><span>${r.own.sure ? "Broker's own page" : "Maybe the same deal"}</span><strong><a href="${esc(r.own.url)}" target="_blank" rel="noopener">${esc(siteOfUrl(r.own.url))} ↗</a></strong></div>` : ""}
         </div>
+        ${ownNote(r)}
       </div>`;
 
     const notesHtml = `
@@ -4329,6 +4346,16 @@ try {
     "synergybb.com": ["synergy", /^\/listings\/([^/]+)\/?$/i],
     "vikingmergers.com": ["viking", /^\/listing\/([^/]+)\/?$/i],
   };
+  // A link to a broker's own page: the deal it belongs to, when DealLedger knows the page.
+  let brokerPages = null;   // made when first needed, dropped when new listing data arrives
+  const brokerPageOf = r => r.src === "dealledger" ? r.url : r.own?.sure ? r.own.url : "";
+  function keyOfBrokerPage(url) {
+    if (!brokerPages) {
+      brokerPages = new Map();
+      for (const r of rows) { const u = brokerPageOf(r), c = u && canonLink(u); if (c && !(brokerPages.has(c) && r.gone)) brokerPages.set(c, r.key); }
+    }
+    return brokerPages.get(canonLink(url)) || null;
+  }
   function listingKeyFromUrl(url) {
     try {
       const u = new URL(String(url).trim());
@@ -4349,6 +4376,7 @@ try {
       const one = ONE_BROKER[host];
       const os = one && one[1].exec(u.pathname);
       if (os) return one[0] + ":" + pathId(one[0], os[1].toLowerCase());
+      return keyOfBrokerPage(u.href);
     } catch {}
     return null;
   }
@@ -4818,8 +4846,9 @@ try {
       listingIdx = { dup: new Map(), figs: new Map() };
       for (const r of rows) {
         for (const k of r.dups || []) listingIdx.dup.set(k, r);
-        const f = r.gone ? "" : figuresKey(r.src, r.price, r.cfRaw, r.revenue);
-        if (f) { if (!listingIdx.figs.has(f)) listingIdx.figs.set(f, []); listingIdx.figs.get(f).push(r); }
+        // Deals saved before the blanks were filled in have the source's own figures: both sets lead here.
+        const figs = r.gone ? [] : [[r.price, r.cfRaw, r.revenue], ...(r.filled?.length ? [r.rawFigs] : [])].map(x => figuresKey(r.src, ...x));
+        for (const f of new Set(figs)) if (f) { if (!listingIdx.figs.has(f)) listingIdx.figs.set(f, []); listingIdx.figs.get(f).push(r); }
       }
     }
     const own = byPath.get(key) || listingIdx.dup.get(key) || null;
@@ -5420,7 +5449,7 @@ try {
   /* ---------- CSV Export ---------- */
   function exportCsv() {
     const ab = boxes.find(b => b.id === activeBox), bm = ab ? results.get(ab.id) : null;
-    const head = ["Title", "Source", "Deal stage", "Industry", "Type", "Location", "State", "Asking price", "Revenue", "Cash flow", "Cash flow looks wrong", "EBITDA", "Multiple", "First seen", "Last seen", "Link", `Decision (${currentClient() || "no client"})`, "Decided on", "Other clients' decisions", "Note", "Broker", "Flags"]
+    const head = ["Title", "Source", "Deal stage", "Industry", "Type", "Location", "State", "Asking price", "Revenue", "Cash flow", "Cash flow looks wrong", "EBITDA", "Multiple", "First seen", "Last seen", "Link", `Decision (${currentClient() || "no client"})`, "Decided on", "Other clients' decisions", "Note", "Broker", "Flags", "Broker's own page"]
       .concat(ab ? ["Buy-box", "Decision", "Score", "Max supportable price", "Cash left after debt", "Matched keyword"] : []);
     const q = v => v == null ? "" : /[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
     const lines = [head.map(q).join(",")].concat(filtered.map(r => [
@@ -5428,7 +5457,7 @@ try {
       r.mult != null ? r.mult.toFixed(2) : "", r.first_seen, r.last_seen, r.url,
       ...(d => [d ? decLabel(d) : "", d?.d || ""])(decisionMap()[r.key]),
       othersFor(r.key).map(o => `${o.client}: ${o.s === "accepted" ? "Accepted" : "Axed"} ${o.d}`).join("; "),
-      triage.notes[r.key] || "", r.broker, flagsOf(r).map(f => FLAG_LABEL[f] || "Food").join("; ")
+      triage.notes[r.key] || "", r.broker, flagsOf(r).filter(f => f !== "undated").map(f => FLAG_LABEL[f] || "Food").join("; "), brokerPageOf(r)
     ].concat(ab ? (m => [ab.name, m?.decision || "", m?.conf != null ? Math.round(m.conf) : "", m?.maxSupport && isFinite(m.maxSupport) ? Math.round(m.maxSupport) : "", m?.after != null ? Math.round(m.after) : "", m?.kw || ""])(bm.get(r.key)) : []).map(q).join(",")));
     const blob = new Blob([lines.join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
@@ -5449,7 +5478,7 @@ try {
     const detail = ages.map(([k, mins]) => `${SRC[k].label}: updated ${fmt(mins)}`).join("\n");
     const total = list.reduce((n, [, m]) => n + (m.site_total || m.tracked || 0), 0);
     $("status").innerHTML = `<span class="fresh" title="${esc(detail)}${stale ? "\nOne source is older than expected: check its latest Actions run" : ""}"><span class="dot${stale ? " stale" : ""}"></span>Updated ${fmt(newest)}</span>`
-      + (total ? `<span class="total"><strong>${total.toLocaleString()}</strong> across ${list.length} ${list.length === 1 ? "site" : "sites"}</span>` : "");
+      + (total ? `<span class="total"><strong>${total.toLocaleString()}</strong> across ${list.length} ${list.length === 1 ? "source" : "sources"}</span>` : "");
   }
 
   const RAW_DATA = "https://raw.githubusercontent.com/MrPaoloSarino/dealsourcing-cloud/refs/heads/main/docs/data/";
@@ -5473,6 +5502,7 @@ try {
     : src === "bizben" ? ((/-(\d{4,10})\/?$/.exec(path) || [])[1] || path)
     : src === "vaid" ? ((/-(\d{6})\/?$/.exec(path) || [])[1] || path)
     : src === "ibex" ? ((/^(\d{5})[a-z]*-/.exec(path) || [])[1] || path)
+    : src === "dealledger" ? path.split("#").pop()
     : src === "link" ? path.split("/")[0].toUpperCase() : path;
   function withJustIn(src, blob, just) {
     if (!blob || !just?.rows) return blob;
@@ -5484,12 +5514,28 @@ try {
     return { ...blob, meta, rows: [...extra, ...blob.rows] };
   }
 
+  /* The same deal on the broker's own site, found by DealLedger (dealledger/import_dealledger.py). A certain twin fills in
+     the price, revenue, cash flow and broker our source leaves blank; figures our source does show are never changed. */
+  const SAME_FILE = "dealledger_same.json";
+  let sameDeals = null;
+  function joinTwin(r, t) {
+    r.own = { url: t.url, sure: t.sure === 2, cash_flow: t.cash_flow };
+    r.rawFigs = [r.price, r.cash_flow, r.revenue];
+    (r.dups = r.dups || []).push("dealledger:" + t.n);
+    const price = r.price || t.price, rev = r.revenue || t.revenue, cf = t.cash_flow;
+    const fits = cf && !r.ebitda && !(rev && cf >= rev) && !(price && (cf === price || cf > price * 2)) && cf <= 50e6;
+    r.filled = ["price", "revenue", "cash_flow", "broker"].filter(k => !r[k] && t[k] && (k !== "cash_flow" || fits));
+    for (const k of r.filled) r[k] = t[k];
+  }
+
   function buildRows() {
     const blobs = SOURCES.map((x, i) => withJustIn(x.key, allBlobs[i], justIn[x.key]));
     rows = []; metas = {};
     const savedKeys = new Set(Object.keys(triage.notes || {}));
     for (const m of Object.values(decisions || {})) if (m && typeof m === "object") for (const k of Object.keys(m)) savedKeys.add(k);
     const seenSig = new Map();   // same title, price and place on the same site = one listing
+    const twins = new Map((sameDeals?.rows || []).map(a => [a[0] + "|" + a[1], Object.fromEntries(sameDeals.fields.map((f, i) => [f, a[i]]))]));
+    const taken = new Set();
     SOURCES.forEach((src, si) => {
       const blob = blobs[si];
       if (!blob) return;
@@ -5521,7 +5567,15 @@ try {
         const twin = seenSig.get(sig);
         if (r.title.trim() && twin && !savedKeys.has(r.key)) { (twin.dups = twin.dups || []).push(r.key); return; }
         if (!twin) seenSig.set(sig, r);
-        r.url = /^https?:/.test(r.path) ? r.path : (meta.base || src.base) + r.path;   // a few BFS listings are on its UK, Canadian or Vault pages
+        r.url = src.key === "dealledger" ? r.path.replace(/#\d+$/, "")
+          : /^https?:/.test(r.path) ? r.path : (meta.base || src.base) + r.path;   // a few BFS listings are on its UK, Canadian or Vault pages
+        const tw = twins.get(src.key + "|" + r.path);
+        if (tw) {
+          joinTwin(r, tw);
+          // Accepted, axed or noted while it was still a DealLedger card: keep that card's key, so nothing saved on it is lost.
+          const old = "dealledger:" + tw.n;
+          if (savedKeys.has(old) && !savedKeys.has(r.key) && !taken.has(old)) { r.dups.push(r.key); r.key = old; taken.add(old); }
+        }
         // Deal stage: Baton publishes it (status); older Baton rows only have it in the teaser.
         r.dstat = r.status || (src.key !== "baton" ? "for_sale"
           : /^Private listing|^Exploring interest/.test(r.teaser) ? "exploring"
@@ -5552,17 +5606,18 @@ try {
         r.peScale = PE_SCALE.test(r.title + " " + r.teaser);
         const effProfit = r.cash_flow || r.ebitda;
         r.mult = r.price && effProfit ? r.price / effProfit : null;
-        r.isNew = meta.baseline_date ? r.first_seen > meta.baseline_date : false;
+        const undated = flagsOf(r).includes("undated");   // DealLedger: its first_seen is not a listing date
+        r.isNew = meta.baseline_date ? r.first_seen > meta.baseline_date && !undated : false;
         r.found = meta.found?.[r.path] || "";
         // Already on the site when tracking began: we don't know how old it is, only that it isn't new.
-        r.early = !!meta.baseline_date && !r.isNew;
+        r.early = src.key === "dealledger" ? undated : !!meta.baseline_date && !r.isNew;
         rows.push(r);
       });
     });
 
     if (!rows.length) $("status").textContent = "Listings couldn't be loaded. Check your connection and refresh.";
     byPath = new Map(rows.map(r => [r.key, r]));
-    listingIdx = null;
+    listingIdx = brokerPages = null;
   }
 
   function fillFilterCounts() {
@@ -5575,12 +5630,13 @@ try {
     };
     const srcCounts = {}, counts = {};
     rows.forEach(r => { srcCounts[r.src] = (srcCounts[r.src] || 0) + 1; if (r.state) counts[r.state] = (counts[r.state] || 0) + 1; });
-    fill("src", SOURCES.filter(x => srcCounts[x.key]).map(x => `<option value="${x.key}">${x.label} (${srcCounts[x.key].toLocaleString()})</option>`).join(""));
+    fill("src", SOURCES.filter(x => srcCounts[x.key]).map(x => `<option value="${x.key}">${x.label}${x.note ? `, ${x.note}` : ""} (${srcCounts[x.key].toLocaleString()})</option>`).join(""));
     fill("state", Object.keys(counts).sort().map(s => `<option value="${s}">${s} (${counts[s].toLocaleString()})</option>`).join(""));
   }
 
   async function load() {
-    const [js, ...blobs] = await Promise.all([fetchJustIn(), ...SOURCES.map(x => fetchData(x.file))]);
+    const [js, same, ...blobs] = await Promise.all([fetchJustIn(), fetchData(SAME_FILE), ...SOURCES.map(x => fetchData(x.file))]);
+    sameDeals = same;
     JUST_KEYS.forEach((k, i) => { justIn[k] = js[i]; });
     allBlobs = blobs;
     buildRows();
@@ -5626,7 +5682,7 @@ try {
     if (full || Date.now() - lastQuick >= QUICK_MS) {
       checking = true;
       try {
-        const [js, ...big] = await Promise.all([fetchJustIn(), ...(full ? SOURCES.map(x => fetchData(x.file)) : [])]);
+        const [js, same, ...big] = await Promise.all([fetchJustIn(), full ? fetchData(SAME_FILE) : null, ...(full ? SOURCES.map(x => fetchData(x.file)) : [])]);
         lastQuick = Date.now();
         if (full) lastFull = lastQuick;
         js.forEach((j, i) => {
@@ -5636,6 +5692,7 @@ try {
           justIn[k] = j;
           if (metas[k]) metas[k].checked_utc = j.meta?.checked_utc;
         });
+        if (same && stampOf(same) !== stampOf(sameDeals)) { sameDeals = same; waiting = true; }
         big.forEach((b, i) => { if (b && stampOf(b) !== stampOf(allBlobs[i])) { allBlobs[i] = b; waiting = true; } });
         if (big.length) textFiles.clear();
       } finally { checking = false; }
@@ -7729,6 +7786,7 @@ try {
       price: r.price, revenue: r.revenue, cash_flow: r.cash_flow, ebitda: r.ebitda, first_seen: r.first_seen,
       status: r.gone ? "gone" : r.status || "for_sale",
       teaser: r.teaser, broker: r.broker, flags: flagsOf(r),
+      broker_page: brokerPageOf(r) || null, from_broker_page: r.filled || [],
       other_clients_inquired: otherClients,
       match: match ? {
         decision: match.decision,
@@ -7805,7 +7863,7 @@ try {
   }
 
   window.DealSourcingAPI = {
-    version: "1.5.0",
+    version: "1.6.0",
 
     /** Wait until listings (and cloud session, if signed in) finish loading. */
     async ready(timeoutMs = 15000) {

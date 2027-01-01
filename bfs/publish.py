@@ -143,7 +143,7 @@ def to_int(v: str):
 def teaser_of(row: dict) -> str:
     """M&A Vault cards carry no dollar figures; keep their one-line pitch instead.
     Sources with a short description on every card (Tupelo, Baton, FCBB, Sunbelt, BizBen) keep it for all rows."""
-    if row.get("source") in ("Tupelo", "Baton", "FCBB", "Sunbelt", "BizBen", "V-AID", "IBEX", "Synergy", "Viking"):
+    if row.get("source") in ("Tupelo", "Baton", "FCBB", "Sunbelt", "BizBen", "V-AID", "IBEX", "Synergy", "Viking", "DealLedger"):
         return " ".join((row.get("card_text") or "").split())[:240]
     if row.get("kind") != "mna_vault":   # BusinessesForSale cards: the card's own description
         return " ".join((row.get("description") or "").split())[:240]
@@ -176,8 +176,8 @@ def build_row(row: dict, path: str, first_seen: str, today: str, is_bfs: bool) -
         # The scraper's stage wins; otherwise read "UNDER CONTRACT" / "SOLD" from the title.
         "status": stage_of((row.get("status") or "").strip(), row["title"], row.get("description") or row.get("card_text") or ""),
         "broker": (row.get("broker") or "").strip() or HOUSE_BROKER.get(row.get("source") or "", ""),
-        "flags": flags_of(row["title"], row.get("category") or "",
-                          row.get("description") or (row.get("card_text") if not is_bfs else "") or ""),
+        "flags": merge_flags(row.get("flags") or "", flags_of(row["title"], row.get("category") or "",
+                             row.get("description") or (row.get("card_text") if not is_bfs else "") or "")),
     }
 
 
@@ -254,16 +254,20 @@ def main() -> int:
     now = just_in.stamp()
     found = dict(meta.get("found") or {})
 
+    for path in run.get("drop") or []:      # DealLedger: a deal that is now shown as another source's card
+        existing.pop(path, None)
     existing_before = [dict(r) for r in existing.values()]
     added = 0
     for row in scraped:
         path = row["url"].replace(prefix, "")
         prev = existing.get(path)
-        rec = build_row(row, path, prev["first_seen"] if prev else early.get(path, today)[:10], today, is_bfs)
+        since = row.get("first_seen") or early.get(path, today)[:10]    # DealLedger knows its listing dates
+        rec = build_row(row, path, prev["first_seen"] if prev else since, today, is_bfs)
         apply_details(rec, details.get(path))
         if not prev:
             added += 1
-            found[path] = early.get(path, now)
+            if since == today or path in early:
+                found[path] = early.get(path, now)
         existing[path] = rec
 
     cutoff = (date.today() - timedelta(days=DROP_AFTER_DAYS)).isoformat()

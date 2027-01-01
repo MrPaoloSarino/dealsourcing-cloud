@@ -160,6 +160,10 @@ await DealSourcingAPI.checkDeals(["https://...", "https://..."], { client: "Clie
 // Up to 200 deals. One bad row never stops the rest. Use dryRun: true to preview.
 await DealSourcingAPI.saveInquiries([{ link: "https://...", notes: "..." }], { client: "Client A", dryRun: true });
 ```
+Since v1.6.0 every listing also has `broker_page` (the broker's own page, when known) and `from_broker_page` (which of
+`price, revenue, cash_flow, broker` were blank at the source and come from that page). Every call that takes a link also
+accepts a broker's own page.
+
 Search filters: `q, source, state, stage, priceMin, priceMax, cashFlowMin, cashFlowMax, maxMultiple, broker, flag,
 firstSeenDays, minScore, hiddenBy`. Reason codes: `stage, inquired, axed, industry, broker, franchise, cash_only,
 licence, location, figures, profit, price, debt`. `saveInquiries` fills missing figures of a **new** deal from the
@@ -181,6 +185,16 @@ Each source publishes a compact JSON file (`{ meta, fields, rows }`):
 | Baton | `.../docs/data/baton.json` | `https://dealsourcing-cloud.onrender.com/data/baton.json` |
 | FCBB | `.../docs/data/fcbb.json` | `https://dealsourcing-cloud.onrender.com/data/fcbb.json` |
 | Sunbelt | `.../docs/data/sunbelt.json` | `https://dealsourcing-cloud.onrender.com/data/sunbelt.json` |
+| DealLedger (600+ broker sites) | `.../docs/data/dealledger.json` | `https://dealsourcing-cloud.onrender.com/data/dealledger.json` |
+
+**DealLedger** rows: `path` is the broker's own page plus `#<listing number>`; open the part before the `#`. The key is
+`dealledger:<listing number>`. The flag `undated` means the deal was already up when DealLedger first read that site, so
+`first_seen` is not its listing date. There is no description.
+
+`.../docs/data/dealledger_same.json` lists the deals of the **other** sources that DealLedger also found on the broker's own
+site: `src`, `path` (as in that source's file), `n` (listing number), `sure` (2 = certain, 1 = probably), `price`,
+`cash_flow`, `revenue`, `broker`, `url` (the broker's page). The deal screen fills a source's blank figures from rows with
+`sure` 2 and never changes a figure the source does show.
 
 ---
 
