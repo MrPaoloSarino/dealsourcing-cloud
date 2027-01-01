@@ -125,6 +125,9 @@ Presentation brief) and `decision` (`"yes"`, `"maybe"`, `"no"` or `null`). Money
 `"1.2m"` or `"450k"`. When `drive_url` is set, the deal screen shows a clickable Drive icon on that deal
 (Tab 1 rows and tearsheet, Pipeline, Presentation and the Client Desk).
 
+`presentation.followups` holds the days marked "Followed up" in the Pipeline tab, e.g. `["2027-01-02"]`. Both edit calls leave it
+alone; keep it if you write `presentation` directly.
+
 **From a script (API key, no browser):** `POST /rest/v1/rpc/ds_edit_deal` and `ds_list_deals`, part of
 the key-based script API. Setup SQL and the Python client live in the private desktop repo
 (`backups/cloud_setup/14_edit_deal_api.sql`, `api_client/ds_api.py`, see `api_client/README.md` there).

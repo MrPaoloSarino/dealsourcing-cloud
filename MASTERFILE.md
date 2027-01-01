@@ -1,7 +1,7 @@
 # DealSourcing Cloud — Master File
 
 Full context for any AI assistant or developer picking up this project. Read this first.
-Last updated: 2026-12-15 (client-side Hide axed, Drive links, edit-deal API).
+Last updated: 2027-01-02 (follow-up lists in the Pipeline tab; BusinessesForSale pause rule).
 
 > **Privacy rule (hard):** this repository is **public**. Never commit client names, buy-box
 > criteria, inquiry/pipeline data, or any credentials. Client buy-boxes live only in the
@@ -87,6 +87,7 @@ file; the `refs/heads/main/...` form worked immediately. The loader uses `refs/h
 | `link/scrape_link.py` | LINK Business scraper, plain HTTP (`curl_cffi`). robots.txt allows all. Walks `/businesses-for-sale`, `?page=2..N` (24 cards/page, ~19 pages, ~451 listings; site total from the page title "View 451 Profitable Businesses"). Card = `div.vertical-listing`: `h3 a` (link `/businesses-for-sale/<ID>/<slug>`, ID like `NYC00138`), labelled `<p>` lines Price, Profit* (SDE → `cash_flow`), Sales (→ `revenue`), Location (region link, "Brooklyn business for sale"), State (full name, sometimes missing), Industry (→ `category`), Broker. Location written as "Region, ST"; state from the State line, else a state named in the region, else `REGION_HINTS` (Long Island → NY, Fort Worth → TX, …). Status box `<figure><div class="Current">` (offer/contract → `under_contract`, sold skipped). Deduped by ID; stops when a page adds nothing. Blocked = keep last data, fail only after 14 days; a run with no listings and no block fails (layout change). `--html-file` parses a saved page offline. Writes `out_link/listings.csv` + `run.json`. Deal screen and `ds_api.py` key LINK deals as `link:<ID>`. |
 | `bfs/watch_new.py` | **15-minute watcher** for BusinessesForSale (2026-12-18). ~4 page loads: results page 1 and three "hot" pages where new listings appear (it follows them when they move, `meta.hot`), plus, about hourly, the site's own list (`/us/sitemap/listings/1` and `/2`, linked from robots.txt; the site rebuilds it hourly). Opens only listings we don't have and writes `docs/data/just_in.json` (format: `bfs/just_in.py`), never `bfs.json`. Refused once = stops and stays away 2 hours. Tests: `bfs/test_watch.py`. Saved by `scripts/save_just_in.sh`. |
 | `bfs/publish.py` | Generic publisher (default BusinessesForSale; Tupelo passes `--data docs/data/tupelo.json --prefix https://www.tupelosmb.com/marketplace/listings/ --label Tupelo`). Merges a run into the source's data file: keeps `first_seen` from earlier runs, sets `last_seen` to today, derives US state code from location, keeps a short teaser for M&A Vault cards, **drops listings not seen for 21 days**. Row order in the file = the site's order (newest first): this run's listings in site order, then the rest in their previous order, stable-sorted by `first_seen` desc. Sets `meta.baseline_date` on first ever run (listings first seen after it are "New"). |
+| `bfs/pause.py` | What the BusinessesForSale jobs do when the site refuses them (2027-01-02): sweeps and watcher share one 2-hour pause (`meta.refused_utc` in `bfs.json`, `meta.blocked_utc` in `just_in.json`). A refused or paused sweep ends quietly; it fails, so GitHub emails, only when no sweep has got through for 24 hours (`meta.last_good_utc`). The page the site showed is kept in the run's files as `refused_page.html`. Tests: `bfs/test_pause.py`. |
 | `scripts/save_data.sh` | `save_data.sh "<commit msg>" [publish args…]`: runs publish, then commits and pushes `docs/data/*.json` as `dealsourcing-bot` (retries with `git pull --rebase`). |
 | `.github/workflows/bfs_watch.yml` | Runs the watcher. Started every 15 minutes by Supabase job `sweep-bfs-watch` (`17_bfs_watcher.sql` on the PC). |
 | `.github/workflows/tupelo_sweep.yml` | Tupelo schedule (below). |
@@ -146,10 +147,18 @@ site's RSS feed `/us/search/businesses-for-sale.rss`, 25 newest items with pubDa
   IC tearsheet on the right), **2 Client Buy Box** (every buy-box as a card with match counts, criteria, SBA max price,
   "View N deals" and Edit), and **3 Pipeline** (added 2026-12-04: full cloud inquiry tracker mirroring desktop `inquiries.html`
   for all Supabase inquiries across every source including Deal Capture and off-market deals — 4 customizable KPI cards,
-  search/client/status/source/sort filters, 7+ day "Needs follow-up" highlighting, Hide axed/passed toggle, collapsible
+  search/client/status/source/sort filters, "Needs follow-up" lists (below), Hide axed/passed toggle, collapsible
   "+ Add a deal" with duplicate checks and live-listing auto-fill, inline editing for date/title/client/status/price/SDE/revenue/location/notes,
   "IC Model →" jump back to Tab 1, and UTF-8 Excel-friendly CSV export). Keys `1` / `2` / `3` switch tabs; the open tab is
   remembered (`dealscreen-view`). With a profile lock, Tab 2 and Tab 3 scope strictly to the locked client.
+- **Follow-up lists (2027-01-02, plain date rules, no AI).** A deal is due when it is still Inquired or NDA sent and 7 days
+  (`FOLLOW_DAYS`) have passed since the inquiry or the last "Mark followed up" click. Setting NDA sent in the Pipeline also restarts
+  the 7 days. "Needs follow-up" opens three lists (`listingState()`): **For sale**, **Can't check** (a site the app doesn't read,
+  franchise ads, odd links) and **Likely gone** (sold, under contract, or not found although the site was read in full after the
+  inquiry). A renamed listing gets a new link, so a missing one is matched by the same figures in the same state on the same site
+  (`listingFor()`); without saved figures it lands in Likely gone, and its old link still forwards on BusinessesForSale.
+  Click days are saved on the deal: `inquiries.presentation.followups` = `["2027-01-02", ...]`, no SQL needed. Keep that key when
+  writing `presentation` (`presObj()` passes it on). The CSV export has Listing, Last Follow-up and Follow-ups at the end.
 - **Layout ("Private Equity Origination Desk", designed by the user 2026-11-19, phone fixes by Claude):**
   dark racing-green masthead (`--pe #0B3D2E`, gold accent `--gold-bright #E4C162`, Newsreader serif + Public Sans)
   with freshness dot, site totals, Import Buy-Boxes / Back up / Export CSV; a **Mandates** ribbon (buy-boxes as tabs,
@@ -375,6 +384,7 @@ Rows show the decision tag and "Matched "keyword", supports up to $X, $Y left af
 
 | Date (Manila) | Change |
 |---|---|
+| 2027-01-02 | **Follow-up lists in the Pipeline tab:** dead listings no longer count, the days run from the last follow-up instead of the inquiry, one click marks a follow-up (section 5). **BusinessesForSale refusals:** shared 2-hour pause, quiet end, email only after a day without a good sweep, refusal page kept (`bfs/pause.py`). **Tupelo and BusinessesForSale runs check out the latest `main`:** a quick check queued behind the full crawl started from old data and could not save, which was behind Tupelo's nightly "Run failed" emails. |
 | 2026-12-23 | **Bot data commits start with `[skip render]`**, so Render only rebuilds for code changes. It was rebuilding on every data save (up to ~270 a day) and had used 70% of its 500 free build minutes. The page loads the app and data from GitHub raw, so nothing goes stale; only the fallback copy on Render is older. |
 | 2026-12-23 | **Matching follows the user's own valuation rules** (screen API 1.5.0): loan type per buy-box, 4× price cap, 1.5× debt coverage; the old 2.4× coverage and the stress-test cut-off hid deals that pass. New tag "Tighter numbers". Tearsheet, Client Desk and Presentation use the same loan math. Sign-in now refreshes buy-boxes already in the browser; before, it only added missing ones, so number changes never reached them. |
 | 2026-12-27 | **V-AID, IBEX, Synergy and Viking added** (sources 8-11): `brokers/scrape_brokers.py <site>`, one workflow `brokers_sweep.yml` that starts after every Baton sweep and skips a site read less than 5 hours ago (no timer of its own). Tests: `brokers/test_brokers.py`. Deals keyed `vaid:<file number>`, `ibex:<file number>`, `synergy:<slug>`, `viking:<slug>`. Synergy keeps sold deals on its list for years (219 of 361); they are left out. IBEX has two lists: `/buybusines/` is the current one, `/buybusiness/` dates from 2022. |

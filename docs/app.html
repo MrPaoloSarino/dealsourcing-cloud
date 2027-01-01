@@ -462,6 +462,8 @@ try {
   }
   .pipe-pill[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
   .pipe-pill.axed[aria-pressed="true"] { background: var(--pe-soft); border-color: var(--pe); color: var(--pe); }
+  .pipe-follow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+  .pipe-follow p { flex: 1 1 320px; margin: 0; font-size: 12px; color: var(--muted); }
 
   .pipe-table { width: 100%; border-collapse: separate; border-spacing: 0; }
   .pipe-table thead th {
@@ -510,6 +512,9 @@ try {
     display: inline-block; margin: 3px 0 0 6px; font-size: 10px; font-weight: 700;
     padding: 1px 6px; border-radius: 3px; background: var(--gold-soft); color: var(--gold-ink);
   }
+  .p-follow { display: block; width: 124px; height: 26px; margin-top: 5px; padding: 0 8px; font-size: 11.5px; font-weight: 600; }
+  .p-followed { display: block; margin: 5px 0 0 4px; font-size: 11px; color: var(--muted); }
+  .p-followed .linkish { font-size: 11px; }
   .p-status {
     font-weight: 700; font-size: 11.5px; border: 0; border-radius: 99px;
     height: 26px; padding: 0 10px; width: 124px; cursor: pointer; text-align: center;
@@ -614,6 +619,7 @@ try {
   }
   .seg input { position: absolute; opacity: 0; pointer-events: none; }
   .seg label:has(input:checked) { background: var(--panel); color: var(--pe); box-shadow: 0 1px 2px rgba(11,61,46,.12); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--pe); outline-offset: 1px; }
 
   .check-pill {
     display: inline-flex; align-items: center; gap: 6px;
@@ -2525,9 +2531,19 @@ try {
         <option value="sde:desc">Cash flow, high to low</option>
         <option value="client:asc">Client, A to Z</option>
       </select>
-      <button type="button" class="pipe-pill" id="pFollowBtn" aria-pressed="false" title="Inquired or NDA sent for 7+ days with no update">Needs follow-up (<span id="pFollowCount">0</span>)</button>
+      <button type="button" class="pipe-pill" id="pFollowBtn" aria-pressed="false" title="Inquired or NDA sent, still for sale, and 7 or more days since the inquiry or your last follow-up">Needs follow-up (<span id="pFollowCount">0</span>)</button>
       <button type="button" class="pipe-pill axed" id="pHideAxedBtn" aria-pressed="false" title="Hide Axed and Passed inquiries">Hide axed/passed (<span id="pAxedCount">0</span>)</button>
       <button type="button" class="linkish" id="pClearBtn" hidden>Clear</button>
+    </div>
+
+    <!-- The three follow-up lists, shown while "Needs follow-up" is on -->
+    <div class="pipe-follow" id="pipeFollowBar" hidden>
+      <div class="seg" role="radiogroup" aria-label="Which follow-ups to show">
+        <label><input type="radio" name="pfollow" value="live" checked>For sale (<span id="pf-live">0</span>)</label>
+        <label><input type="radio" name="pfollow" value="unknown">Can't check (<span id="pf-unknown">0</span>)</label>
+        <label><input type="radio" name="pfollow" value="off">Likely gone (<span id="pf-off">0</span>)</label>
+      </div>
+      <p id="pipeFollowHint"></p>
     </div>
 
     <div class="tablewrap" id="pipeTableWrap">
@@ -4766,14 +4782,132 @@ try {
   let pipeShown = PAGE;
   const stClass = s => "st-" + String(s || "Inquired").split(" ")[0];
 
+  /* ---------- Follow-ups: plain date rules, nothing to set up ----------
+     Due = still Inquired or NDA sent, and FOLLOW_DAYS since the inquiry or the last "Mark followed up" click.
+     The click days are saved on the deal (inquiries.presentation.followups: ["2027-01-02", ...]), so every browser
+     profile and phone has them. What the site checks found sorts the due deals into three lists (listingState). */
+  const FOLLOW_DAYS = 7;
+  const FOLLOW_HINTS = {
+    live: `Still listed. Contact the broker, then press Mark followed up. The deal leaves this list and comes back in ${FOLLOW_DAYS} days if its status is the same.`,
+    unknown: "From sites this app doesn't read, or links it can't match. Open the listing to see if it's still for sale.",
+    off: "Sold, under contract or no longer found on its site. If the seller only renamed the listing, its open link still works.",
+  };
+  let followList = "live";
+  const cleanDays = v => [...new Set((Array.isArray(v) ? v : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort();
+  const followDays = d => cleanDays(d?.presentation?.followups);
+  const addToday = days => cleanDays([...days, todayIso()]);
+
   function staleDays(d) {
     if (!d || !FOLLOWUP_STATUSES.has(d.status)) return 0;
-    const ref = d.inquiry_date || (d.updated_at ? String(d.updated_at).slice(0, 10) : "");
-    if (!ref) return 0;
-    const days = daysAgo(ref);
-    return isFinite(days) && days > 0 ? days : 0;
+    const last = followDays(d).at(-1) || "", asked = d.inquiry_date || "";
+    const ref = (last > asked ? last : asked) || (d.updated_at ? String(d.updated_at).slice(0, 10) : "");
+    const days = Math.round((Date.parse(todayIso()) - Date.parse(ref)) / 864e5);   // whole days on this computer's calendar
+    return days > 0 ? days : 0;
   }
-  const isStaleInq = d => staleDays(d) >= 7;
+  const isStaleInq = d => staleDays(d) >= FOLLOW_DAYS;
+
+  // The listing behind a deal. A seller who renames a listing gives it a new link, so when the old one is missing,
+  // take the live listing with the same figures in the same state on the same site.
+  let listingIdx = null;   // made when first needed, dropped when new listing data arrives
+  const placeState = loc => { for (const p of String(loc || "").split(",").reverse()) { const c = toCode(p); if (c) return c; } return ""; };
+  const figuresKey = (src, price, cf, rev) => +price && (+cf || +rev) ? [src, +price, +cf || 0, +rev || 0].join("|") : "";
+  function listingFor(d) {
+    const key = d?.listing_key;
+    if (!key) return null;
+    if (!listingIdx) {
+      listingIdx = { dup: new Map(), figs: new Map() };
+      for (const r of rows) {
+        for (const k of r.dups || []) listingIdx.dup.set(k, r);
+        const f = r.gone ? "" : figuresKey(r.src, r.price, r.cfRaw, r.revenue);
+        if (f) { if (!listingIdx.figs.has(f)) listingIdx.figs.set(f, []); listingIdx.figs.get(f).push(r); }
+      }
+    }
+    const own = byPath.get(key) || listingIdx.dup.get(key) || null;
+    if (own && !own.gone) return own;
+    const same = listingIdx.figs.get(figuresKey(key.split(":")[0], d.price, d.sde, d.revenue)) || [], st = placeState(d.location);
+    return (st ? same.find(r => r.state === st) : same.length === 1 ? same[0] : null) || own;
+  }
+
+  // live = still for sale; off = sold, under contract or no longer found; unknown = the app can't tell.
+  function listingState(d) {
+    const key = d?.listing_key || "", src = key.split(":")[0], meta = metas[src];
+    if (!meta) return { s: "unknown" };
+    const r = listingFor(d);
+    if (r) return r.dstat === "for_sale" || r.dstat === "exploring" ? { s: "live" } : { s: "off", stage: r.dstat, tag: STAGE_LABEL[r.dstat] || "Off the market" };
+    // Not in the data: gone, once its site was read in full after the inquiry. BusinessesForSale franchise ads are
+    // left out of the data on purpose, and some old links aren't listing pages.
+    const listed = src !== "bfs" || /^bfs:[^/]+\.aspx$/i.test(key);
+    return listed && meta.gone_before && d.inquiry_date && d.inquiry_date < meta.gone_before ? { s: "off", stage: "gone", tag: "Not found" } : { s: "unknown" };
+  }
+  const followDue = (d, list = "live") => isStaleInq(d) && listingState(d).s === list;
+
+  // The deal's follow-up days after a change, read fresh from the cloud so nothing another profile saved is lost.
+  async function withFollowDays(cur, change) {
+    let pres = cur.presentation;
+    if (cloud.hasPresCol) {
+      const [now] = await sb(`inquiries?select=presentation&id=eq.${cur.id}`) || [];
+      if (!now) throw new Error("this deal is no longer in your pipeline, press Refresh");
+      pres = now.presentation;
+    }
+    const out = { ...(pres && typeof pres === "object" ? pres : {}) }, days = change(cleanDays(out.followups));
+    if (days.length) out.followups = days; else delete out.followups;
+    return out;
+  }
+
+  async function toggleFollowUp(id, btn) {
+    const cur = cloud.byId.get(id), tr = btn.closest("tr");
+    if (!cur) return;
+    const undo = followDays(cur).at(-1) === todayIso();
+    btn.disabled = true;
+    try {
+      const presentation = await withFollowDays(cur, undo ? days => days.filter(x => x !== todayIso()) : addToday);
+      if (cloud.hasPresCol) {
+        const [row] = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: { presentation }, prefer: "return=representation" }) || [];
+        if (!row) throw new Error("it did not apply, check your sign-in");
+        syncCloudRow(row);
+      } else {   // no presentation column yet: kept in this browser, like the Presentation briefs
+        presLocalCache[String(cur.id)] = presentation; savePresLocal();
+        syncCloudRow({ ...cur, presentation });
+      }
+      paintFollow(tr, cloud.byId.get(cur.id));
+      renderFollowBar();
+      tr.querySelector("[data-pfollow]")?.focus({ preventScroll: true });
+      showToast(undo ? "Follow-up removed" : `Followed up. Back on the list in ${FOLLOW_DAYS} days`);
+    } catch (err) {
+      btn.disabled = false;
+      showToast("Save failed: " + err.message, true);
+    }
+  }
+
+  const staleBadge = (d, sd) => `<span class="p-stale" title="${followDays(d).length ? `${sd} days since your last follow-up` : `In ${esc(d.status)} for ${sd} days`}">${sd}d waiting</span>`;
+  function followHtml(d) {
+    if (!FOLLOWUP_STATUSES.has(d.status)) return "";
+    const days = followDays(d), last = days.at(-1), today = last === todayIso();
+    const btn = pipePrefs.followOnly && !today && isStaleInq(d)
+      ? `<button type="button" class="p-follow" data-pfollow="${d.id}" title="Press after you contact the broker. The ${FOLLOW_DAYS} days start again.">Mark followed up</button>` : "";
+    const note = last ? `<span class="p-followed">Followed up ${today ? "today" : esc(shortDate(last))}${days.length > 1 ? `, ${days.length} times` : ""}${today ? ` <button type="button" class="linkish" data-pfollow="${d.id}">Undo</button>` : ""}</span>` : "";
+    return btn + note;
+  }
+  // Redraw one row's waiting badge and follow-up line, so the row you're working on stays where it is.
+  function paintFollow(tr, d) {
+    if (!tr || !d) return;
+    const sd = staleDays(d), stale = sd >= FOLLOW_DAYS && listingState(d).s !== "off";
+    tr.classList.toggle("is-stale", stale);
+    tr.querySelector(".p-stale")?.remove();
+    if (stale) tr.querySelector("td")?.insertAdjacentHTML("beforeend", staleBadge(d, sd));
+    const box = tr.querySelector(".p-fu");
+    if (box) box.innerHTML = followHtml(d);
+  }
+  function renderFollowBar() {
+    $("pFollowCount").textContent = pipeBaseScope().filter(d => followDue(d)).length.toLocaleString();
+    $("pipeFollowBar").hidden = !pipePrefs.followOnly;
+    if (!pipePrefs.followOnly) return;
+    const due = { live: 0, unknown: 0, off: 0 };
+    for (const d of pipeFiltered(true)) due[listingState(d).s]++;
+    for (const k in due) $("pf-" + k).textContent = due[k].toLocaleString();
+    document.querySelector(`input[name="pfollow"][value="${followList}"]`).checked = true;
+    $("pipeFollowHint").textContent = rows.length ? FOLLOW_HINTS[followList] : "Listings couldn't be loaded, so nothing can be checked right now. Refresh the page.";
+  }
 
   function pipeBaseScope() {
     if (!cloud.ready) return [];
@@ -4852,7 +4986,7 @@ try {
     return list;
   }
 
-  function pipeFiltered() {
+  function pipeFiltered(allFollowLists = false) {
     const base = pipeBaseScope();
     const q = $("pq").value.trim().toLowerCase();
     const fc = $("pclient").value;
@@ -4864,7 +4998,7 @@ try {
         if (AXED_STATUSES.has(d.status) || d.status === "Closed") return false;
       } else if (fs && d.status !== fs) return false;
       if (fsrc && (d.source_site || "") !== fsrc) return false;
-      if (pipePrefs.followOnly && !isStaleInq(d)) return false;
+      if (pipePrefs.followOnly && !(allFollowLists ? isStaleInq(d) : followDue(d, followList))) return false;
       if (pipePrefs.hideAxed && !fs && AXED_STATUSES.has(d.status)) return false;
       if (q) {
         const hay = [d.title, d.client, d.location, d.notes, d.source_site, d.link, d.status].map(x => String(x || "").toLowerCase()).join(" ");
@@ -4913,9 +5047,8 @@ try {
     const list = pipeFiltered();
     updatePipeKpis(list);
 
-    const followCt = base.filter(isStaleInq).length;
     const axedCt = base.filter(d => AXED_STATUSES.has(d.status)).length;
-    $("pFollowCount").textContent = followCt.toLocaleString();
+    renderFollowBar();
     $("pAxedCount").textContent = axedCt.toLocaleString();
     $("pFollowBtn").setAttribute("aria-pressed", String(pipePrefs.followOnly));
     $("pHideAxedBtn").setAttribute("aria-pressed", String(pipePrefs.hideAxed));
@@ -4930,7 +5063,10 @@ try {
 
     const slice = list.slice(0, pipeShown);
     $("pipeEmpty").hidden = list.length > 0;
-    $("pipeEmptyMsg").textContent = base.length
+    const otherFilters = $("pq").value.trim() || (!lockName && $("pclient").value) || $("pstatus").value || $("psrc").value;
+    $("pipeEmptyMsg").textContent = pipePrefs.followOnly && !otherFilters && followList === "live" && rows.length
+      ? `No follow-ups due. Deals show up here ${FOLLOW_DAYS} days after the inquiry or your last follow-up.`
+      : base.length
       ? "No inquiries match your current filters. Try clearing a filter."
       : "No inquiries logged yet. Accept a deal on Tab 1, capture one with the Chrome extension, or click + Add a deal above.";
 
@@ -4938,7 +5074,7 @@ try {
     const isLocked = !!lockName;
 
     $("pipeRows").innerHTML = slice.map(d => {
-      const sd = staleDays(d), stale = sd >= 7;
+      const sd = staleDays(d), ls = listingState(d), stale = sd >= FOLLOW_DAYS && ls.s !== "off";
       const isWeb = /^https?:\/\//i.test(d.link || "");
       const openUrl = isWeb ? openableLink(d) : "";
       const hasLive = !!(d.listing_key && byPath.has(d.listing_key));
@@ -4949,7 +5085,7 @@ try {
       return `<tr data-pid="${d.id}" class="${stale ? "is-stale" : ""}">
         <td data-pk="Date">
           <input class="p-cell p-date" type="date" data-id="${d.id}" data-f="inquiry_date" value="${esc(d.inquiry_date || "")}">
-          ${stale ? `<span class="p-stale" title="In ${esc(d.status)} for ${sd} days">${sd}d waiting</span>` : ""}
+          ${stale ? staleBadge(d, sd) : ""}
         </td>
         <td class="p-biz" data-pk="Business">
           <input class="p-cell p-title" type="text" data-id="${d.id}" data-f="title" value="${esc(d.title || "")}" placeholder="(untitled)">
@@ -4958,6 +5094,7 @@ try {
             ${openUrl ? `<a href="${esc(openUrl)}" target="_blank" rel="noopener">open ↗</a>` : ""}
             ${driveLinkHtml(driveUrlOf(d))}
             ${hasLive ? `<button type="button" class="p-jump" data-pjump="${esc(d.listing_key)}" title="Open in Tab 1 with IC tearsheet">IC Model →</button>` : ""}
+            ${ls.tag && !AXED_STATUSES.has(d.status) && d.status !== "Closed" ? `<span class="tag stage-${esc(ls.stage)}">${esc(ls.tag)}</span>` : ""}
           </div>
         </td>
         <td data-pk="Client">
@@ -4967,6 +5104,7 @@ try {
         </td>
         <td data-pk="Status">
           <select class="p-status ${stClass(d.status)}" data-id="${d.id}" data-f="status">${stOpts}</select>
+          <div class="p-fu">${followHtml(d)}</div>
         </td>
         <td class="p-num" data-pk="Ask">
           <input class="p-cell p-money" type="text" data-id="${d.id}" data-f="price" value="${esc(fmtMoneyCell(d.price))}" placeholder="—">
@@ -5034,6 +5172,8 @@ try {
         presLocalCache[String(cur.id)] = nextPres; savePresLocal();
         if (cloud.hasPresCol) patchBody.presentation = nextPres;
       }
+      // Sending the NDA is contact with the broker, so the follow-up days start again.
+      if (field === "status" && val === "NDA sent" && cloud.hasPresCol) patchBody.presentation = await withFollowDays(cur, addToday);
       const res = await sb(`inquiries?id=eq.${cur.id}`, { method: "PATCH", body: patchBody, prefer: "return=representation" });
       const row = Array.isArray(res) ? res[0] : res;
       if (!row) throw new Error("Update did not apply (check sign-in or refresh)");
@@ -5043,23 +5183,11 @@ try {
       if (rows.length) apply();
       if (selectedKey && row.listing_key === selectedKey) renderIC();
       updatePipeKpis(pipeFiltered());
-      // Update stale badge in place without disrupting focus
+      // Update the waiting badge and follow-up line in place without disrupting focus
       if (field === "status" || field === "inquiry_date") {
-        const tr = el.closest("tr");
-        if (tr) {
-          const updated = cloud.byId.get(cur.id);
-          const sd = staleDays(updated);
-          tr.classList.toggle("is-stale", sd >= 7);
-          const td = tr.querySelector("td");
-          const badge = td?.querySelector(".p-stale");
-          if (sd >= 7) {
-            if (badge) badge.textContent = `${sd}d waiting`;
-            else td?.insertAdjacentHTML("beforeend", `<span class="p-stale">${sd}d waiting</span>`);
-          } else if (badge) badge.remove();
-        }
-        const base = pipeBaseScope();
-        $("pFollowCount").textContent = base.filter(isStaleInq).length.toLocaleString();
-        $("pAxedCount").textContent = base.filter(d => AXED_STATUSES.has(d.status)).length.toLocaleString();
+        paintFollow(el.closest("tr"), cloud.byId.get(cur.id));
+        renderFollowBar();
+        $("pAxedCount").textContent = pipeBaseScope().filter(d => AXED_STATUSES.has(d.status)).length.toLocaleString();
       }
       showToast("Saved");
     } catch (err) {
@@ -5197,13 +5325,14 @@ try {
 
   function exportPipeCsv() {
     const list = pipeFiltered();
-    const head = ["Date", "Title", "Client", "Status", "Asking Price", "SDE / Cash Flow", "Revenue", "EBITDA", "Location", "Source", "Days Waiting", "Notes", "Link"];
+    const head = ["Date", "Title", "Client", "Status", "Asking Price", "SDE / Cash Flow", "Revenue", "EBITDA", "Location", "Source", "Days Waiting", "Notes", "Link", "Listing", "Last Follow-up", "Follow-ups"];
     const q = v => v == null ? "" : /[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
     const lines = [head.map(q).join(",")].concat(list.map(d => [
       d.inquiry_date || "", d.title || "", d.client || "", d.status || "",
       d.price ?? "", d.sde ?? "", d.revenue ?? "", d.ebitda ?? "",
       d.location || "", d.source_site || "", staleDays(d) || "",
-      d.notes || "", /^https?:\/\//i.test(d.link || "") ? openableLink(d) : ""
+      d.notes || "", /^https?:\/\//i.test(d.link || "") ? openableLink(d) : "",
+      { live: "For sale", unknown: "Can't check" }[listingState(d).s] || listingState(d).tag, followDays(d).at(-1) || "", followDays(d).length || ""
     ].map(q).join(",")));
     const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
@@ -5433,6 +5562,7 @@ try {
 
     if (!rows.length) $("status").textContent = "Listings couldn't be loaded. Check your connection and refresh.";
     byPath = new Map(rows.map(r => [r.key, r]));
+    listingIdx = null;
   }
 
   function fillFilterCounts() {
@@ -5534,6 +5664,7 @@ try {
       if (now) (box || window).scrollBy({ top: now.getBoundingClientRect().top - anchorTop, behavior: "instant" });
     }
     if (view === "bb") renderBuyBoxView();
+    if (view === "pipe" && cloud.ready) renderPipe();
     statusLine();
     const fresh = rows.filter(r => r.isNew && !before.has(r.key) && !r.gone);
     if (!fresh.length || $("toast")?.classList.contains("show")) return;
@@ -5713,7 +5844,8 @@ try {
   let pipeSearchTimer;
   $("pq").addEventListener("input", () => { clearTimeout(pipeSearchTimer); pipeSearchTimer = setTimeout(() => renderPipe(true), 120); });
   for (const id of ["pclient", "pstatus", "psrc", "psort"]) $(id).addEventListener("change", () => renderPipe(true));
-  $("pFollowBtn").addEventListener("click", () => { pipePrefs.followOnly = !pipePrefs.followOnly; savePipePrefs(); renderPipe(true); });
+  $("pFollowBtn").addEventListener("click", () => { pipePrefs.followOnly = !pipePrefs.followOnly; followList = "live"; savePipePrefs(); renderPipe(true); });
+  $("pipeFollowBar").addEventListener("change", e => { followList = e.target.value; renderPipe(true); });
   $("pHideAxedBtn").addEventListener("click", () => { pipePrefs.hideAxed = !pipePrefs.hideAxed; savePipePrefs(); renderPipe(true); });
   $("pClearBtn").addEventListener("click", () => {
     $("pq").value = ""; if (!lockName) $("pclient").value = "";
@@ -5760,6 +5892,8 @@ try {
   $("pipeRows").addEventListener("click", async e => {
     const jump = e.target.closest("[data-pjump]");
     if (jump) { jumpToListing(jump.dataset.pjump); return; }
+    const fu = e.target.closest("[data-pfollow]");
+    if (fu) { toggleFollowUp(+fu.dataset.pfollow, fu); return; }
     const del = e.target.closest("[data-pdel]");
     if (!del) return;
     const id = +del.dataset.pdel, cur = cloud.byId.get(id);
@@ -5807,6 +5941,7 @@ try {
       employees: p.employees || "",
       real_estate: p.real_estate || "",
       reason_for_selling: p.reason_for_selling || "",
+      ...(cleanDays(p.followups).length ? { followups: cleanDays(p.followups) } : {}),   // Pipeline follow-up days: kept when a brief or vote is saved
     };
   }
 
