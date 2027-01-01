@@ -2,7 +2,7 @@
 
 docs/data/text/<source>-<0..31>.json = {path: entry}. Entry keys (empty ones left out):
   d date read, t text (cut at TEXT_MAX), f flags (read from the uncut text), b broker, c industry,
-  s stage, p / r / cf price / revenue / cash flow, x 1 = the page was gone (404).
+  s stage, p / r / cf price / revenue / cash flow, x 1 = the page was gone (404), e 1 = the page gave an error.
 Sources with texts: bfs (from fetch_details.py), fcbb, bizben, vaid, ibex, synergy, viking (their scrapers read the full text).
 """
 

@@ -275,7 +275,7 @@ def main() -> int:
     ap.add_argument("--out", default="out")
     ap.add_argument("--checkpoint-every", type=int, default=0,
                     help="every N pages, save results and run --checkpoint-cmd (0 = off)")
-    ap.add_argument("--listing-pages", type=int, default=400,
+    ap.add_argument("--listing-pages", type=int, default=150,     # 400 until 2027-01-02; fewer since the site began refusing us
                     help="after the crawl, open up to N listing pages for text, broker and removed listings "
                          "(see fetch_details.py; only when --checkpoint-cmd is set, i.e. in the cloud)")
     ap.add_argument("--checkpoint-cmd", default="",
@@ -321,7 +321,8 @@ def main() -> int:
 
         if blocked:
             summary["blocked"] = True
-            summary["refused_utc"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
+            if pause.is_refusal(status, True):
+                summary["refused"] = pause.note(datetime.now(timezone.utc), f"results page {n}", status)
             what = pause.describe(status, REFUSED.get("headers"), html)
             print(f"::warning::BusinessesForSale refused page {n}: {what}. Stopping; the pages read so far are kept.", flush=True)
             pause.save_page(args.out, REFUSED)
@@ -347,7 +348,7 @@ def main() -> int:
         done = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_details.py"),
                                "--max", str(args.listing_pages), "--out", args.out])
         if done.returncode == REFUSED_EXIT:   # the crawl itself is fine, but the next jobs stay away for a while
-            summary["refused_utc"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
+            summary["refused"] = pause.note(datetime.now(timezone.utc), "listing pages")
             write_outputs(args.out, all_rows, summary)
     print(json.dumps({k: v for k, v in summary.items() if k != "pages"}, indent=2))
     step = os.environ.get("GITHUB_STEP_SUMMARY")

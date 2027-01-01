@@ -5521,7 +5521,7 @@ try {
         const twin = seenSig.get(sig);
         if (r.title.trim() && twin && !savedKeys.has(r.key)) { (twin.dups = twin.dups || []).push(r.key); return; }
         if (!twin) seenSig.set(sig, r);
-        r.url = (meta.base || src.base) + r.path;
+        r.url = /^https?:/.test(r.path) ? r.path : (meta.base || src.base) + r.path;   // a few BFS listings are on its UK, Canadian or Vault pages
         // Deal stage: Baton publishes it (status); older Baton rows only have it in the teaser.
         r.dstat = r.status || (src.key !== "baton" ? "for_sale"
           : /^Private listing|^Exploring interest/.test(r.teaser) ? "exploring"

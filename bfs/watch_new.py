@@ -119,7 +119,7 @@ class Watcher:
             time.sleep(self.delay + random.uniform(0, 1) if self.delay else 0)
         self.loads += 1
         status, html = self.get(url)
-        if status in (401, 403, 405, 429) or (html and is_blocked(status, html)):
+        if pause.is_refusal(status, bool(html) and is_blocked(status, html)):
             raise Blocked(f"{pause.describe(status, REFUSED.get('headers'), html)} on {url}")
         return status, html
 

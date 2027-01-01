@@ -21,6 +21,7 @@ import re
 import sys
 import time
 from datetime import date, timedelta
+from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 
@@ -35,6 +36,8 @@ TEXT_DIR = os.path.join("docs", "data", "text")
 REREAD_GOOD_DAYS = 4     # deals that could pass a buy-box: catch "Under Offer" and price changes
 REREAD_DAYS = 45
 MAX_BLOCKED_IN_ROW = 3
+MAX_ERRORS_IN_ROW = 10   # server errors in a row: the site has trouble, try again next run
+RETRY_ERROR_DAYS = 3     # a listing page that gave an error is skipped this long, so it can't hold up the others
 
 
 def parse_detail(html: str) -> dict | None:
@@ -89,7 +92,8 @@ def plan(rows: list[dict], details: dict[str, dict], gone_before: str, today: da
     good = [r["path"] for r in todo if r["first_seen"] < fresh_from and worth_it(r)]
     rest = [r["path"] for r in todo if r["first_seen"] < fresh_from and not worth_it(r)]
     known = [r for r in live if r["path"] in details]
-    again = sorted((r["path"] for r in known if age(r["path"]) >= REREAD_GOOD_DAYS and worth_it(r)), key=age, reverse=True)
+    again = sorted((r["path"] for r in known if age(r["path"]) >= (RETRY_ERROR_DAYS if details[r["path"]].get("e") else REREAD_GOOD_DAYS)
+                    and (worth_it(r) or details[r["path"]].get("e"))), key=age, reverse=True)
     old = sorted((r["path"] for r in known if age(r["path"]) >= REREAD_DAYS and not worth_it(r)), key=age, reverse=True)
     # A quarter of the run always goes to re-reading good deals, so the backlog can't crowd that out.
     keep = min(len(again), limit // 4)
@@ -118,15 +122,16 @@ def main() -> int:
     print(f"{len(rows)} listings, {len(details)} already read, opening {len(todo)}")
 
     session = http.Session()
-    read = removed = odd = blocked_in_row = 0
+    read = removed = odd = errors = errors_in_row = blocked_in_row = 0
     refused = False
     for i, path in enumerate(todo, 1):
-        status, html = fetch(session, blob["meta"]["base"] + path, tries=2)
+        # a few listings are on the site's UK, Canadian or Australian pages: their path is a full address already
+        status, html = fetch(session, urljoin(blob["meta"]["base"], path), tries=2)
         if status in (404, 410):
             details[path] = {"d": today.isoformat(), "x": 1}
             removed += 1
-            blocked_in_row = 0
-        elif status != 200 or is_blocked(status, html):
+            blocked_in_row = errors_in_row = 0
+        elif pause.is_refusal(status, is_blocked(status, html)):
             blocked_in_row += 1
             if blocked_in_row >= MAX_BLOCKED_IN_ROW:
                 what = pause.describe(status, REFUSED.get("headers"), html)
@@ -134,8 +139,17 @@ def main() -> int:
                 pause.save_page(args.out, REFUSED)
                 refused = True
                 break
-        else:
+        elif status != 200:
+            errors += 1
+            errors_in_row += 1
             blocked_in_row = 0
+            if path not in details:
+                details[path] = {"d": today.isoformat(), "e": 1}
+            if errors_in_row >= MAX_ERRORS_IN_ROW:
+                print(f"::warning::{MAX_ERRORS_IN_ROW} listing pages in a row gave an error (HTTP {status}); stopping early")
+                break
+        else:
+            blocked_in_row = errors_in_row = 0
             rec = parse_detail(html)
             if rec:
                 details[path] = {"d": today.isoformat(), **{k: v for k, v in rec.items() if v != ""}}
@@ -147,7 +161,7 @@ def main() -> int:
             save_texts("bfs", details, args.text_dir)
         time.sleep(args.delay + random.uniform(0, 1.5))
     save_texts("bfs", details, args.text_dir)
-    print(f"read {read}, removed from the site {removed}, not a listing page {odd}; {len(details)} saved in total")
+    print(f"read {read}, removed from the site {removed}, not a listing page {odd}, gave an error {errors}; {len(details)} saved in total")
     if odd > 20 and odd > read:
         print("::warning::Most listing pages didn't parse. The site's layout may have changed: check parse_detail()")
     return REFUSED_EXIT if refused else 0

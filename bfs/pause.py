@@ -1,7 +1,7 @@
 """When BusinessesForSale refuses a request, every BusinessesForSale job stays away for PAUSE_HOURS.
 
-The 15-minute watcher notes a refusal in just_in.json (meta.blocked_utc), the sweeps in bfs.json (meta.refused_utc),
-and both read both. A refused or paused sweep ends quietly. Only when no sweep has got through for ALARM_HOURS does it
+The 15-minute watcher notes a refusal in just_in.json (meta.blocked_utc), the sweeps in bfs.json (meta.refused),
+and both read both. A server error (HTTP 500) or a missing page is not a refusal: nobody pauses for those. A refused or paused sweep ends quietly. Only when no sweep has got through for ALARM_HOURS does it
 fail, which makes GitHub send an email. Nothing here tries to get past a refusal.
 """
 
@@ -15,7 +15,16 @@ from datetime import datetime, timezone
 
 PAUSE_HOURS = 2
 ALARM_HOURS = 24
+REFUSAL_CODES = (401, 403, 405, 429, 503)
 KEEP_HEADERS = ("server", "retry-after", "cf-mitigated", "cf-ray", "x-cache", "content-type", "date")
+
+
+def is_refusal(status: int, looks_blocked: bool) -> bool:
+    return status in REFUSAL_CODES or (status == 200 and looks_blocked)
+
+
+def note(now: datetime, where: str, status: int | None = None) -> dict:
+    return {"utc": now.isoformat(timespec="minutes"), "where": where, **({"status": status} if status else {})}
 
 
 def hours_since(iso: str | None, now: datetime) -> float:
@@ -27,7 +36,7 @@ def hours_since(iso: str | None, now: datetime) -> float:
 
 def paused_since(main_meta: dict, watch_meta: dict, now: datetime) -> str | None:
     """The time of the last refusal, while the pause is still running."""
-    last = max(filter(None, (main_meta.get("refused_utc"), watch_meta.get("blocked_utc"))), default=None)
+    last = max(filter(None, ((main_meta.get("refused") or {}).get("utc"), watch_meta.get("blocked_utc"))), default=None)
     return last if hours_since(last, now) < PAUSE_HOURS else None
 
 
