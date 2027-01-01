@@ -32,7 +32,11 @@ jobs:
         out_tupelo/listings.csv --data docs/data/tupelo.json
         --prefix https://www.tupelosmb.com/marketplace/listings/ --label Tupelo
     steps:
+      # The newest main, not the commit from when the run was queued: a run that waited behind another one
+      # would start from old data and then fail to save.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:

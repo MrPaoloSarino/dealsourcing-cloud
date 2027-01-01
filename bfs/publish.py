@@ -315,6 +315,13 @@ def main() -> int:
             print(f"::warning::Full crawl found {len(scraped)} listings, last one {before}; not marking any as gone")
         meta["full_crawl_seen"] = len(scraped)
         meta["last_full_crawl_utc"] = meta["updated_utc"]
+    if is_bfs and run and not a.partial:   # for the shared pause and the "no good sweep for a day" email (pause.py)
+        if not run.get("blocked"):
+            meta["last_good_utc"] = meta["updated_utc"]
+        if run.get("refused_utc"):
+            meta["refused_utc"] = run["refused_utc"]
+        else:
+            meta.pop("refused_utc", None)
     if a.data == DATA:   # BusinessesForSale: which result pages today's new listings were on (to tune --ranges)
         by_page: dict[str, int] = {}
         for row in scraped:

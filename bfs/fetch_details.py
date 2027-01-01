@@ -26,7 +26,8 @@ from bs4 import BeautifulSoup
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from listing_flags import flags_of  # noqa: E402
-from scrape_bfs import amount, card_figures, fetch, http, is_blocked  # noqa: E402
+import pause  # noqa: E402
+from scrape_bfs import REFUSED, REFUSED_EXIT, amount, card_figures, fetch, http, is_blocked  # noqa: E402
 from text_store import cut, load_texts, save_texts  # noqa: E402
 
 DATA = os.path.join("docs", "data", "bfs.json")
@@ -102,6 +103,7 @@ def main() -> int:
     ap.add_argument("--data", default=DATA)
     ap.add_argument("--text-dir", default=TEXT_DIR)
     ap.add_argument("--delay", type=float, default=2.0)
+    ap.add_argument("--out", default="out", help="where to keep the page the site showed when it refused us")
     args = ap.parse_args()
 
     with open(args.data, encoding="utf-8") as f:
@@ -117,6 +119,7 @@ def main() -> int:
 
     session = http.Session()
     read = removed = odd = blocked_in_row = 0
+    refused = False
     for i, path in enumerate(todo, 1):
         status, html = fetch(session, blob["meta"]["base"] + path, tries=2)
         if status in (404, 410):
@@ -126,7 +129,10 @@ def main() -> int:
         elif status != 200 or is_blocked(status, html):
             blocked_in_row += 1
             if blocked_in_row >= MAX_BLOCKED_IN_ROW:
-                print(f"::warning::{MAX_BLOCKED_IN_ROW} listing pages refused in a row (HTTP {status}); stopping early")
+                what = pause.describe(status, REFUSED.get("headers"), html)
+                print(f"::warning::{MAX_BLOCKED_IN_ROW} listing pages refused in a row: {what}. Stopping early")
+                pause.save_page(args.out, REFUSED)
+                refused = True
                 break
         else:
             blocked_in_row = 0
@@ -144,7 +150,7 @@ def main() -> int:
     print(f"read {read}, removed from the site {removed}, not a listing page {odd}; {len(details)} saved in total")
     if odd > 20 and odd > read:
         print("::warning::Most listing pages didn't parse. The site's layout may have changed: check parse_detail()")
-    return 0
+    return REFUSED_EXIT if refused else 0
 
 
 if __name__ == "__main__":

@@ -32,6 +32,9 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pause  # noqa: E402
+
 try:  # curl_cffi mimics Chrome's TLS fingerprint; fall back to requests if missing
     from curl_cffi import requests as http
     IMPERSONATE = {"impersonate": "chrome"}
@@ -201,6 +204,10 @@ def parse_listings(html: str, page_no: int) -> tuple[list[dict], int | None]:
     return rows, total
 
 
+REFUSED_EXIT = 3     # fetch_details.py ends with this when the site refused it
+REFUSED: dict = {}   # the last answer that wasn't a normal page, for the log and the saved copy
+
+
 def fetch(session, url: str, tries: int = 3) -> tuple[int, str]:
     last = (0, "")
     for i in range(tries):
@@ -211,6 +218,7 @@ def fetch(session, url: str, tries: int = 3) -> tuple[int, str]:
                 return last
             if r.status_code == 404:
                 return last
+            REFUSED.update(url=url, status=r.status_code, headers=dict(r.headers), page=r.text)
         except Exception as e:  # network hiccup
             last = (0, f"ERROR: {e}")
         time.sleep(5 * (i + 1))
@@ -218,7 +226,16 @@ def fetch(session, url: str, tries: int = 3) -> tuple[int, str]:
 
 
 DATA = os.path.join("docs", "data", "bfs.json")
+WATCHED = os.path.join("docs", "data", "just_in.json")
 FULL_EVERY_HOURS = 20    # about once a day; not 24, because runs start at slightly different times
+
+
+def meta_of(path: str) -> dict:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f).get("meta") or {}
+    except (OSError, ValueError):
+        return {}
 
 
 def full_crawl_due(data_path: str = DATA) -> bool:
@@ -266,8 +283,14 @@ def main() -> int:
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
-    session = http.Session()
     started = datetime.now(timezone.utc)
+    cloud, main_meta = bool(args.checkpoint_cmd), meta_of(DATA)
+    if cloud:
+        since = pause.paused_since(main_meta, meta_of(WATCHED), started)
+        if since:
+            print(f"::warning::BusinessesForSale refused us at {since}; no sweep until {pause.PAUSE_HOURS} hours after that")
+            return pause.quiet_exit(main_meta, started)
+    session = http.Session()
     summary = {"started_utc": started.isoformat(), "pages": [], "blocked": False, "full": False,
                "site_total": None, "listings": 0, "with_price": 0, "with_cash_flow": 0}
     all_rows: dict[str, dict] = {}
@@ -298,7 +321,10 @@ def main() -> int:
 
         if blocked:
             summary["blocked"] = True
-            print("!! Blocked / challenge page detected — stopping.", flush=True)
+            summary["refused_utc"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
+            what = pause.describe(status, REFUSED.get("headers"), html)
+            print(f"::warning::BusinessesForSale refused page {n}: {what}. Stopping; the pages read so far are kept.", flush=True)
+            pause.save_page(args.out, REFUSED)
             break
         empty_streak = empty_streak + 1 if new == 0 else 0
         if empty_streak >= 2:
@@ -318,8 +344,11 @@ def main() -> int:
         # Publish first, so the new listings are in the data file; the workflow's last step saves the texts.
         # A problem here never fails the sweep.
         subprocess.run(args.checkpoint_cmd, shell=True)
-        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_details.py"),
-                        "--max", str(args.listing_pages)])
+        done = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_details.py"),
+                               "--max", str(args.listing_pages), "--out", args.out])
+        if done.returncode == REFUSED_EXIT:   # the crawl itself is fine, but the next jobs stay away for a while
+            summary["refused_utc"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
+            write_outputs(args.out, all_rows, summary)
     print(json.dumps({k: v for k, v in summary.items() if k != "pages"}, indent=2))
     step = os.environ.get("GITHUB_STEP_SUMMARY")
     if step:
@@ -330,6 +359,8 @@ def main() -> int:
             f.write(f"- Pages fetched: **{len(summary['pages'])}**\n")
             f.write(f"- Listings parsed: **{summary['listings']}** "
                     f"(price: {summary['with_price']}, cash flow: {summary['with_cash_flow']})\n")
+    if summary["blocked"] and cloud:
+        return pause.quiet_exit(main_meta, datetime.now(timezone.utc))
     return 1 if summary["blocked"] or not all_rows else 0
 
 

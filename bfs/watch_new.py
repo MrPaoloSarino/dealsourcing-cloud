@@ -6,7 +6,7 @@ The sweeps (scrape_bfs.py) read 71 to 700 pages. This reads about four:
     only rebuilds it once an hour), which catches new listings on any other page
 Then it opens only the listings we don't have yet and saves them to docs/data/just_in.json (see just_in.py).
 
-If the site refuses a request it stops at once and stays away for BACK_OFF_HOURS.
+If the site refuses a request it stops at once and stays away for pause.PAUSE_HOURS, also when a sweep was refused.
 
 Usage: python bfs/watch_new.py            (add --dry-run to save nothing)
 """
@@ -27,9 +27,10 @@ from bs4 import BeautifulSoup
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import just_in  # noqa: E402
+import pause  # noqa: E402
 from fetch_details import parse_detail  # noqa: E402
 from publish import FIELDS, PREFIX, apply_details, build_row  # noqa: E402
-from scrape_bfs import fetch, http, is_blocked, page_url, parse_listings  # noqa: E402
+from scrape_bfs import REFUSED, fetch, http, is_blocked, page_url, parse_listings  # noqa: E402
 from text_store import load_texts  # noqa: E402
 
 DATA_DIR = os.path.join("docs", "data")
@@ -40,7 +41,6 @@ RECENT_DAYS = 3          # a page is "hot" when it shows several listings first 
 HOT_MIN = 3
 MAX_EXTRA_PAGES = 6
 MAX_OPEN = 60
-BACK_OFF_HOURS = 2
 KEEP_ROWS_DAYS = 2       # a full crawl runs daily: what it still doesn't show by then isn't in the results
 SKIP_DAYS = 30
 
@@ -120,7 +120,7 @@ class Watcher:
         self.loads += 1
         status, html = self.get(url)
         if status in (401, 403, 405, 429) or (html and is_blocked(status, html)):
-            raise Blocked(f"HTTP {status} on {url}")
+            raise Blocked(f"{pause.describe(status, REFUSED.get('headers'), html)} on {url}")
         return status, html
 
     def known(self, path: str) -> bool:
@@ -239,8 +239,9 @@ class Watcher:
 
     def run(self) -> int:
         meta = self.state["meta"]
-        if minutes_since(meta.get("blocked_utc"), self.now) < BACK_OFF_HOURS * 60:
-            print(f"::warning::The site refused us at {meta['blocked_utc']}; waiting {BACK_OFF_HOURS} hours before asking again")
+        since = pause.paused_since(self.main_meta, meta, self.now)
+        if since:
+            print(f"::warning::The site refused us at {since}; waiting {pause.PAUSE_HOURS} hours before asking again")
             return 0
         self.tidy()
         added = 0
@@ -251,7 +252,7 @@ class Watcher:
             if meta.pop("blocked_utc", None):
                 self.changed = True
         except Blocked as e:
-            print(f"::warning::BusinessesForSale refused a request ({e}); staying away for {BACK_OFF_HOURS} hours")
+            print(f"::warning::BusinessesForSale refused a request ({e}); staying away for {pause.PAUSE_HOURS} hours")
             meta["blocked_utc"] = just_in.stamp(self.now)
             self.changed = True
         meta["checked_utc"] = just_in.stamp(self.now)
